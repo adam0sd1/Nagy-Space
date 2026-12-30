@@ -1,0 +1,64 @@
+@import "tailwindcss";
+@import "./base.css";
+@import "./panels.css";
+@import "./features.css";
+
+.nb-room-host {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.nb-settings-embedded .nb-settings {
+  width: 100%;
+  min-height: 0;
+}
+
+.nb-settings-embedded .nb-url {
+  width: 100%;
+}
+
+.nb-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes nbFloatReaction {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.85);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-56px) scale(0.95);
+  }
+}
+
+.nb-float-reaction {
+  animation: nbFloatReaction 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes nbXpPop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.9);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(0) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.nb-xp-pop {
+  animation: nbXpPop 0.2s ease-out;
+}
+

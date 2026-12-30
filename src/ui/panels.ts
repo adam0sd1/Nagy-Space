@@ -1,0 +1,586 @@
+import { $, el, isTyping, modalOpen, toast } from '../core/dom';
+import { syncEdgeDock } from '../core/edge-dock';
+import { ic } from '../core/icons';
+import {
+  closePanelOverflowMenu,
+  openPanelOverflowMenu,
+  startUnifiedDrag,
+  startUnifiedResize
+} from '../core/panel-interaction';
+import { focusCanvas } from '../core/scene';
+import { hooks } from '../core/state';
+import { saveUi, uiPrefs } from '../core/storage';
+import {
+  computeDefaultLayout,
+  resolveRectWithAnchorAndClamp,
+  windowManager
+} from '../core/window-manager';
+import { buildFonts } from '../features/fonts-panel';
+import { buildLayers } from '../features/layers-panel';
+import { buildMainBar } from '../features/main-bar';
+import { buildProps } from '../features/props-panel';
+import { buildToolbar, toolCfg } from '../features/tools';
+import type { DockSide, PanelDef, PanelLayout } from '../types/board';
+
+export const PANEL_DEFS: PanelDef[] = [
+  { id: 'main', title: 'Nagy Space', icon: 'logo', desc: 'الشريط الرئيسي', noClose: true, minW: 260, minH: 44, build: buildMainBar },
+  { id: 'toolbar', title: 'الأدوات', icon: 'shapes', desc: 'أدوات الرسم والكتابة', minW: 52, minH: 70, build: buildToolbar, orient: true },
+  { id: 'props', title: 'الخصائص', icon: 'sliders', desc: 'الألوان، الحد، الحواف، الأسهم، النص، الترتيب والمحاذاة', minW: 96, minH: 140, build: buildProps },
+  { id: 'layers', title: 'الطبقات', icon: 'layers', desc: 'قائمة عناصر السبورة', minW: 210, minH: 140, build: buildLayers },
+  { id: 'fonts', title: 'الخطوط العربية', icon: 'type', desc: 'خطوط Google العربية للنص', minW: 210, minH: 110, build: buildFonts }
+];
+
+export const panelDef = (id: string): PanelDef | undefined => PANEL_DEFS.find((d) => d.id === id);
+
+const toolbarHW = (): number => Math.min(innerWidth - 28, toolCfg.filter((c) => !c.hidden).length * 41 + 16);
+const isMobileViewport = (): boolean => innerWidth <= 768;
+
+export function getL(id: string): PanelLayout {
+  return windowManager.getWindow(id);
+}
+
+const panelObservers: ResizeObserver[] = [];
+const hostCleanups: (() => void)[] = [];
+let unsubWmPanels: (() => void) | null = null;
+let studentPanelsLockedHidden = false;
+
+function syncTabStripForDomPanel(p: HTMLElement, id: string): void {
+  const strip = p.querySelector<HTMLElement>(':scope > .nb-tab-strip');
+  if (!strip) return;
+  const snap = windowManager.getSnapshot();
+  const win = snap.windows[id];
+  if (!win || !win.tabGroupId || win.tabGroupTabs.length <= 1) {
+    strip.innerHTML = '';
+    strip.style.display = 'none';
+    return;
+  }
+  const grp = snap.tabGroups[win.tabGroupId];
+  if (!grp || grp.tabs.length <= 1) {
+    strip.innerHTML = '';
+    strip.style.display = 'none';
+    return;
+  }
+  strip.style.display = 'flex';
+  strip.innerHTML = '';
+  for (const tid of grp.tabs) {
+    const tw = snap.windows[tid];
+    if (!tw) continue;
+    const isActive = grp.activeTab === tid;
+    const btn = el(
+      'button',
+      {
+        type: 'button',
+        class: 'nb-tab-chip' + (isActive ? ' on' : ''),
+        role: 'tab',
+        'aria-selected': String(isActive),
+        'data-tab-id': tid
+      },
+      `${ic(tw.icon, 13)}<span>${tw.title}</span>`
+    );
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      windowManager.selectTabInGroup(win.tabGroupId!, tid);
+    };
+    strip.appendChild(btn);
+  }
+}
+
+export function createPanel(def: PanelDef): HTMLElement {
+  const p = el('section', {
+    class: 'nb-panel',
+    id: 'panel-' + def.id,
+    'data-id': def.id,
+    role: 'region',
+    'aria-label': def.title
+  });
+  const head =
+    def.id === 'main'
+      ? ''
+      : `<header class="nb-panel-head">
+      <span class="nb-grip">${ic('grip', 14)}</span><span class="nb-head-ic">${ic(def.icon, 15)}</span>
+      <span class="nb-title">${def.title}</span>
+      <span class="nb-head-actions">
+        ${def.orient ? `<button type="button" class="nb-hbtn" data-act="orient" data-tip="تبديل الاتجاه أفقي / عمودي" aria-label="تبديل اتجاه شريط الأدوات">${ic('orient', 14)}</button>` : ''}
+        <button type="button" class="nb-hbtn" data-act="edge" data-tip="تصغير للحافة / تثبيت" aria-label="تصغير للحافة">${ic('panelEdge', 14)}</button>
+        <button type="button" class="nb-hbtn" data-act="more" data-tip="المزيد من خيارات اللوحة" aria-label="خيارات اللوحة">${ic('moreVertical', 14)}</button>
+        ${def.noClose ? '' : `<button type="button" class="nb-hbtn" data-act="close" data-tip="إخفاء" aria-label="إخفاء ${def.title}">${ic('x', 14)}</button>`}
+      </span></header>
+      <div class="nb-tab-strip" role="tablist" style="display:none"></div>`;
+
+  p.innerHTML =
+    head +
+    `<div class="nb-panel-body"></div><div class="nb-size"></div>` +
+    ['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw'].map((d) => `<div class="nb-rz nb-rz-${d}" data-dir="${d}"></div>`).join('');
+  $('#nb-ui')?.appendChild(p);
+
+  const unregHost = windowManager.registerHostActions(def.id, {
+    isOpen: () => (def.noClose ? true : uiPrefs.panels[def.id] !== false),
+    isAvailable: () => true,
+    setOpen: (open) => {
+      if (def.noClose && !open) return;
+      uiPrefs.panels[def.id] = open;
+      saveUi();
+      applyPanelVisibility();
+      if (open && (def.id === 'layers' || def.id === 'props' || def.id === 'fonts')) {
+        rebuild(def.id);
+      }
+    },
+    getElement: () => document.getElementById('panel-' + def.id),
+    rebuild: (listOnly) => rebuild(def.id, listOnly)
+  });
+  hostCleanups.push(unregHost);
+
+  p.addEventListener(
+    'pointerdown',
+    () => {
+      const z = windowManager.focusWindow(def.id);
+      p.style.zIndex = String(z);
+    },
+    true
+  );
+
+  p.querySelectorAll<HTMLButtonElement>('.nb-hbtn').forEach((b) => {
+    b.onclick = () => {
+      const a = b.dataset.act;
+      if (a === 'close') {
+        windowManager.setWindowOpen(def.id, false);
+        toast('يمكنك إظهار اللوحة من إعدادات الواجهة أو Ctrl+K');
+      } else if (a === 'edge') {
+        const docked = windowManager.toggleEdgeDock(def.id);
+        toast(docked ? 'تم تصغير اللوحة إلى حافة الشاشة' : 'تم تثبيت اللوحة مفتوحة');
+      } else if (a === 'more') {
+        openPanelOverflowMenu(def.id, b, {
+          onTogglePin: () => togglePin(def.id),
+          onToggleCollapse: () => toggleCollapse(def.id),
+          onUnedge: () => {
+            windowManager.unedgePanel(def.id);
+            toast('تم تثبيت اللوحة مفتوحة');
+          },
+          onDetachTab: () => {
+            windowManager.detachFromTabGroup(def.id, true);
+            toast('تم فصل اللوحة عن مجموعة التبويبات');
+          },
+          onReset: () => {
+            windowManager.updateWindowLayout(def.id, computeDefaultLayout(def.id), {
+              immediatePersist: true,
+              clearPreset: true
+            });
+            windowManager.setEdgeExpanded(def.id, false);
+            applyLayout(def.id);
+            toast('تمت إعادة تعيين موضع اللوحة', 'ok');
+          }
+        });
+      } else if (a === 'orient') {
+        toggleOrient(def.id);
+      }
+    };
+  });
+
+  p.addEventListener('pointerdown', (e) => {
+    if (p.classList.contains('nb-as-mobile-sheet')) return;
+    const t = e.target as Element | null;
+    const rz = t?.closest<HTMLElement>('.nb-rz');
+    if (rz && rz.dataset.dir) {
+      startResize(p, rz.dataset.dir, e, rz);
+      return;
+    }
+    const handle = t?.closest<HTMLElement>('.nb-panel-head, .nb-drag');
+    if (handle && !t?.closest('button,input,select,textarea,a')) {
+      startDrag(p, e, handle);
+    }
+  });
+
+  const hd = p.querySelector<HTMLElement>('.nb-panel-head');
+  if (hd) {
+    hd.addEventListener('dblclick', (e) => {
+      if (!(e.target as Element | null)?.closest('button')) toggleCollapse(def.id);
+    });
+  }
+
+  if (def.id === 'toolbar') {
+    p.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      openPanelOverflowMenu(def.id, p, {
+        onTogglePin: () => togglePin(def.id),
+        onToggleCollapse: () => toggleCollapse(def.id),
+        onUnedge: () => {
+          windowManager.unedgePanel(def.id);
+          toast('تم تثبيت اللوحة مفتوحة');
+        },
+        onDetachTab: () => {
+          windowManager.detachFromTabGroup(def.id, true);
+          toast('تم فصل اللوحة عن مجموعة التبويبات');
+        },
+        onReset: () => {
+          windowManager.updateWindowLayout(def.id, computeDefaultLayout(def.id), {
+            immediatePersist: true,
+            clearPreset: true
+          });
+          windowManager.setEdgeExpanded(def.id, false);
+          applyLayout(def.id);
+          toast('تمت إعادة تعيين موضع اللوحة', 'ok');
+        }
+      });
+    });
+  }
+
+  if (def.id === 'main') {
+    const ro = new ResizeObserver(() => {
+      applyLayout('toolbar');
+    });
+    ro.observe(p);
+    panelObservers.push(ro);
+  }
+
+  return p;
+}
+
+export function destroyPanels(): void {
+  closePanelOverflowMenu();
+  if (unsubWmPanels) {
+    unsubWmPanels();
+    unsubWmPanels = null;
+  }
+  while (hostCleanups.length) {
+    try {
+      hostCleanups.pop()?.();
+    } catch {}
+  }
+  while (panelObservers.length) {
+    panelObservers.pop()?.disconnect();
+  }
+  const ui = $('#nb-ui');
+  if (ui) ui.innerHTML = '';
+  const hint = $('#nb-dock-hint');
+  if (hint) hint.style.display = 'none';
+}
+
+export function rebuild(id: string, listOnly?: boolean): void {
+  const p = document.getElementById('panel-' + id);
+  const body = p?.querySelector<HTMLElement>('.nb-panel-body');
+  const def = panelDef(id);
+  if (!p || !body || !def) return;
+  def.build(body, listOnly);
+}
+
+export function applyLayout(id: string): void {
+  const p = document.getElementById('panel-' + id);
+  const def = panelDef(id);
+  if (!p || !def) return;
+
+  const snap = windowManager.getSnapshot();
+  const win = snap.windows[id] || windowManager.getWindow(id);
+  const mobile = isMobileViewport();
+  const isSheet = mobile && snap.activeMobileSheetId === id;
+  const maxW = Math.max(def.minW, innerWidth - (mobile ? 8 : 0));
+
+  let rawW = win.w || 240;
+  if (id === 'main' && win.autoW) {
+    const propsWin = snap.windows.props;
+    const propsVisibleOnRight =
+      !mobile &&
+      propsWin &&
+      !studentPanelsLockedHidden &&
+      uiPrefs.panels.props !== false &&
+      !propsWin.edgeDocked &&
+      !propsWin.hiddenByTabGroup &&
+      propsWin.dock === 'right';
+    const propsW = propsVisibleOnRight
+      ? Math.max(96, Math.min(propsWin.w || 156, innerWidth - 260))
+      : 0;
+    const reserveRight = propsVisibleOnRight ? propsW + 4 : 0;
+    rawW = mobile ? Math.max(260, innerWidth - 8) : Math.max(260, innerWidth - reserveRight);
+  }
+  const effectiveMinW = Math.min(def.minW, innerWidth - 8);
+  let w = Math.max(effectiveMinW, Math.min(rawW, maxW));
+
+  const resolved = resolveRectWithAnchorAndClamp(win, innerWidth, innerHeight, true);
+  let x = resolved.x;
+  let y = resolved.y;
+  let hh = id === 'main' ? null : resolved.h;
+  let toolbarFlush = false;
+
+  if (win.autoH) {
+    if (id === 'props' && win.dock === 'right') {
+      y = mobile ? 52 : 0;
+      hh = mobile ? Math.min(460, innerHeight - 64) : innerHeight;
+    }
+    if (id === 'toolbar' && win.dock === 'left') {
+      const mp = document.getElementById('panel-main');
+      const mainWin = snap.windows.main;
+      const mainVisible = Boolean(
+        mp && mp.style.display !== 'none' && (!mainWin?.edgeDocked || mainWin?.edgeExpanded)
+      );
+      const mainUnderTopLeft = Boolean(mainVisible && mp && mp.offsetLeft < 72 && mp.offsetTop < 56);
+      if (!mobile && mainUnderTopLeft && w <= 72 && !win.edgeDocked && !win.collapsed) {
+        const mainH = mp!.offsetHeight || 44;
+        y = mp!.offsetTop + mainH;
+        hh = Math.max(def.minH, innerHeight - y);
+        toolbarFlush = true;
+      } else {
+        const mBottom = mainUnderTopLeft && mp ? mp.offsetTop + mp.offsetHeight + 4 : 8;
+        y = Math.max(mainVisible ? 48 : 8, mBottom);
+        hh = Math.max(def.minH, innerHeight - y - (mobile ? 64 : 0));
+      }
+    }
+  }
+  if (win.dock === 'left' || (Array.isArray(win.dock) && win.dock.includes('left'))) x = mobile ? 4 : 0;
+  if (win.dock === 'top' || (Array.isArray(win.dock) && win.dock.includes('top'))) y = mobile ? 4 : 0;
+  if (win.dock === 'right' || (Array.isArray(win.dock) && win.dock.includes('right'))) x = innerWidth - w;
+  if (win.dock === 'bottom' || (Array.isArray(win.dock) && win.dock.includes('bottom'))) {
+    y = innerHeight - (hh || p.offsetHeight || 60);
+  }
+
+  x = Math.max(mobile ? 4 : 0, Math.min(Math.max(0, innerWidth - Math.min(w, innerWidth)), x));
+  y = Math.max(mobile ? 4 : 0, Math.min(Math.max(0, innerHeight - 40), y));
+  const clampedH = hh ? Math.min(hh, Math.max(def.minH, innerHeight - y - (mobile ? 8 : 0))) : null;
+
+  p.classList.toggle('nb-as-mobile-sheet', isSheet);
+  p.classList.toggle('nb-toolbar-flush', toolbarFlush && !isSheet);
+  if (isSheet) {
+    p.style.left = '';
+    p.style.top = '';
+    p.style.width = '';
+    p.style.height = '';
+  } else {
+    p.style.left = x + 'px';
+    p.style.top = y + 'px';
+    p.style.width = w + 'px';
+    p.style.height = id !== 'main' && clampedH && !win.collapsed ? clampedH + 'px' : '';
+  }
+
+  p.style.zIndex = String(win.zIndex);
+  p.classList.toggle('pinned', !!win.pinned);
+  p.classList.toggle('collapsed', !!win.collapsed && !isSheet);
+  p.classList.toggle('edge-docked', !!win.edgeDocked && !isSheet);
+  p.classList.toggle('edge-expanded', !!win.edgeDocked && !!win.edgeExpanded && !isSheet);
+
+  const edgeBtn = p.querySelector<HTMLButtonElement>('.nb-hbtn[data-act="edge"], #nb-btn-main-edge');
+  if (edgeBtn) {
+    edgeBtn.innerHTML = ic(win.edgeDocked ? 'panelRestore' : 'panelEdge', id === 'main' ? 16 : 14);
+    edgeBtn.setAttribute('data-tip', win.edgeDocked ? 'تثبيت مفتوحة (إلغاء تصغير الحافة)' : 'تصغير للحافة');
+    edgeBtn.classList.toggle('on', Boolean(win.edgeDocked));
+  }
+
+  (['left', 'right', 'top', 'bottom'] as DockSide[]).forEach((d) =>
+    p.classList.toggle('dock-' + d, win.dock === d || (Array.isArray(win.dock) && win.dock.includes(d)))
+  );
+  syncTabStripForDomPanel(p, id);
+}
+
+export function applyAllLayouts(): void {
+  PANEL_DEFS.forEach((d) => applyLayout(d.id));
+  applyPanelVisibility();
+}
+
+export function toggleCollapse(id: string): void {
+  const cur = windowManager.getWindow(id);
+  windowManager.updateWindowLayout(id, { collapsed: !cur.collapsed }, { immediatePersist: true, updateAnchor: false });
+}
+
+export function togglePin(id: string): void {
+  const cur = windowManager.getWindow(id);
+  const next = !cur.pinned;
+  windowManager.updateWindowLayout(id, { pinned: next }, { immediatePersist: true, updateAnchor: false });
+  toast(next ? 'تم قفل اللوحة في مكانها' : 'اللوحة حرة الحركة الآن');
+}
+
+export function toggleOrient(id: string): void {
+  const win = windowManager.getWindow(id);
+  const p = document.getElementById('panel-' + id);
+  if (!p) return;
+  const horizontal = p.offsetWidth > p.offsetHeight;
+  let nextW: number;
+  let nextX = win.x;
+  let nextY = win.y;
+  if (horizontal) {
+    nextW = isMobileViewport() ? 52 : 60;
+    nextX = Math.min(win.x, innerWidth - nextW);
+    nextY = Math.max(0, Math.min(win.y, innerHeight - 560));
+  } else {
+    nextW = toolbarHW();
+    nextX = Math.max(0, Math.min(win.x, innerWidth - nextW));
+  }
+  windowManager.updateWindowLayout(
+    id,
+    {
+      w: nextW,
+      h: null,
+      x: nextX,
+      y: nextY,
+      dock: null,
+      autoH: horizontal ? win.autoH : false
+    },
+    { immediatePersist: true, clearPreset: true }
+  );
+}
+
+function startDrag(p: HTMLElement, e: PointerEvent, captureEl: HTMLElement = p): void {
+  const id = p.dataset.id!;
+  const def = panelDef(id);
+  if (!def) return;
+  const curWin = windowManager.getWindow(id);
+  startUnifiedDrag({
+    panelEl: p,
+    panelId: id,
+    captureEl,
+    event: e,
+    fixedEdgeSide: id === 'main' ? 'top' : id === 'toolbar' ? 'left' : id === 'props' ? 'right' : null,
+    allowScreenDock: true,
+    allowTabDrop: id !== 'main' && id !== 'toolbar',
+    onFinish: (res) => {
+      windowManager.updateWindowLayout(
+        id,
+        {
+          x: res.x,
+          y: res.y,
+          dock: res.dock,
+          edgeSide: res.edgeSide,
+          edgeAnchor: res.edgeAnchor,
+          autoH: res.dock === 'left' || res.dock === 'right' ? curWin.autoH : false
+        },
+        { immediatePersist: true, clearPreset: true }
+      );
+      if (id === 'main') applyLayout('toolbar');
+      if (res.dock && !res.tabTargetId && e.type === 'pointerup') {
+        toast('تم تثبيت اللوحة على الحافة (Docked)');
+      }
+    }
+  });
+}
+
+function startResize(p: HTMLElement, dir: string, e: PointerEvent, captureEl: HTMLElement = p): void {
+  const id = p.dataset.id!;
+  const def = panelDef(id);
+  if (!def) return;
+  const curWin = windowManager.getWindow(id);
+  startUnifiedResize({
+    panelEl: p,
+    panelId: id,
+    dir,
+    captureEl,
+    event: e,
+    minW: def.minW,
+    minH: def.minH,
+    fixedEdgeSide: id === 'main' ? 'top' : id === 'toolbar' ? 'left' : id === 'props' ? 'right' : null,
+    onFinish: (res) => {
+      let nextDock = curWin.dock ?? null;
+      if (nextDock === 'right' && Math.abs(res.x + res.w - innerWidth) > 2) nextDock = null;
+      if (nextDock === 'left' && res.x > 2) nextDock = null;
+      windowManager.updateWindowLayout(
+        id,
+        {
+          x: res.x,
+          y: res.y,
+          w: res.w,
+          autoW: false,
+          ...(res.vert ? { h: res.h, autoH: false } : {}),
+          dock: nextDock,
+          edgeSide: res.edgeSide,
+          edgeAnchor: res.edgeAnchor
+        },
+        { immediatePersist: true, clearPreset: true }
+      );
+      applyLayout(id);
+    }
+  });
+}
+
+export function isStudentReadOnlyPanelLocked(): boolean {
+  return studentPanelsLockedHidden;
+}
+
+export function setStudentReadOnlyPanelCollapse(
+  locked: boolean,
+  opts: { reopen?: boolean } = {}
+): void {
+  const nextLocked = Boolean(locked);
+  const wasLocked = studentPanelsLockedHidden;
+  studentPanelsLockedHidden = nextLocked;
+  windowManager.setStudentReadOnlyLocked(nextLocked);
+
+  if (nextLocked) {
+    applyPanelVisibility();
+    syncEdgeDock();
+    return;
+  }
+
+  if (wasLocked && opts.reopen !== false) {
+    uiPrefs.panels.toolbar = true;
+    uiPrefs.panels.props = true;
+    saveUi();
+    applyPanelVisibility();
+    rebuild('toolbar');
+    rebuild('props');
+    applyLayout('toolbar');
+    applyLayout('props');
+  } else {
+    applyPanelVisibility();
+  }
+  syncEdgeDock();
+}
+
+export function applyPanelVisibility(): void {
+  const snap = windowManager.getSnapshot();
+  const mobile = isMobileViewport();
+  PANEL_DEFS.forEach((d) => {
+    const p = document.getElementById('panel-' + d.id);
+    if (!p) return;
+    const win = snap.windows[d.id];
+    const lockedByStudentReadOnly =
+      studentPanelsLockedHidden && (d.id === 'toolbar' || d.id === 'props');
+    const hiddenByUser = uiPrefs.panels[d.id] === false && !d.noClose;
+    const hiddenByTab = Boolean(win?.hiddenByTabGroup);
+    const isSheet = mobile && snap.activeMobileSheetId === d.id;
+    const shouldHide = lockedByStudentReadOnly || hiddenByUser || hiddenByTab;
+    p.style.display = shouldHide && !isSheet ? 'none' : '';
+  });
+  hooks.refreshLayersBtn();
+}
+
+export function applyDefUI(): void {
+  document.body.classList.toggle('nb-hide-def-toolbar', uiPrefs.defUI.toolbar === false);
+  document.body.classList.toggle('nb-hide-def-props', uiPrefs.defUI.props === false);
+  document.body.classList.toggle('nb-hide-def-footer', uiPrefs.defUI.footer === false);
+}
+
+export function initPanelUiEvents(signal?: AbortSignal): void {
+  if (unsubWmPanels) unsubWmPanels();
+  unsubWmPanels = windowManager.subscribe(() => {
+    PANEL_DEFS.forEach((d) => applyLayout(d.id));
+    applyPanelVisibility();
+    syncEdgeDock();
+  });
+
+  $('#nb-ui')?.addEventListener(
+    'keydown',
+    (e) => {
+      if (isTyping(e.target)) e.stopPropagation();
+    },
+    { signal }
+  );
+  $('#nb-modal-wrap')?.addEventListener('keydown', (e) => e.stopPropagation(), { signal });
+  $('#nb-ui')?.addEventListener(
+    'click',
+    (e) => {
+      const t = e.target as Element | null;
+      if (t?.closest('button') && !isTyping(document.activeElement) && !modalOpen() && !hooks.libOpen()) {
+        setTimeout(() => {
+          if (!isTyping(document.activeElement) && !modalOpen() && !hooks.libOpen()) focusCanvas();
+        }, 0);
+      }
+    },
+    { signal }
+  );
+
+  signal?.addEventListener(
+    'abort',
+    () => {
+      if (unsubWmPanels) {
+        unsubWmPanels();
+        unsubWmPanels = null;
+      }
+    },
+    { once: true }
+  );
+}

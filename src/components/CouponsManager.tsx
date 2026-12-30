@@ -1,0 +1,1681 @@
+import React, { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Download,
+  FileSpreadsheet,
+  Layers,
+  Plus,
+  RefreshCw,
+  Search,
+  Ticket,
+  ToggleLeft,
+  ToggleRight,
+  Trash2,
+  Upload,
+  UserCheck,
+  Users,
+  X
+} from 'lucide-react';
+import { toast } from '../core/dom';
+import { formatArDateTime } from '../features/reports-export';
+import { copyToClipboard } from '../lib/classroom-helpers';
+import {
+  downloadCouponsExcelTemplate,
+  exportCouponsToExcel,
+  generateRandomCouponCode,
+  parseCouponsExcelFile,
+  type ParsedExcelCouponRow
+} from '../lib/coupons-excel';
+import { supabase } from '../lib/supabase.js';
+import type {
+  CouponRedemptionRow,
+  CouponRow,
+  GroupRow,
+  ProfileRow,
+  SessionRow
+} from '../types/classroom';
+
+interface CouponsManagerProps {
+  isAdmin: boolean;
+  currentUserId: string;
+  teachers?: ProfileRow[];
+  groups: GroupRow[];
+  sessions: SessionRow[];
+  students: ProfileRow[];
+  coupons: CouponRow[];
+  redemptions: CouponRedemptionRow[];
+  onReload: () => Promise<void>;
+  tablesUnavailable?: boolean;
+  tablesError?: string | null;
+}
+
+function generateCouponCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const part = (len: number) => {
+    let out = '';
+    for (let i = 0; i < len; i++) {
+      out += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return out;
+  };
+  return `NB-${part(4)}-${part(4)}`;
+}
+
+export const CouponsManager: React.FC<CouponsManagerProps> = ({
+  isAdmin,
+  currentUserId,
+  teachers = [],
+  groups,
+  sessions,
+  students,
+  coupons,
+  redemptions,
+  onReload,
+  tablesUnavailable = false,
+  tablesError = null
+}) => {
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'exhausted' | 'disabled'>('all');
+  const [scopeFilter, setScopeFilter] = useState<'all' | 'general' | 'group' | 'session'>('all');
+  const [showCreateForm, setShowCreateForm] = useState(false);
+
+  // Create form state
+  const [code, setCode] = useState(() => generateCouponCode());
+  const [title, setTitle] = useState('');
+  const [selectedTeacherId, setSelectedTeacherId] = useState<string>(isAdmin ? '' : currentUserId);
+  const [scopeType, setScopeType] = useState<'all' | 'group' | 'session'>('all');
+  const [groupId, setGroupId] = useState('');
+  const [sessionId, setSessionId] = useState('');
+  const [studentMode, setStudentMode] = useState<'any' | 'specific'>('any');
+  const [targetStudentId, setTargetStudentId] = useState('');
+  const [usageMode, setUsageMode] = useState<'single' | 'multi'>('single');
+  const [maxUses, setMaxUses] = useState('10');
+  const [discountType, setDiscountType] = useState<'full' | 'percent' | 'fixed'>('full');
+  const [discountValue, setDiscountValue] = useState('100');
+  const [grantedSessionsCount, setGrantedSessionsCount] = useState('');
+  const [expiresAt, setExpiresAt] = useState('');
+  const [notes, setNotes] = useState('');
+  const [creating, setCreating] = useState(false);
+
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<CouponRow | null>(null);
+
+  // Batch & Excel creation state
+  const [showBatchPanel, setShowBatchPanel] = useState(false);
+  const [batchTab, setBatchTab] = useState<'generate' | 'import'>('generate');
+  const [batchCount, setBatchCount] = useState('20');
+  const [batchPrefix, setBatchPrefix] = useState('NB');
+  const [batchTitle, setBatchTitle] = useState('');
+  const [batchTeacherId, setBatchTeacherId] = useState<string>(isAdmin ? '' : currentUserId);
+  const [batchScopeType, setBatchScopeType] = useState<'all' | 'group' | 'session'>('all');
+  const [batchGroupId, setBatchGroupId] = useState('');
+  const [batchSessionId, setBatchSessionId] = useState('');
+  const [batchStudentMode, setBatchStudentMode] = useState<'any' | 'specific'>('any');
+  const [batchTargetStudentId, setBatchTargetStudentId] = useState('');
+  const [batchUsageMode, setBatchUsageMode] = useState<'single' | 'multi'>('single');
+  const [batchMaxUses, setBatchMaxUses] = useState('5');
+  const [batchDiscountType, setBatchDiscountType] = useState<'full' | 'percent' | 'fixed'>('full');
+  const [batchDiscountValue, setBatchDiscountValue] = useState('100');
+  const [batchGrantedSessions, setBatchGrantedSessions] = useState('');
+  const [batchExpiresAt, setBatchExpiresAt] = useState('');
+  const [batchNotes, setBatchNotes] = useState('');
+  const [batchAutoDownloadExcel, setBatchAutoDownloadExcel] = useState(true);
+  const [batchCreating, setBatchCreating] = useState(false);
+  const [lastBatchDownload, setLastBatchDownload] = useState<CouponRow[] | null>(null);
+
+  // Excel import state
+  const [excelAutoGenerateCodes, setExcelAutoGenerateCodes] = useState(true);
+  const [excelDefaultTeacherId, setExcelDefaultTeacherId] = useState<string>(isAdmin ? '' : currentUserId);
+  const [excelFileName, setExcelFileName] = useState('');
+  const [excelParsedRows, setExcelParsedRows] = useState<ParsedExcelCouponRow[]>([]);
+  const [excelParsing, setExcelParsing] = useState(false);
+  const [excelImporting, setExcelImporting] = useState(false);
+
+  const teacherMap = useMemo(() => new Map(teachers.map((t) => [t.id, t])), [teachers]);
+  const groupMap = useMemo(() => new Map(groups.map((g) => [g.id, g])), [groups]);
+  const sessionMap = useMemo(() => new Map(sessions.map((s) => [s.id, s])), [sessions]);
+  const studentMap = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
+  const couponMap = useMemo(() => new Map(coupons.map((c) => [c.id, c])), [coupons]);
+
+  const excelMaps = useMemo(
+    () => ({
+      teachersById: teacherMap,
+      groupsById: groupMap,
+      sessionsById: sessionMap,
+      studentsById: studentMap
+    }),
+    [teacherMap, groupMap, sessionMap, studentMap]
+  );
+
+  const batchTeacherFilter = isAdmin ? batchTeacherId : currentUserId;
+  const batchAvailableGroups = useMemo(() => {
+    if (!batchTeacherFilter) return groups;
+    return groups.filter((g) => g.teacher_id === batchTeacherFilter);
+  }, [groups, batchTeacherFilter]);
+
+  const batchAvailableSessions = useMemo(() => {
+    if (!batchTeacherFilter) return sessions;
+    return sessions.filter((s) => s.teacher_id === batchTeacherFilter);
+  }, [sessions, batchTeacherFilter]);
+
+  const effectiveTeacherFilter = isAdmin ? selectedTeacherId : currentUserId;
+
+  const availableGroups = useMemo(() => {
+    if (!effectiveTeacherFilter) return groups;
+    return groups.filter((g) => g.teacher_id === effectiveTeacherFilter);
+  }, [groups, effectiveTeacherFilter]);
+
+  const availableSessions = useMemo(() => {
+    if (!effectiveTeacherFilter) return sessions;
+    return sessions.filter((s) => s.teacher_id === effectiveTeacherFilter);
+  }, [sessions, effectiveTeacherFilter]);
+
+  const filteredCoupons = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return coupons.filter((c) => {
+      const isExhausted = c.used_count >= c.max_uses;
+      const isExpired = !!c.expires_at && new Date(c.expires_at).getTime() <= Date.now();
+
+      if (statusFilter === 'active' && (!c.is_active || isExhausted || isExpired)) return false;
+      if (statusFilter === 'exhausted' && !isExhausted && !isExpired) return false;
+      if (statusFilter === 'disabled' && c.is_active) return false;
+
+      if (scopeFilter === 'general' && c.scope_type !== 'all') return false;
+      if (scopeFilter === 'group' && c.scope_type !== 'group') return false;
+      if (scopeFilter === 'session' && c.scope_type !== 'session') return false;
+
+      if (q) {
+        const gName = c.group_id ? groupMap.get(c.group_id)?.name || '' : '';
+        const sTitle = c.session_id ? sessionMap.get(c.session_id)?.title || '' : '';
+        const stName = c.target_student_id ? studentMap.get(c.target_student_id)?.full_name || '' : '';
+        const tName = c.teacher_id ? teacherMap.get(c.teacher_id)?.full_name || '' : '';
+        const match =
+          c.code.toLowerCase().includes(q) ||
+          (c.title || '').toLowerCase().includes(q) ||
+          gName.toLowerCase().includes(q) ||
+          sTitle.toLowerCase().includes(q) ||
+          stName.toLowerCase().includes(q) ||
+          tName.toLowerCase().includes(q);
+        if (!match) return false;
+      }
+      return true;
+    });
+  }, [coupons, search, statusFilter, scopeFilter, groupMap, sessionMap, studentMap, teacherMap]);
+
+  const stats = useMemo(() => {
+    let activeCount = 0;
+    let totalUsed = 0;
+    for (const c of coupons) {
+      totalUsed += c.used_count || 0;
+      const expired = !!c.expires_at && new Date(c.expires_at).getTime() <= Date.now();
+      if (c.is_active && !expired && c.used_count < c.max_uses) activeCount++;
+    }
+    const totalDiscount = redemptions.reduce((acc, r) => acc + Number(r.discount_applied || 0), 0);
+    return {
+      total: coupons.length,
+      active: activeCount,
+      used: totalUsed,
+      discountTotal: Math.round(totalDiscount)
+    };
+  }, [coupons, redemptions]);
+
+  const handleCreateCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase) return;
+    const cleanCode = code.trim().toUpperCase();
+    if (cleanCode.length < 3) {
+      toast('كود الكوبون يجب أن يكون 3 أحرف على الأقل', 'err');
+      return;
+    }
+    if (scopeType === 'group' && !groupId) {
+      toast('اختر المجموعة المستهدفة للكوبون', 'err');
+      return;
+    }
+    if (scopeType === 'session' && !sessionId) {
+      toast('اختر الحصة المستهدفة للكوبون', 'err');
+      return;
+    }
+    if (studentMode === 'specific' && !targetStudentId) {
+      toast('اختر الطالب المخصص للكوبون', 'err');
+      return;
+    }
+
+    const resolvedMaxUses = usageMode === 'single' ? 1 : Math.max(1, Number(maxUses) || 1);
+    const resolvedDiscountVal =
+      discountType === 'full' ? 100 : Math.max(0, Number(discountValue) || 0);
+
+    let resolvedTeacherId: string | null = isAdmin ? (selectedTeacherId || null) : currentUserId;
+    if (scopeType === 'group' && groupId) {
+      resolvedTeacherId = groupMap.get(groupId)?.teacher_id || resolvedTeacherId;
+    } else if (scopeType === 'session' && sessionId) {
+      resolvedTeacherId = sessionMap.get(sessionId)?.teacher_id || resolvedTeacherId;
+    }
+
+    const parsedGrantedSessions =
+      scopeType !== 'session' && grantedSessionsCount.trim() !== ''
+        ? Math.max(1, Number(grantedSessionsCount) || 1)
+        : null;
+
+    setCreating(true);
+    try {
+      const baseInsert = {
+        code: cleanCode,
+        title: title.trim() || (discountType === 'full' ? 'كوبون اشتراك كامل' : 'كوبون خصم'),
+        created_by: currentUserId,
+        teacher_id: resolvedTeacherId,
+        scope_type: scopeType,
+        group_id: scopeType === 'group' ? groupId : null,
+        session_id: scopeType === 'session' ? sessionId : null,
+        target_student_id: studentMode === 'specific' ? targetStudentId : null,
+        discount_type: discountType,
+        discount_value: resolvedDiscountVal,
+        max_uses: resolvedMaxUses,
+        used_count: 0,
+        is_active: true,
+        expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
+        notes: notes.trim() || null
+      };
+
+      let { error } = await supabase.from('coupons').insert({
+        ...baseInsert,
+        granted_sessions_count: parsedGrantedSessions
+      });
+
+      if (error && String(error.message || '').toLowerCase().includes('granted_sessions_count')) {
+        const retry = await supabase.from('coupons').insert(baseInsert);
+        error = retry.error;
+      }
+
+      if (error) throw error;
+      toast(`تم إنشاء الكوبون ${cleanCode} بنجاح`, 'ok');
+      setCode(generateCouponCode());
+      setTitle('');
+      setGrantedSessionsCount('');
+      setNotes('');
+      setShowCreateForm(false);
+      await onReload();
+    } catch (err: any) {
+      toast(err?.message || 'تعذر إنشاء الكوبون', 'err');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleToggleActive = async (coupon: CouponRow) => {
+    if (!supabase) return;
+    setBusyId(coupon.id);
+    try {
+      const { error } = await supabase
+        .from('coupons')
+        .update({ is_active: !coupon.is_active })
+        .eq('id', coupon.id);
+      if (error) throw error;
+      toast(coupon.is_active ? 'تم تعطيل الكوبون' : 'تم تفعيل الكوبون', 'ok');
+      await onReload();
+    } catch (err: any) {
+      toast(err?.message || 'تعذر تحديث حالة الكوبون', 'err');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const insertCouponsBatch = async (
+    rows: Array<Record<string, any>>,
+    includeGrantedSessions: boolean
+  ): Promise<CouponRow[]> => {
+    if (!supabase || rows.length === 0) return [];
+    const created: CouponRow[] = [];
+    const chunkSize = 100;
+    let stripGranted = !includeGrantedSessions;
+
+    for (let i = 0; i < rows.length; i += chunkSize) {
+      const chunk = rows.slice(i, i + chunkSize).map((r) => {
+        if (!stripGranted) return r;
+        const { granted_sessions_count: _g, ...rest } = r;
+        return rest;
+      });
+      let res = await supabase.from('coupons').insert(chunk).select('*');
+      if (
+        res.error &&
+        !stripGranted &&
+        String(res.error.message || '').toLowerCase().includes('granted_sessions_count')
+      ) {
+        stripGranted = true;
+        const strippedChunk = chunk.map(({ granted_sessions_count: _g, ...rest }) => rest);
+        res = await supabase.from('coupons').insert(strippedChunk).select('*');
+      }
+      if (res.error) throw res.error;
+      if (Array.isArray(res.data)) {
+        created.push(...(res.data as CouponRow[]));
+      }
+    }
+    return created;
+  };
+
+  const handleBatchGenerateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase) return;
+    const count = Math.max(1, Math.min(500, Math.round(Number(batchCount) || 0)));
+    if (count < 1) {
+      toast('حدد عدد الكوبونات (من 1 إلى 500)', 'err');
+      return;
+    }
+    if (batchScopeType === 'group' && !batchGroupId) {
+      toast('اختر المجموعة المستهدفة للدفعة', 'err');
+      return;
+    }
+    if (batchScopeType === 'session' && !batchSessionId) {
+      toast('اختر الحصة المستهدفة للدفعة', 'err');
+      return;
+    }
+    if (batchStudentMode === 'specific' && !batchTargetStudentId) {
+      toast('اختر الطالب المخصص للدفعة', 'err');
+      return;
+    }
+
+    const resolvedMaxUses = batchUsageMode === 'single' ? 1 : Math.max(1, Number(batchMaxUses) || 1);
+    const resolvedDiscountVal =
+      batchDiscountType === 'full' ? 100 : Math.max(0, Number(batchDiscountValue) || 0);
+
+    let resolvedTeacherId: string | null = isAdmin ? (batchTeacherId || null) : currentUserId;
+    if (batchScopeType === 'group' && batchGroupId) {
+      resolvedTeacherId = groupMap.get(batchGroupId)?.teacher_id || resolvedTeacherId;
+    } else if (batchScopeType === 'session' && batchSessionId) {
+      resolvedTeacherId = sessionMap.get(batchSessionId)?.teacher_id || resolvedTeacherId;
+    }
+
+    const parsedGrantedSessions =
+      batchScopeType !== 'session' && batchGrantedSessions.trim() !== ''
+        ? Math.max(1, Number(batchGrantedSessions) || 1)
+        : null;
+
+    const existingSet = new Set(coupons.map((c) => c.code.trim().toUpperCase()));
+    const codes: string[] = [];
+    let guard = 0;
+    while (codes.length < count && guard < count * 20) {
+      guard++;
+      const candidate = generateRandomCouponCode(batchPrefix || 'NB');
+      if (!existingSet.has(candidate)) {
+        existingSet.add(candidate);
+        codes.push(candidate);
+      }
+    }
+
+    if (codes.length < count) {
+      toast('تعذر توليد عدد كافٍ من الأكواد الفريدة، حاول تغيير البادئة', 'err');
+      return;
+    }
+
+    const baseTitle =
+      batchTitle.trim() || (batchDiscountType === 'full' ? 'كوبون اشتراك كامل' : 'كوبون خصم');
+
+    const rowsToInsert = codes.map((c) => ({
+      code: c,
+      title: baseTitle,
+      created_by: currentUserId,
+      teacher_id: resolvedTeacherId,
+      scope_type: batchScopeType,
+      group_id: batchScopeType === 'group' ? batchGroupId : null,
+      session_id: batchScopeType === 'session' ? batchSessionId : null,
+      target_student_id: batchStudentMode === 'specific' ? batchTargetStudentId : null,
+      discount_type: batchDiscountType,
+      discount_value: resolvedDiscountVal,
+      max_uses: resolvedMaxUses,
+      used_count: 0,
+      granted_sessions_count: parsedGrantedSessions,
+      is_active: true,
+      expires_at: batchExpiresAt ? new Date(batchExpiresAt).toISOString() : null,
+      notes: batchNotes.trim() || null
+    }));
+
+    setBatchCreating(true);
+    try {
+      const created = await insertCouponsBatch(rowsToInsert, parsedGrantedSessions !== null);
+      setLastBatchDownload(created);
+      if (batchAutoDownloadExcel && created.length > 0) {
+        exportCouponsToExcel(created, excelMaps, 'nagy-space-coupons-batch');
+      }
+      toast(
+        batchAutoDownloadExcel
+          ? `تم إنشاء ${created.length} كوبون وتنزيل ملف الإكسيل بنجاح`
+          : `تم إنشاء ${created.length} كوبون بنجاح`,
+        'ok'
+      );
+      await onReload();
+    } catch (err: any) {
+      toast(err?.message || 'تعذر إنشاء دفعة الكوبونات', 'err');
+    } finally {
+      setBatchCreating(false);
+    }
+  };
+
+  const handleExcelFileSelected = async (file: File | null) => {
+    if (!file) return;
+    setExcelParsing(true);
+    setExcelFileName(file.name);
+    try {
+      const existingCodes = new Set(coupons.map((c) => c.code.trim().toUpperCase()));
+      const parsed = await parseCouponsExcelFile(file, {
+        isAdmin,
+        currentUserId,
+        existingCodes,
+        teachers,
+        groups,
+        sessions,
+        students,
+        autoGenerateMissingCodes: excelAutoGenerateCodes,
+        defaultTeacherId: isAdmin ? (excelDefaultTeacherId || null) : currentUserId
+      });
+      setExcelParsedRows(parsed);
+      if (parsed.length === 0) {
+        toast('الملف لا يحتوي على صفوف كوبونات صالحة للقراءة', 'err');
+      } else {
+        const validCount = parsed.filter((r) => r.errors.length === 0).length;
+        toast(`تمت قراءة ${parsed.length} صف (${validCount} جاهز للاستيراد)`, 'ok');
+      }
+    } catch (err: any) {
+      toast(err?.message || 'تعذر قراءة ملف الإكسيل، تأكد من صيغة الملف (.xlsx / .csv)', 'err');
+      setExcelParsedRows([]);
+    } finally {
+      setExcelParsing(false);
+    }
+  };
+
+  const validExcelRows = useMemo(
+    () => excelParsedRows.filter((r) => r.errors.length === 0),
+    [excelParsedRows]
+  );
+
+  const handleImportExcelCoupons = async () => {
+    if (!supabase || validExcelRows.length === 0) return;
+    setExcelImporting(true);
+    try {
+      const rowsToInsert = validExcelRows.map((r) => ({
+        code: r.code,
+        title: r.title,
+        created_by: currentUserId,
+        teacher_id: r.teacher_id,
+        scope_type: r.scope_type,
+        group_id: r.group_id,
+        session_id: r.session_id,
+        target_student_id: r.target_student_id,
+        discount_type: r.discount_type,
+        discount_value: r.discount_value,
+        max_uses: r.max_uses,
+        used_count: 0,
+        granted_sessions_count: r.granted_sessions_count,
+        is_active: true,
+        expires_at: r.expires_at,
+        notes: r.notes
+      }));
+
+      const created = await insertCouponsBatch(
+        rowsToInsert,
+        rowsToInsert.some((r) => r.granted_sessions_count !== null)
+      );
+      setLastBatchDownload(created);
+      setExcelParsedRows([]);
+      setExcelFileName('');
+      toast(`تم استيراد وإنشاء ${created.length} كوبون من ملف الإكسيل بنجاح`, 'ok');
+      await onReload();
+    } catch (err: any) {
+      toast(err?.message || 'حدث خطأ أثناء حفظ الكوبونات المستوردة', 'err');
+    } finally {
+      setExcelImporting(false);
+    }
+  };
+
+  const handleDeleteCoupon = async () => {
+    if (!supabase || !deleteTarget) return;
+    setBusyId(deleteTarget.id);
+    try {
+      const { error } = await supabase.from('coupons').delete().eq('id', deleteTarget.id);
+      if (error) throw error;
+      toast('تم حذف الكوبون نهائياً', 'ok');
+      setDeleteTarget(null);
+      await onReload();
+    } catch (err: any) {
+      toast(err?.message || 'تعذر حذف الكوبون', 'err');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  if (tablesUnavailable) {
+    return (
+      <div className="nb-card border-[#f2c25b]/35 bg-[#f2c25b]/8 p-6 text-center space-y-3">
+        <Ticket className="mx-auto h-8 w-8 text-[#f2c25b]" />
+        <h3 className="text-[16px] font-bold text-[#e7e9ee]">جداول الكوبونات غير مفعّلة بعد في قاعدة البيانات</h3>
+        <p className="mx-auto max-w-xl text-[13px] text-[#9aa1b3]">
+          يرجى تشغيل ملف الترحيل <code className="text-[#7aa2ff]" dir="ltr">supabase/migration_admin_schedule_coupons.sql</code> في Supabase SQL Editor لتفعيل نظام الكوبونات والمدفوعات بالكامل.
+        </p>
+        <div>
+          <button type="button" onClick={() => void onReload()} className="nb-btn h-9 px-4 text-xs">
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>إعادة التحقق</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {tablesError && (
+        <div className="nb-card border-[#ff7b7b]/40 bg-[#ff7b7b]/10 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertTriangle className="h-5 w-5 text-[#ff7b7b] shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <div className="text-[13.5px] font-bold text-[#ffd2d2]">تنبيه قاعدة البيانات — الكوبونات</div>
+              <div className="text-[12.5px] text-[#f4b6b6] mt-0.5 break-words">{tablesError}</div>
+            </div>
+          </div>
+          <button type="button" onClick={() => void onReload()} className="nb-btn h-9 px-3 text-xs shrink-0">
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>إعادة المحاولة</span>
+          </button>
+        </div>
+      )}
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="nb-card p-4">
+          <div className="text-[12px] text-[#8d94a5]">إجمالي الكوبونات</div>
+          <div className="nb-tabular mt-1 text-[24px] font-extrabold text-[#e7e9ee]">{stats.total}</div>
+        </div>
+        <div className="nb-card p-4">
+          <div className="text-[12px] text-[#8d94a5]">الكوبونات النشطة المتاحة</div>
+          <div className="nb-tabular mt-1 text-[24px] font-extrabold text-[#5fd4a0]">{stats.active}</div>
+        </div>
+        <div className="nb-card p-4">
+          <div className="text-[12px] text-[#8d94a5]">مرات الاستخدام المنفذة</div>
+          <div className="nb-tabular mt-1 text-[24px] font-extrabold text-[#7aa2ff]">{stats.used}</div>
+        </div>
+        <div className="nb-card p-4">
+          <div className="text-[12px] text-[#8d94a5]">إجمالي قيمة الخصومات</div>
+          <div className="nb-tabular mt-1 text-[24px] font-extrabold text-[#f2c25b]">{stats.discountTotal}</div>
+        </div>
+      </div>
+
+      {/* Header & Create Form Toggle */}
+      <div className="nb-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-[17px] font-bold text-[#e7e9ee]">
+              <Ticket className="h-5 w-5 text-[#f2c25b]" />
+              <span>إدارة كوبونات الدفع والاشتراك</span>
+            </h2>
+            <p className="mt-0.5 text-[12.5px] text-[#8d94a5]">
+              أنشئ كوبونات فردية أو دفعات كاملة وتصديرها/استيرادها عبر ملفات إكسيل، مع تحديد نطاق العمل وعدد الاستخدامات.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {coupons.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  exportCouponsToExcel(filteredCoupons, excelMaps, 'nagy-space-coupons');
+                  toast(`تم تصدير ${filteredCoupons.length} كوبون إلى ملف إكسيل`, 'ok');
+                }}
+                className="nb-btn h-10 whitespace-nowrap shrink-0 px-3.5 text-xs"
+              >
+                <Download className="h-4 w-4 text-[#5fd4a0]" />
+                <span>تصدير إكسيل (.xlsx)</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setShowBatchPanel((v) => !v);
+                setShowCreateForm(false);
+              }}
+              className={`nb-btn h-10 whitespace-nowrap shrink-0 px-3.5 text-xs ${
+                showBatchPanel ? 'border-[#5fd4a0]/50 bg-[#5fd4a0]/15 text-[#5fd4a0]' : ''
+              }`}
+            >
+              <FileSpreadsheet className="h-4 w-4 text-[#5fd4a0]" />
+              <span>{showBatchPanel ? 'إغلاق الدفعة والإكسيل' : 'دفعة كوبونات / إكسيل'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowCreateForm((v) => !v);
+                setShowBatchPanel(false);
+              }}
+              className="nb-btn nb-btn-primary h-10 whitespace-nowrap shrink-0"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{showCreateForm ? 'إغلاق نموذج الإنشاء' : 'إنشاء كوبون جديد'}</span>
+            </button>
+          </div>
+        </div>
+
+        {lastBatchDownload && lastBatchDownload.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#5fd4a0]/35 bg-[#5fd4a0]/10 px-4 py-3 text-xs">
+            <span className="font-semibold text-[#d7f9ea]">
+              آخر دفعة تم إنشاؤها: <strong className="nb-tabular">{lastBatchDownload.length}</strong> كوبون جاهز للاستخدام.
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => exportCouponsToExcel(lastBatchDownload, excelMaps, 'nagy-space-coupons-batch')}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#5fd4a0] px-3 font-bold text-[#071a12] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>تنزيل ملف إكسيل الدفعة (.xlsx)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLastBatchDownload(null)}
+                className="text-[#8d94a5] hover:text-[#e7e9ee] p-1 cursor-pointer"
+                title="إخفاء"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {showBatchPanel && (
+          <div className="mt-5 space-y-5 border-t border-[#262b3d] pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-1 rounded-xl border border-[#262b3d] bg-[#0f1117] p-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setBatchTab('generate')}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                    batchTab === 'generate'
+                      ? 'bg-[#5fd4a0] text-[#071a12]'
+                      : 'text-[#8d94a5] hover:text-[#e7e9ee]'
+                  }`}
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5" />
+                  <span>توليد دفعة كوبونات + تصدير إكسيل</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBatchTab('import')}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                    batchTab === 'import'
+                      ? 'bg-[#7aa2ff] text-[#0b1020]'
+                      : 'text-[#8d94a5] hover:text-[#e7e9ee]'
+                  }`}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>استيراد من ملف إكسيل (.xlsx / .csv)</span>
+                </button>
+              </div>
+            </div>
+
+            {batchTab === 'generate' ? (
+              <form onSubmit={handleBatchGenerateSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+                  <div>
+                    <label className="nb-label">عدد الكوبونات المطلوبة (1–500) *</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={500}
+                      dir="ltr"
+                      className="nb-input nb-tabular"
+                      value={batchCount}
+                      onChange={(e) => setBatchCount(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="nb-label">بادئة الأكواد</label>
+                    <input
+                      className="nb-input nb-tabular font-mono uppercase tracking-wider"
+                      dir="ltr"
+                      placeholder="NB"
+                      value={batchPrefix}
+                      onChange={(e) => setBatchPrefix(e.target.value.toUpperCase())}
+                    />
+                  </div>
+                  <div>
+                    <label className="nb-label">اسم / وصف الدفعة</label>
+                    <input
+                      className="nb-input"
+                      placeholder="مثال: دفعة شهر نوفمبر - أولى ثانوي"
+                      value={batchTitle}
+                      onChange={(e) => setBatchTitle(e.target.value)}
+                    />
+                  </div>
+                  {isAdmin && (
+                    <div>
+                      <label className="nb-label">المعلم المالك</label>
+                      <select
+                        className="nb-input"
+                        value={batchTeacherId}
+                        onChange={(e) => {
+                          setBatchTeacherId(e.target.value);
+                          setBatchGroupId('');
+                          setBatchSessionId('');
+                        }}
+                      >
+                        <option value="">عام على المنصة (جميع المعلمين)</option>
+                        {teachers
+                          .filter((t) => t.role === 'teacher' && t.account_status === 'approved')
+                          .map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.full_name}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                  <div>
+                    <label className="nb-label">نطاق عمل الكوبونات</label>
+                    <select
+                      className="nb-input"
+                      value={batchScopeType}
+                      onChange={(e) => setBatchScopeType(e.target.value as 'all' | 'group' | 'session')}
+                    >
+                      <option value="all">عام (أي حصة أو مجموعة)</option>
+                      <option value="group">مجموعة محددة بعينها</option>
+                      <option value="session">حصة محددة بعينها</option>
+                    </select>
+                  </div>
+
+                  {batchScopeType === 'group' && (
+                    <div>
+                      <label className="nb-label">اختر المجموعة *</label>
+                      <select
+                        className="nb-input"
+                        value={batchGroupId}
+                        onChange={(e) => setBatchGroupId(e.target.value)}
+                        required
+                      >
+                        <option value="">— اختر المجموعة —</option>
+                        {batchAvailableGroups.map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {g.name}
+                            {isAdmin && teacherMap.get(g.teacher_id)
+                              ? ` (${teacherMap.get(g.teacher_id)?.full_name})`
+                              : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {batchScopeType === 'session' && (
+                    <div>
+                      <label className="nb-label">اختر الحصة *</label>
+                      <select
+                        className="nb-input"
+                        value={batchSessionId}
+                        onChange={(e) => setBatchSessionId(e.target.value)}
+                        required
+                      >
+                        <option value="">— اختر الحصة —</option>
+                        {batchAvailableSessions.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.title} ({s.room_code})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="nb-label">تخصيص الطالب</label>
+                    <select
+                      className="nb-input"
+                      value={batchStudentMode}
+                      onChange={(e) => setBatchStudentMode(e.target.value as 'any' | 'specific')}
+                    >
+                      <option value="any">متاح لأي طالب</option>
+                      <option value="specific">مخصص لطالب بعينه فقط</option>
+                    </select>
+                  </div>
+
+                  {batchStudentMode === 'specific' && (
+                    <div>
+                      <label className="nb-label">اختر الطالب *</label>
+                      <select
+                        className="nb-input"
+                        value={batchTargetStudentId}
+                        onChange={(e) => setBatchTargetStudentId(e.target.value)}
+                        required
+                      >
+                        <option value="">— اختر الطالب —</option>
+                        {students.map((st) => (
+                          <option key={st.id} value={st.id}>
+                            {st.full_name} ({st.email})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+                  <div>
+                    <label className="nb-label">صلاحية كل كوبون</label>
+                    <select
+                      className="nb-input"
+                      value={batchUsageMode}
+                      onChange={(e) => setBatchUsageMode(e.target.value as 'single' | 'multi')}
+                    >
+                      <option value="single">يعمل مرة واحدة فقط</option>
+                      <option value="multi">عدد محدد من المرات</option>
+                    </select>
+                  </div>
+
+                  {batchUsageMode === 'multi' && (
+                    <div>
+                      <label className="nb-label">الحد الأقصى لكل كوبون</label>
+                      <input
+                        type="number"
+                        min={2}
+                        max={10000}
+                        dir="ltr"
+                        className="nb-input nb-tabular"
+                        value={batchMaxUses}
+                        onChange={(e) => setBatchMaxUses(e.target.value)}
+                        required
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="nb-label">قيمة الدفع / الخصم</label>
+                    <select
+                      className="nb-input"
+                      value={batchDiscountType}
+                      onChange={(e) => setBatchDiscountType(e.target.value as 'full' | 'percent' | 'fixed')}
+                    >
+                      <option value="full">تغطية كاملة (100% / فتح مجاني)</option>
+                      <option value="percent">خصم بنسبة مئوية (%)</option>
+                      <option value="fixed">خصم بمبلغ ثابت</option>
+                    </select>
+                  </div>
+
+                  {batchDiscountType !== 'full' && (
+                    <div>
+                      <label className="nb-label">
+                        {batchDiscountType === 'percent' ? 'النسبة (%)' : 'المبلغ المخصوم'}
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={batchDiscountType === 'percent' ? 100 : 100000}
+                        dir="ltr"
+                        className="nb-input nb-tabular"
+                        value={batchDiscountValue}
+                        onChange={(e) => setBatchDiscountValue(e.target.value)}
+                        required
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="nb-label">تاريخ الانتهاء (اختياري)</label>
+                    <input
+                      type="datetime-local"
+                      dir="ltr"
+                      className="nb-input nb-tabular"
+                      value={batchExpiresAt}
+                      onChange={(e) => setBatchExpiresAt(e.target.value)}
+                    />
+                  </div>
+
+                  {batchScopeType !== 'session' && (
+                    <div>
+                      <label className="nb-label">عدد الحصص بالباقة (اختياري)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={200}
+                        dir="ltr"
+                        className="nb-input nb-tabular"
+                        placeholder="تلقائي حسب المجموعة"
+                        value={batchGrantedSessions}
+                        onChange={(e) => setBatchGrantedSessions(e.target.value)}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-4 flex-1 min-w-[260px]">
+                    <input
+                      className="nb-input flex-1 min-w-[200px]"
+                      placeholder="ملاحظات داخلية للدفعة (اختياري)"
+                      value={batchNotes}
+                      onChange={(e) => setBatchNotes(e.target.value)}
+                    />
+                    <label className="inline-flex items-center gap-2 text-xs text-[#c5cce0] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={batchAutoDownloadExcel}
+                        onChange={(e) => setBatchAutoDownloadExcel(e.target.checked)}
+                        className="h-4 w-4 accent-[#5fd4a0]"
+                      />
+                      <span>تنزيل ملف إكسيل (.xlsx) تلقائياً بعد الإنشاء</span>
+                    </label>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={batchCreating}
+                    className="nb-btn nb-btn-primary whitespace-nowrap shrink-0"
+                  >
+                    <FileSpreadsheet className="h-4 w-4" />
+                    <span>
+                      {batchCreating
+                        ? 'جارٍ إنشاء الدفعة…'
+                        : `إنشاء ${Math.max(1, Math.min(500, Number(batchCount) || 1))} كوبون وتنزيل إكسيل`}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0f1117] p-4">
+                  <div className="space-y-1">
+                    <div className="text-sm font-bold text-[#e7e9ee]">
+                      رفع ملف إكسيل لإنشاء كوبونات دفعة واحدة
+                    </div>
+                    <p className="text-xs text-[#8d94a5]">
+                      نزّل القالب الجاهز (يحتوي على ورقة دليل بأسماء مجموعاتك وحصصك وطلابك)، املأ الصفوف، ثم ارفعه هنا للمعاينة والحفظ دفعة واحدة.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadCouponsExcelTemplate({
+                          isAdmin,
+                          teachers,
+                          groups,
+                          sessions,
+                          students
+                        })
+                      }
+                      className="nb-btn h-9 px-3.5 text-xs whitespace-nowrap shrink-0"
+                    >
+                      <Download className="h-3.5 w-3.5 text-[#7aa2ff]" />
+                      <span>تحميل قالب إكسيل (.xlsx)</span>
+                    </button>
+
+                    <label className="nb-btn nb-btn-primary h-9 px-3.5 text-xs whitespace-nowrap shrink-0 cursor-pointer">
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>{excelParsing ? 'جارٍ القراءة…' : 'اختيار ملف إكسيل (.xlsx / .csv)'}</span>
+                      <input
+                        type="file"
+                        accept=".xlsx,.xls,.csv"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] || null;
+                          void handleExcelFileSelected(file);
+                          e.currentTarget.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <label className="inline-flex items-center gap-2 text-[#c5cce0] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={excelAutoGenerateCodes}
+                      onChange={(e) => setExcelAutoGenerateCodes(e.target.checked)}
+                      className="h-4 w-4 accent-[#7aa2ff]"
+                    />
+                    <span>توليد كود عشوائي تلقائياً للصفوف التي يكون عمود الكود فيها فارغاً</span>
+                  </label>
+
+                  {isAdmin && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-[#8d94a5]">المعلم الافتراضي للكوبونات العامة:</span>
+                      <select
+                        className="nb-input h-8 w-auto min-w-[180px] text-xs"
+                        value={excelDefaultTeacherId}
+                        onChange={(e) => setExcelDefaultTeacherId(e.target.value)}
+                      >
+                        <option value="">عام على المنصة</option>
+                        {teachers
+                          .filter((t) => t.role === 'teacher' && t.account_status === 'approved')
+                          .map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.full_name}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                {excelParsedRows.length > 0 && (
+                  <div className="space-y-3 rounded-xl border border-[#262b3d] bg-[#0f1117] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs text-[#c5cce0] nb-tabular">
+                        الملف: <strong className="text-[#e7e9ee]">{excelFileName}</strong> · الإجمالي:{' '}
+                        <strong>{excelParsedRows.length}</strong> صف · جاهز للحفظ:{' '}
+                        <strong className="text-[#5fd4a0]">{validExcelRows.length}</strong>
+                        {excelParsedRows.length - validExcelRows.length > 0 && (
+                          <span className="text-[#ff7b7b]">
+                            {' '}
+                            · أخطاء: {excelParsedRows.length - validExcelRows.length}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setExcelParsedRows([]);
+                            setExcelFileName('');
+                          }}
+                          className="nb-btn h-8 px-3 text-xs"
+                        >
+                          مسح المعاينة
+                        </button>
+                        <button
+                          type="button"
+                          disabled={excelImporting || validExcelRows.length === 0}
+                          onClick={() => void handleImportExcelCoupons()}
+                          className="nb-btn nb-btn-primary h-8 px-4 text-xs disabled:opacity-50"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          <span>
+                            {excelImporting
+                              ? 'جارٍ الاستيراد…'
+                              : `استيراد وحفظ (${validExcelRows.length}) كوبون`}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="max-h-72 overflow-auto">
+                      <table className="w-full border-collapse text-right text-xs nb-tabular">
+                        <thead>
+                          <tr className="border-b border-[#262b3d] text-[11px] text-[#8d94a5]">
+                            <th className="py-2 px-2.5">#</th>
+                            <th className="py-2 px-2.5">الكود</th>
+                            <th className="py-2 px-2.5">العنوان</th>
+                            <th className="py-2 px-2.5">النطاق</th>
+                            <th className="py-2 px-2.5">الطالب</th>
+                            <th className="py-2 px-2.5">الخصم</th>
+                            <th className="py-2 px-2.5">الاستخدام</th>
+                            <th className="py-2 px-2.5">الحالة</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#262b3d]">
+                          {excelParsedRows.map((row) => (
+                            <tr key={`${row.rowNumber}-${row.code}`}>
+                              <td className="py-2 px-2.5 text-[#8d94a5]">{row.rowNumber}</td>
+                              <td className="py-2 px-2.5 font-mono font-bold text-[#f2c25b]" dir="ltr">
+                                {row.code || '—'}
+                                {row.autoGeneratedCode && (
+                                  <span className="mr-1.5 font-sans text-[10px] font-normal text-[#7aa2ff]">
+                                    (تلقائي)
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-2 px-2.5 text-[#e7e9ee]">{row.title}</td>
+                              <td className="py-2 px-2.5 text-[#c5cce0]">{row.scopeLabel}</td>
+                              <td className="py-2 px-2.5 text-[#8d94a5]">{row.studentLabel}</td>
+                              <td className="py-2 px-2.5 text-[#e7e9ee]">
+                                {row.discount_type === 'full'
+                                  ? '100%'
+                                  : row.discount_type === 'percent'
+                                    ? `${row.discount_value}%`
+                                    : `${row.discount_value}`}
+                              </td>
+                              <td className="py-2 px-2.5 text-[#c5cce0]">{row.max_uses}</td>
+                              <td className="py-2 px-2.5">
+                                {row.errors.length === 0 ? (
+                                  <span className="font-semibold text-[#5fd4a0]">جاهز</span>
+                                ) : (
+                                  <span className="font-semibold text-[#ff7b7b]">{row.errors.join(' · ')}</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {showCreateForm && (
+          <form onSubmit={handleCreateCoupon} className="mt-5 space-y-4 border-t border-[#262b3d] pt-5">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div>
+                <label className="nb-label">كود الكوبون *</label>
+                <div className="flex gap-2">
+                  <input
+                    className="nb-input nb-tabular font-mono uppercase tracking-wider"
+                    dir="ltr"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.toUpperCase())}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCode(generateCouponCode())}
+                    className="nb-btn whitespace-nowrap shrink-0 px-3 text-[12px]"
+                  >
+                    توليد
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="nb-label">اسم / وصف الكوبون</label>
+                <input
+                  className="nb-input"
+                  placeholder="مثال: كوبون الشهر الأول - الصف الثالث"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </div>
+              {isAdmin && (
+                <div>
+                  <label className="nb-label">المعلم المالك للكوبون</label>
+                  <select
+                    className="nb-input"
+                    value={selectedTeacherId}
+                    onChange={(e) => {
+                      setSelectedTeacherId(e.target.value);
+                      setGroupId('');
+                      setSessionId('');
+                    }}
+                  >
+                    <option value="">عام على المنصة (جميع المعلمين)</option>
+                    {teachers
+                      .filter((t) => t.role === 'teacher' && t.account_status === 'approved')
+                      .map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.full_name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div>
+                <label className="nb-label">نطاق عمل الكوبون</label>
+                <select
+                  className="nb-input"
+                  value={scopeType}
+                  onChange={(e) => setScopeType(e.target.value as 'all' | 'group' | 'session')}
+                >
+                  <option value="all">عام (أي حصة أو مجموعة)</option>
+                  <option value="group">مجموعة محددة بعينها</option>
+                  <option value="session">حصة محددة بعينها</option>
+                </select>
+              </div>
+
+              {scopeType === 'group' && (
+                <div>
+                  <label className="nb-label">اختر المجموعة *</label>
+                  <select
+                    className="nb-input"
+                    value={groupId}
+                    onChange={(e) => setGroupId(e.target.value)}
+                    required
+                  >
+                    <option value="">— اختر المجموعة —</option>
+                    {availableGroups.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                        {isAdmin && teacherMap.get(g.teacher_id)
+                          ? ` (${teacherMap.get(g.teacher_id)?.full_name})`
+                          : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {scopeType === 'session' && (
+                <div>
+                  <label className="nb-label">اختر الحصة *</label>
+                  <select
+                    className="nb-input"
+                    value={sessionId}
+                    onChange={(e) => setSessionId(e.target.value)}
+                    required
+                  >
+                    <option value="">— اختر الحصة —</option>
+                    {availableSessions.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.title} ({s.room_code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="nb-label">تخصيص الطالب</label>
+                <select
+                  className="nb-input"
+                  value={studentMode}
+                  onChange={(e) => setStudentMode(e.target.value as 'any' | 'specific')}
+                >
+                  <option value="any">متاح لأي طالب</option>
+                  <option value="specific">مخصص لطالب بعينه فقط</option>
+                </select>
+              </div>
+
+              {studentMode === 'specific' && (
+                <div>
+                  <label className="nb-label">اختر الطالب *</label>
+                  <select
+                    className="nb-input"
+                    value={targetStudentId}
+                    onChange={(e) => setTargetStudentId(e.target.value)}
+                    required
+                  >
+                    <option value="">— اختر الطالب —</option>
+                    {students.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.full_name} ({st.email})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+              <div>
+                <label className="nb-label">صلاحية الاستخدام</label>
+                <select
+                  className="nb-input"
+                  value={usageMode}
+                  onChange={(e) => setUsageMode(e.target.value as 'single' | 'multi')}
+                >
+                  <option value="single">يعمل مرة واحدة فقط</option>
+                  <option value="multi">عدد محدد من المرات</option>
+                </select>
+              </div>
+
+              {usageMode === 'multi' && (
+                <div>
+                  <label className="nb-label">الحد الأقصى للاستخدام</label>
+                  <input
+                    type="number"
+                    min={2}
+                    max={10000}
+                    dir="ltr"
+                    className="nb-input nb-tabular"
+                    value={maxUses}
+                    onChange={(e) => setMaxUses(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="nb-label">قيمة الدفع / الخصم</label>
+                <select
+                  className="nb-input"
+                  value={discountType}
+                  onChange={(e) => setDiscountType(e.target.value as 'full' | 'percent' | 'fixed')}
+                >
+                  <option value="full">تغطية كاملة (100% / فتح مجاني)</option>
+                  <option value="percent">خصم بنسبة مئوية (%)</option>
+                  <option value="fixed">خصم بمبلغ ثابت</option>
+                </select>
+              </div>
+
+              {discountType !== 'full' && (
+                <div>
+                  <label className="nb-label">
+                    {discountType === 'percent' ? 'النسبة (%)' : 'المبلغ المخصوم'}
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={discountType === 'percent' ? 100 : 100000}
+                    dir="ltr"
+                    className="nb-input nb-tabular"
+                    value={discountValue}
+                    onChange={(e) => setDiscountValue(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="nb-label">تاريخ الانتهاء (اختياري)</label>
+                <input
+                  type="datetime-local"
+                  dir="ltr"
+                  className="nb-input nb-tabular"
+                  value={expiresAt}
+                  onChange={(e) => setExpiresAt(e.target.value)}
+                />
+              </div>
+
+              {scopeType !== 'session' && (
+                <div>
+                  <label className="nb-label">عدد الحصص بالباقة (اختياري)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={200}
+                    dir="ltr"
+                    className="nb-input nb-tabular"
+                    placeholder="تلقائي حسب المجموعة"
+                    value={grantedSessionsCount}
+                    onChange={(e) => setGrantedSessionsCount(e.target.value)}
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <input
+                className="nb-input flex-1 min-w-[220px]"
+                placeholder="ملاحظات داخلية (اختياري)"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+              <button
+                type="submit"
+                disabled={creating}
+                className="nb-btn nb-btn-primary whitespace-nowrap shrink-0"
+              >
+                <Check className="h-4 w-4" />
+                <span>{creating ? 'جارٍ الحفظ...' : 'حفظ وتفعيل الكوبون'}</span>
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+
+      {/* Filter & Coupons List */}
+      <div className="nb-card p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="relative min-w-[220px] flex-1">
+            <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8d94a5]" />
+            <input
+              className="nb-input pr-9"
+              placeholder="ابحث بالكود، الاسم، المجموعة، الحصة، أو الطالب..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { id: 'all', label: 'الكل' },
+                { id: 'active', label: 'نشط' },
+                { id: 'exhausted', label: 'مستنفد / منتهي' },
+                { id: 'disabled', label: 'معطل' }
+              ] as const
+            ).map((btn) => (
+              <button
+                key={btn.id}
+                type="button"
+                onClick={() => setStatusFilter(btn.id)}
+                className={`nb-btn h-9 whitespace-nowrap shrink-0 px-3 text-[12.5px] ${
+                  statusFilter === btn.id ? 'border-[#4d8dff] bg-[#4d8dff]/18 text-[#e7e9ee]' : ''
+                }`}
+              >
+                {btn.label}
+              </button>
+            ))}
+
+            <select
+              className="nb-input h-9 w-auto min-w-[130px] text-[12.5px]"
+              value={scopeFilter}
+              onChange={(e) => setScopeFilter(e.target.value as any)}
+            >
+              <option value="all">كل النطاقات</option>
+              <option value="general">عام</option>
+              <option value="group">مجموعة محددة</option>
+              <option value="session">حصة محددة</option>
+            </select>
+          </div>
+        </div>
+
+        {filteredCoupons.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#262b3d] py-10 text-center text-[13.5px] text-[#8d94a5]">
+            لا توجد كوبونات مطابقة للتصفية الحالية.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-right text-[13px] nb-tabular">
+              <thead>
+                <tr className="border-b border-[#262b3d] text-[12px] text-[#8d94a5]">
+                  <th className="py-2.5 px-3 font-semibold">الكود</th>
+                  <th className="py-2.5 px-3 font-semibold">النطاق والتخصيص</th>
+                  <th className="py-2.5 px-3 font-semibold">الخصم</th>
+                  <th className="py-2.5 px-3 font-semibold">الاستخدام</th>
+                  <th className="py-2.5 px-3 font-semibold">الحالة</th>
+                  <th className="py-2.5 px-3 font-semibold text-left">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#262b3d]">
+                {filteredCoupons.map((c) => {
+                  const targetGroup = c.group_id ? groupMap.get(c.group_id) : null;
+                  const targetSession = c.session_id ? sessionMap.get(c.session_id) : null;
+                  const targetStudent = c.target_student_id ? studentMap.get(c.target_student_id) : null;
+                  const ownerTeacher = c.teacher_id ? teacherMap.get(c.teacher_id) : null;
+                  const exhausted = c.used_count >= c.max_uses;
+                  const expired = !!c.expires_at && new Date(c.expires_at).getTime() <= Date.now();
+                  const pct = Math.min(100, Math.round((c.used_count / Math.max(1, c.max_uses)) * 100));
+
+                  return (
+                    <tr key={c.id} className="hover:bg-[#191d28]/70">
+                      <td className="py-3 px-3">
+                        <div className="flex items-center gap-2">
+                          <code className="font-mono text-[13.5px] font-bold tracking-wider text-[#f2c25b]" dir="ltr">
+                            {c.code}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => copyToClipboard(c.code, `تم نسخ الكود ${c.code}`)}
+                            className="text-[#8d94a5] hover:text-[#e7e9ee]"
+                            title="نسخ الكود"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        {c.title && <div className="mt-0.5 text-[11.5px] text-[#9aa1b3]">{c.title}</div>}
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-[#e7e9ee]">
+                          <Layers className="h-3.5 w-3.5 text-[#7aa2ff]" />
+                          {c.scope_type === 'all' && <span>اشتراك عام</span>}
+                          {c.scope_type === 'group' && <span>مجموعة: {targetGroup?.name || 'محددة'}</span>}
+                          {c.scope_type === 'session' && <span>حصة: {targetSession?.title || 'محددة'}</span>}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11.5px] text-[#8d94a5]">
+                          <span className="inline-flex items-center gap-1">
+                            {targetStudent ? (
+                              <>
+                                <UserCheck className="h-3 w-3 text-[#5fd4a0]" />
+                                <span className="text-[#5fd4a0]">لطالب: {targetStudent.full_name}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Users className="h-3 w-3" />
+                                <span>لأي طالب</span>
+                              </>
+                            )}
+                          </span>
+                          {isAdmin && ownerTeacher && (
+                            <span>· المعلم: {ownerTeacher.full_name}</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 font-semibold text-[#e7e9ee]">
+                        {c.discount_type === 'full'
+                          ? 'تغطية 100%'
+                          : c.discount_type === 'percent'
+                            ? `${c.discount_value}% خصم`
+                            : `${c.discount_value} خصم ثابت`}
+                        {c.granted_sessions_count != null && c.scope_type !== 'session' && (
+                          <div className="mt-0.5 text-[11px] font-normal text-[#7aa2ff]">
+                            {c.granted_sessions_count} حصص للباقة
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-[#e7e9ee]">
+                            {c.used_count} / {c.max_uses}
+                          </span>
+                          <span className="text-[11px] text-[#8d94a5]">
+                            ({c.max_uses === 1 ? 'مرة واحدة' : 'متعدد'})
+                          </span>
+                        </div>
+                        <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-[#262b3d]">
+                          <div
+                            className={`h-full ${exhausted ? 'bg-[#ff7b7b]' : 'bg-[#4d8dff]'}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </td>
+                      <td className="py-3 px-3">
+                        {!c.is_active ? (
+                          <span className="text-[12px] font-semibold text-[#8d94a5]">معطل</span>
+                        ) : expired ? (
+                          <span className="text-[12px] font-semibold text-[#ff7b7b]">منتهي الصلاحية</span>
+                        ) : exhausted ? (
+                          <span className="text-[12px] font-semibold text-[#f2c25b]">مكتمل الاستخدام</span>
+                        ) : (
+                          <span className="text-[12px] font-semibold text-[#5fd4a0]">نشط وجاهز</span>
+                        )}
+                        {c.expires_at && (
+                          <div className="mt-0.5 text-[11px] text-[#8d94a5]">
+                            حتى {formatArDateTime(c.expires_at)}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            disabled={busyId === c.id}
+                            onClick={() => handleToggleActive(c)}
+                            className="nb-btn h-8 whitespace-nowrap shrink-0 px-2.5 text-[12px]"
+                            title={c.is_active ? 'تعطيل الكوبون' : 'تفعيل الكوبون'}
+                          >
+                            {c.is_active ? (
+                              <ToggleRight className="h-4 w-4 text-[#5fd4a0]" />
+                            ) : (
+                              <ToggleLeft className="h-4 w-4 text-[#8d94a5]" />
+                            )}
+                            <span>{c.is_active ? 'تعطيل' : 'تفعيل'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyId === c.id}
+                            onClick={() => setDeleteTarget(c)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#ff7b7b]/35 bg-[#ff7b7b]/10 text-[#ff7b7b] hover:bg-[#ff7b7b]/20"
+                            title="حذف الكوبون"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Redemptions History */}
+      <div className="nb-card p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-[15px] font-bold text-[#e7e9ee]">سجل عمليات الدفع وتفعيل الكوبونات</h3>
+          <span className="nb-tabular text-[12px] text-[#8d94a5]">{redemptions.length} عملية</span>
+        </div>
+        {redemptions.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#262b3d] py-7 text-center text-[13px] text-[#8d94a5]">
+            لم يتم استخدام أي كوبون دفع بعد.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-right text-[12.5px] nb-tabular">
+              <thead>
+                <tr className="border-b border-[#262b3d] text-[11.5px] text-[#8d94a5]">
+                  <th className="py-2 px-3 font-semibold">الطالب</th>
+                  <th className="py-2 px-3 font-semibold">الكود</th>
+                  <th className="py-2 px-3 font-semibold">العنصر المفتوح</th>
+                  <th className="py-2 px-3 font-semibold">القيمة المخصومة</th>
+                  <th className="py-2 px-3 font-semibold">التاريخ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#262b3d]">
+                {redemptions.slice(0, 40).map((r) => {
+                  const st = studentMap.get(r.student_id);
+                  const cp = couponMap.get(r.coupon_id);
+                  const targetLabel =
+                    r.target_type === 'group'
+                      ? `مجموعة: ${groupMap.get(r.target_id)?.name || '—'}`
+                      : `حصة: ${sessionMap.get(r.target_id)?.title || '—'}`;
+                  return (
+                    <tr key={r.id}>
+                      <td className="py-2.5 px-3">
+                        <div className="font-semibold text-[#e7e9ee]">{st?.full_name || 'طالب'}</div>
+                        {st?.email && <div className="text-[11px] text-[#8d94a5]">{st.email}</div>}
+                      </td>
+                      <td className="py-2.5 px-3 font-mono font-bold text-[#f2c25b]" dir="ltr">
+                        {cp?.code || '—'}
+                      </td>
+                      <td className="py-2.5 px-3 text-[#cdd6ea]">{targetLabel}</td>
+                      <td className="py-2.5 px-3 text-[#5fd4a0] font-semibold">
+                        {r.discount_applied} (الصافي {r.final_price})
+                      </td>
+                      <td className="py-2.5 px-3 text-[#8d94a5]">{formatArDateTime(r.redeemed_at)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060913]/80 p-4 backdrop-blur-sm">
+          <div className="nb-card w-full max-w-md border-[#ff7b7b]/40 p-6">
+            <h3 className="text-[16px] font-bold text-[#e7e9ee]">تأكيد حذف الكوبون</h3>
+            <p className="mt-2 text-[13px] text-[#9aa1b3]">
+              هل أنت متأكد من حذف الكوبون <code className="font-mono text-[#f2c25b]">{deleteTarget.code}</code>؟ لن يتمكن الطلاب من استخدامه بعد الحذف.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setDeleteTarget(null)} className="nb-btn">
+                إلغاء
+              </button>
+              <button
+                type="button"
+                disabled={busyId === deleteTarget.id}
+                onClick={handleDeleteCoupon}
+                className="nb-btn nb-btn-danger"
+              >
+                تأكيد الحذف
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

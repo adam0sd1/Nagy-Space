@@ -1,0 +1,340 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from '../core/dom';
+import { ic } from '../core/icons';
+import { openPanelOverflowMenu, startUnifiedDrag, startUnifiedResize } from '../core/panel-interaction';
+import {
+  computeDefaultLayout,
+  resolveRectWithAnchorAndClamp,
+  useWindowManager,
+  useWindowState,
+  windowManager
+} from '../core/window-manager';
+
+export interface FloatingWindowLayout {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  pinned?: boolean;
+  collapsed?: boolean;
+}
+
+export interface FloatingWindowProps {
+  id: string;
+  title: string;
+  icon: React.ReactNode;
+  open: boolean;
+  onClose: () => void;
+  defaultLayout: FloatingWindowLayout;
+  minW?: number;
+  minH?: number;
+  headerExtra?: React.ReactNode;
+  bodyClassName?: string;
+  stopKeyboardPropagation?: boolean;
+  children: React.ReactNode;
+}
+
+const RESIZE_DIRS = ['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw'] as const;
+
+export const FloatingWindow: React.FC<FloatingWindowProps> = ({
+  id,
+  title,
+  icon,
+  open,
+  onClose,
+  defaultLayout,
+  minW = 240,
+  minH = 180,
+  headerExtra,
+  bodyClassName = '',
+  stopKeyboardPropagation = false,
+  children
+}) => {
+  const win = useWindowState(id);
+  const allWindows = useWindowManager((s) => s.windows);
+  const activeMobileSheetId = useWindowManager((s) => s.activeMobileSheetId);
+
+  const [sizeText, setSizeText] = useState('');
+  const [viewport, setViewport] = useState(() => ({
+    vw: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    vh: typeof window !== 'undefined' ? window.innerHeight : 800
+  }));
+
+  const panelRef = useRef<HTMLElement | null>(null);
+  const defaultLayoutRef = useRef(defaultLayout);
+  defaultLayoutRef.current = defaultLayout;
+
+  // Register host element & update minW/minH metadata cleanly
+  useEffect(() => {
+    windowManager.updatePanelMeta(id, { minW, minH });
+    return windowManager.registerHostActions(id, {
+      getElement: () => panelRef.current
+    });
+  }, [id, minH, minW]);
+
+  // Keep viewport state synced for responsive clamping & mobile bottom sheet
+  useEffect(() => {
+    const onResize = () => {
+      setViewport({
+        vw: window.innerWidth || 1280,
+        vh: window.innerHeight || 800
+      });
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Focus & sync host open state cleanly
+  useEffect(() => {
+    windowManager.notifyHostOpenChanged(id, open);
+    if (open) {
+      windowManager.focusWindow(id);
+    }
+  }, [id, open]);
+
+  const bringToFront = useCallback(() => {
+    windowManager.focusWindow(id);
+  }, [id]);
+
+  const isMobile = viewport.vw <= 768;
+  const isSheet = isMobile && activeMobileSheetId === id;
+
+  const resolved = resolveRectWithAnchorAndClamp(
+    {
+      ...win,
+      w: win.w ?? defaultLayout.w,
+      h: win.h ?? defaultLayout.h,
+      minW: minW || win.minW,
+      minH: minH || win.minH
+    },
+    viewport.vw,
+    viewport.vh,
+    true
+  );
+
+  const toggleCollapse = useCallback(() => {
+    windowManager.updateWindowLayout(
+      id,
+      { collapsed: !windowManager.getWindow(id).collapsed },
+      { immediatePersist: true, updateAnchor: false }
+    );
+  }, [id]);
+
+  const toggleEdgeDock = useCallback(() => {
+    const docked = windowManager.toggleEdgeDock(id);
+    toast(docked ? 'تم تصغير النافذة إلى حافة الشاشة' : 'تم تثبيت النافذة مفتوحة');
+  }, [id]);
+
+  const handleOpenOverflow = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    openPanelOverflowMenu(id, e.currentTarget, {
+      onToggleCollapse: toggleCollapse,
+      onUnedge: () => {
+        windowManager.unedgePanel(id);
+        toast('تم تثبيت النافذة مفتوحة');
+      },
+      onDetachTab: () => {
+        windowManager.detachFromTabGroup(id, true);
+        toast('تم فصل النافذة عن مجموعة التبويبات');
+      },
+      onReset: () => {
+        const fb = defaultLayoutRef.current;
+        const base = computeDefaultLayout(id, viewport.vw, viewport.vh);
+        windowManager.updateWindowLayout(
+          id,
+          {
+            ...base,
+            x: fb.x ?? base.x,
+            y: fb.y ?? base.y,
+            w: fb.w ?? base.w,
+            h: fb.h ?? base.h,
+            pinned: false,
+            collapsed: false,
+            edgeDocked: false
+          },
+          { immediatePersist: true, clearPreset: true }
+        );
+        windowManager.setEdgeExpanded(id, false);
+        toast('تمت إعادة تعيين موضع النافذة', 'ok');
+      }
+    });
+  };
+
+  const handleStartDrag = (e: React.PointerEvent<HTMLElement>) => {
+    const target = e.target as Element | null;
+    if (target?.closest('button,input,select,textarea,a')) return;
+    if (isSheet || !panelRef.current) return;
+    startUnifiedDrag({
+      panelEl: panelRef.current,
+      panelId: id,
+      captureEl: e.currentTarget,
+      event: e.nativeEvent,
+      allowScreenDock: true,
+      allowTabDrop: true,
+      onFinish: (res) => {
+        windowManager.updateWindowLayout(
+          id,
+          {
+            x: res.x,
+            y: res.y,
+            dock: res.dock,
+            edgeSide: res.edgeSide,
+            edgeAnchor: res.edgeAnchor
+          },
+          { immediatePersist: true, clearPreset: true }
+        );
+      }
+    });
+  };
+
+  const handleStartResize = (dir: string, e: React.PointerEvent<HTMLDivElement>) => {
+    if (isSheet || !panelRef.current) return;
+    setSizeText(`${Math.round(resolved.w)} × ${Math.round(resolved.h ?? defaultLayout.h)}`);
+    startUnifiedResize({
+      panelEl: panelRef.current,
+      panelId: id,
+      dir,
+      captureEl: e.currentTarget,
+      event: e.nativeEvent,
+      minW,
+      minH,
+      onFinish: (res) => {
+        windowManager.updateWindowLayout(
+          id,
+          {
+            x: res.x,
+            y: res.y,
+            w: res.w,
+            ...(res.vert ? { h: res.h } : {}),
+            edgeSide: res.edgeSide,
+            edgeAnchor: res.edgeAnchor
+          },
+          { immediatePersist: true, clearPreset: true }
+        );
+      }
+    });
+  };
+
+  if (!open) return null;
+
+  const isEdgeDocked = Boolean(win.edgeDocked) && !isSheet;
+  const isEdgeExpanded = Boolean(win.edgeDocked && win.edgeExpanded) && !isSheet;
+  const hiddenByTab = Boolean(win.hiddenByTabGroup) && !isSheet;
+
+  return (
+    <section
+      ref={panelRef}
+      dir="rtl"
+      role="region"
+      aria-label={title}
+      data-win-id={id}
+      onPointerDownCapture={bringToFront}
+      onKeyDown={stopKeyboardPropagation ? (e) => e.stopPropagation() : undefined}
+      onKeyUp={stopKeyboardPropagation ? (e) => e.stopPropagation() : undefined}
+      className={`nb-panel ${win.pinned ? 'pinned' : ''} ${win.collapsed && !isSheet ? 'collapsed' : ''} ${
+        isEdgeDocked ? 'edge-docked' : ''
+      } ${isEdgeExpanded ? 'edge-expanded' : ''} ${isSheet ? 'nb-as-mobile-sheet' : ''}`}
+      style={
+        isSheet
+          ? {
+              zIndex: win.zIndex + 20,
+              display: hiddenByTab ? 'none' : undefined
+            }
+          : {
+              left: `${resolved.x}px`,
+              top: `${resolved.y}px`,
+              width: `${resolved.w}px`,
+              height: win.collapsed ? undefined : `${resolved.h ?? defaultLayout.h}px`,
+              zIndex: win.zIndex,
+              display: hiddenByTab ? 'none' : undefined
+            }
+      }
+    >
+      <header
+        className="nb-panel-head"
+        onPointerDown={handleStartDrag}
+        onDoubleClick={(e) => {
+          if (!(e.target as Element | null)?.closest('button') && !isSheet) toggleCollapse();
+        }}
+      >
+        <span className="nb-grip" dangerouslySetInnerHTML={{ __html: ic('grip', 14) }} />
+        <span className="nb-head-ic">{icon}</span>
+        <span className="nb-title">{title}</span>
+        {headerExtra}
+        <span className="nb-head-actions">
+          {!isSheet && (
+            <button
+              type="button"
+              className={`nb-hbtn ${win.edgeDocked ? 'on' : ''}`}
+              data-act="edge"
+              data-tip={win.edgeDocked ? 'تثبيت مفتوحة (إلغاء تصغير الحافة)' : 'تصغير للحافة'}
+              aria-label={win.edgeDocked ? 'تثبيت مفتوحة' : 'تصغير للحافة'}
+              onClick={toggleEdgeDock}
+              dangerouslySetInnerHTML={{ __html: ic(win.edgeDocked ? 'panelRestore' : 'panelEdge', 14) }}
+            />
+          )}
+          <button
+            type="button"
+            className="nb-hbtn"
+            data-act="more"
+            data-tip="المزيد من خيارات النافذة"
+            aria-label="المزيد من خيارات النافذة"
+            onClick={handleOpenOverflow}
+            dangerouslySetInnerHTML={{ __html: ic('moreVertical', 14) }}
+          />
+          <button
+            type="button"
+            className="nb-hbtn"
+            data-act="close"
+            data-tip="إغلاق"
+            aria-label={`إغلاق ${title}`}
+            onClick={() => {
+              if (isSheet) windowManager.setActiveMobileSheet(null);
+              onClose();
+            }}
+            dangerouslySetInnerHTML={{ __html: ic('x', 14) }}
+          />
+        </span>
+      </header>
+
+      {win.tabGroupId && win.tabGroupTabs.length > 1 && (
+        <div className="nb-tab-strip" role="tablist">
+          {win.tabGroupTabs.map((tid) => {
+            const tw = allWindows[tid];
+            if (!tw) return null;
+            const active = tid === id;
+            return (
+              <button
+                key={tid}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`nb-tab-chip ${active ? 'on' : ''}`}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  windowManager.selectTabInGroup(win.tabGroupId!, tid);
+                }}
+              >
+                <span dangerouslySetInnerHTML={{ __html: ic(tw.icon, 13) }} />
+                <span>{tw.title}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className={`nb-panel-body ${bodyClassName}`}>{children}</div>
+      <div className="nb-size">{sizeText}</div>
+
+      {!isSheet &&
+        RESIZE_DIRS.map((d) => (
+          <div
+            key={d}
+            className={`nb-rz nb-rz-${d}`}
+            data-dir={d}
+            onPointerDown={(e) => handleStartResize(d, e)}
+          />
+        ))}
+    </section>
+  );
+};

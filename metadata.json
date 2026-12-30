@@ -1,0 +1,12 @@
+{
+  "name": "Remix Nagy-Board",
+  "description": "An infinite Arabic-first whiteboard studio built on Excalidraw with Border Dynamics, Arabic Google Fonts, Markdown/KaTeX/Mermaid/Markmap editor, PDF wizard, and Gemini intelligence.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "display-capture"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
