@@ -25,11 +25,11 @@ import { BRUSH_TIPS, applyBrushTipToElements, brushOf, isValidBrushTip, renderBr
 import { isHiddenForStudents, layerIcon, layerName, scheduleLayers } from './layers-panel';
 import { isToolAllowed, toolDef } from './tools';
 
-const LASER_SWATCHES = ['#ff3b3b', '#ff6b6b', '#facc15', '#38d9a9', '#3bc9db', '#7aa2ff', '#cc5de8', '#ffffff'];
+const LASER_SWATCHES = ['#ff3b3b', '#ff6b6b', '#facc15', '#38d9a9', '#3bc9db', '#2E7CF6', '#cc5de8', '#ffffff'];
 
 const SWATCHES = [
-  '#ffffff', '#e7e9f0', '#adb5bd', '#5b6378', '#1e1e1e', '#ff6b6b', '#f06595', '#cc5de8',
-  '#845ef7', '#5c7cfa', '#7aa2ff', '#3bc9db', '#38d9a9', '#5fd4a0', '#a9e34b', '#f2c25b',
+  '#ffffff', '#F4F7FF', '#adb5bd', '#7286B3', '#1e1e1e', '#ff6b6b', '#f06595', '#cc5de8',
+  '#845ef7', '#5c7cfa', '#2E7CF6', '#3bc9db', '#38d9a9', '#34D399', '#a9e34b', '#FBBF24',
   '#ffae5c', '#ff8f8f', '#d9480f', '#c92a2a', '#862e9c', '#1864ab', '#0b7285', '#2b8a3e',
   '#e67700', '#f783ac', '#b197fc', '#74c0fc', '#63e6be', '#ffe066', '#f8f0e3', 'transparent'
 ];
@@ -564,7 +564,7 @@ function pasteStyle(): void {
         if (clip.__anim && ANIM_TYPES.has(e.type)) {
           const nb = { ...clip.__anim };
           if (nb.on && nb.mask && e.type !== 'image' && e.type !== 'embeddable') {
-            nb.origStroke = clip.strokeColor || nb.origStroke || '#7aa2ff';
+            nb.origStroke = clip.strokeColor || nb.origStroke || '#2E7CF6';
             keepTransparent = true;
           }
           nextCustom.nbAnim = nb;
@@ -572,7 +572,7 @@ function pasteStyle(): void {
         if (e.type === 'freedraw' && clip.__brush && isValidBrushTip(clip.__brush.tip) && clip.__brush.tip !== 'classic') {
           nextCustom.nbBrush = {
             tip: clip.__brush.tip,
-            origStroke: clip.strokeColor || clip.__brush.origStroke || effectiveStroke(e) || '#e7e9f0'
+            origStroke: clip.strokeColor || clip.__brush.origStroke || effectiveStroke(e) || '#F4F7FF'
           };
           keepTransparent = true;
         } else if (e.type === 'freedraw' && nextCustom.nbBrush) {
@@ -767,11 +767,11 @@ function buildColorSection(b: HTMLElement, ctx: PropsContext): void {
   const pk = el('div', { class: 'nb-picker' });
   const curC = mode === 'stroke' ? sc : bc;
   const pbtn = el('button', { class: 'nb-ibtn sm', 'data-tip': 'منتقي ألوان المتصفح', style: 'background:var(--raise);height:30px' }, ic('pipette', 16));
-  const nat = el('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(curC || '') ? curC : '#7aa2ff' });
+  const nat = el('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(curC || '') ? curC : '#2E7CF6' });
   pk.append(pbtn, nat);
   const hex = el('input', {
     class: 'nb-input',
-    placeholder: '#7aa2ff / rgba(…)',
+    placeholder: '#2E7CF6 / rgba(…)',
     spellcheck: 'false',
     value: curC && curC !== '__mixed' && curC !== 'transparent' ? curC : ''
   });

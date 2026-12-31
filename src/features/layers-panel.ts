@@ -559,7 +559,7 @@ function buildLayerTree(scene: NbElement[]): {
 
 function makeLayerThumb(e: NbElement, files: Record<string, any>): HTMLElement {
   const box = el('span', { class: 'nb-lyr-thumb' });
-  const stroke = effectiveStroke(e) || '#e7e9f0';
+  const stroke = effectiveStroke(e) || '#F4F7FF';
   const fill = e.backgroundColor && e.backgroundColor !== 'transparent' ? e.backgroundColor : 'transparent';
 
   if (e.type === 'image') {
@@ -581,7 +581,7 @@ function makeLayerThumb(e: NbElement, files: Record<string, any>): HTMLElement {
     return box;
   }
   if (e.type === 'rectangle' || e.type === 'diamond' || e.type === 'ellipse') {
-    box.innerHTML = `<span class="shp" style="border-color:${esc(stroke === 'transparent' ? '#8b93a7' : stroke)};background:${esc(fill)};border-radius:${e.type === 'ellipse' ? '50%' : e.type === 'diamond' ? '2px' : '3px'};${e.type === 'diamond' ? 'transform:rotate(45deg) scale(.72)' : ''}"></span>`;
+    box.innerHTML = `<span class="shp" style="border-color:${esc(stroke === 'transparent' ? '#A8B6D8' : stroke)};background:${esc(fill)};border-radius:${e.type === 'ellipse' ? '50%' : e.type === 'diamond' ? '2px' : '3px'};${e.type === 'diamond' ? 'transform:rotate(45deg) scale(.72)' : ''}"></span>`;
     return box;
   }
   box.style.color = stroke === 'transparent' ? 'var(--accent)' : stroke;

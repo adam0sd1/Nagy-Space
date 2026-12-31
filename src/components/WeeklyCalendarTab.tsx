@@ -67,22 +67,22 @@ interface ColorToken {
 
 const TEACHER_COLOR_PALETTE: ColorToken[] = [
   {
-    hex: '#7aa2ff',
+    hex: '#2E7CF6',
     border: 'rgba(122, 162, 255, 0.38)',
     bg: 'rgba(122, 162, 255, 0.12)',
-    bar: '#7aa2ff'
+    bar: '#2E7CF6'
   },
   {
-    hex: '#5fd4a0',
+    hex: '#34D399',
     border: 'rgba(95, 212, 160, 0.38)',
     bg: 'rgba(95, 212, 160, 0.12)',
-    bar: '#5fd4a0'
+    bar: '#34D399'
   },
   {
-    hex: '#f2c25b',
+    hex: '#FBBF24',
     border: 'rgba(242, 194, 91, 0.38)',
     bg: 'rgba(242, 194, 91, 0.12)',
-    bar: '#f2c25b'
+    bar: '#FBBF24'
   },
   {
     hex: '#b794f4',
@@ -524,19 +524,19 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
   return (
     <div className="space-y-5">
       {/* Header & Week Controls */}
-      <section className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5 space-y-4">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5 space-y-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2
-              className="flex items-center gap-2 text-lg font-bold text-[#e7e9f0]"
+              className="flex items-center gap-2 text-lg font-bold text-[#F4F7FF]"
               style={{ fontFamily: "'Cairo', sans-serif" }}
             >
-              <CalendarDays className="h-5 w-5 text-[#7aa2ff]" />
+              <CalendarDays className="h-5 w-5 text-[#2E7CF6]" />
               <span>
                 {isAdmin ? 'التقويم الأسبوعي الشامل للمنصة' : 'التقويم الأسبوعي للحصص'}
               </span>
             </h2>
-            <p className="mt-0.5 text-xs text-[#8b93a7]">
+            <p className="mt-0.5 text-xs text-[#A8B6D8]">
               {isAdmin
                 ? 'استعرض جميع الحصص والمواعيد الدورية لكل المدرسين والمجموعات في المنصة مع تمييز لوني لكل معلم ومجموعة وفلاتر متقدمة.'
                 : mode === 'teacher'
@@ -552,9 +552,9 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                 setWeekOffset((w) => w - 1);
                 setSelectedDayKey(null);
               }}
-              className="inline-flex h-9 items-center gap-1 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#e7e9f0] hover:border-[#7aa2ff]/40 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex h-9 items-center gap-1 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#F4F7FF] hover:border-[#2E7CF6]/40 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <ChevronRight className="h-4 w-4 text-[#7aa2ff]" />
+              <ChevronRight className="h-4 w-4 text-[#2E7CF6]" />
               <span>الأسبوع السابق</span>
             </button>
 
@@ -566,8 +566,8 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
               }}
               className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer ${
                 weekOffset === 0
-                  ? 'border-[#7aa2ff]/50 bg-[#7aa2ff]/15 text-[#7aa2ff]'
-                  : 'border-white/10 bg-[#0f1117] text-[#e7e9f0] hover:border-[#7aa2ff]/40'
+                  ? 'border-[#2E7CF6]/50 bg-[#2E7CF6]/15 text-[#2E7CF6]'
+                  : 'border-white/10 bg-[#050A18] text-[#F4F7FF] hover:border-[#2E7CF6]/40'
               }`}
             >
               <Calendar className="h-3.5 w-3.5" />
@@ -580,40 +580,40 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                 setWeekOffset((w) => w + 1);
                 setSelectedDayKey(null);
               }}
-              className="inline-flex h-9 items-center gap-1 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#e7e9f0] hover:border-[#7aa2ff]/40 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex h-9 items-center gap-1 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#F4F7FF] hover:border-[#2E7CF6]/40 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>الأسبوع القادم</span>
-              <ChevronLeft className="h-4 w-4 text-[#7aa2ff]" />
+              <ChevronLeft className="h-4 w-4 text-[#2E7CF6]" />
             </button>
           </div>
         </div>
 
         {/* Summary Strip & Status Tabs */}
         <div className="flex flex-col gap-3 border-t border-white/[0.06] pt-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#8b93a7] nb-tabular">
-            <span className="font-bold text-[#e7e9f0]">{weekRangeLabel}</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#A8B6D8] nb-tabular">
+            <span className="font-bold text-[#F4F7FF]">{weekRangeLabel}</span>
             <span aria-hidden="true">·</span>
-            <span className="text-[#5fd4a0]">{weekSummary.liveCount} مباشرة الآن</span>
+            <span className="text-[#34D399]">{weekSummary.liveCount} مباشرة الآن</span>
             <span aria-hidden="true">·</span>
-            <span className="text-[#7aa2ff]">{weekSummary.upcomingCount} مجدولة</span>
+            <span className="text-[#2E7CF6]">{weekSummary.upcomingCount} مجدولة</span>
             <span aria-hidden="true">·</span>
-            <span className="text-[#c5cce0]">{weekSummary.endedCount} سابقة</span>
+            <span className="text-[#C9D6F5]">{weekSummary.endedCount} سابقة</span>
             {weekSummary.recurringSlotCount > 0 && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-[#f2c25b]">{weekSummary.recurringSlotCount} موعد دوري</span>
+                <span className="text-[#FBBF24]">{weekSummary.recurringSlotCount} موعد دوري</span>
               </>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-[#0f1117] p-1 text-xs">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-[#050A18] p-1 text-xs">
             {statusButtons.map((btn) => (
               <button
                 key={btn.id}
                 type="button"
                 onClick={() => setStatusFilter(btn.id)}
                 className={`h-7 rounded-lg px-3 font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  statusFilter === btn.id ? 'bg-[#7aa2ff] text-[#0b1020]' : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                  statusFilter === btn.id ? 'bg-[#2E7CF6] text-[#050A18]' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
                 }`}
               >
                 {btn.label}
@@ -626,14 +626,14 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
         <div className="flex flex-wrap items-center gap-2.5">
           {isAdmin && (
             <div className="relative min-w-[210px] flex-1">
-              <Search className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8b93a7]" />
+              <Search className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8B6D8]" />
               <input
                 type="text"
                 aria-label="بحث في التقويم"
                 placeholder="ابحث باسم الحصة، الكود، المعلم، أو المجموعة…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-9 w-full rounded-xl border border-white/10 bg-[#0f1117] pr-9 pl-3 text-xs text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                className="h-9 w-full rounded-xl border border-white/10 bg-[#050A18] pr-9 pl-3 text-xs text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
               />
             </div>
           )}
@@ -654,7 +654,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                   setGroupFilter('all');
                 }
               }}
-              className="h-9 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+              className="h-9 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
             >
               <option value="all">جميع المعلمين ({platformTeachers.length})</option>
               {platformTeachers.map((t) => (
@@ -669,7 +669,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
             aria-label="تصفية حسب المجموعة"
             value={groupFilter}
             onChange={(e) => setGroupFilter(e.target.value)}
-            className="h-9 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+            className="h-9 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
           >
             <option value="all">جميع المجموعات</option>
             <option value="__free__">حصص عامة / حرة</option>
@@ -689,7 +689,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
               aria-label="تصفية حسب نوع الحصة والدفع"
               value={accessFilter}
               onChange={(e) => setAccessFilter(e.target.value as CalendarAccessFilter)}
-              className="h-9 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+              className="h-9 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
             >
               <option value="all">كل الأنواع</option>
               <option value="group_only">حصص المجموعات فقط</option>
@@ -702,7 +702,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
             <button
               type="button"
               onClick={resetAllFilters}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#c5cce0] hover:border-[#ff7b7b]/40 hover:text-[#ff7b7b] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#C9D6F5] hover:border-[#FB7185]/40 hover:text-[#FB7185] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
               <span>مسح الفلاتر</span>
@@ -713,17 +713,17 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
         {/* Admin Teacher Color Legend & Quick Filter Strip */}
         {isAdmin && platformTeachers.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#8b93a7] whitespace-nowrap shrink-0">
-              <Filter className="h-3 w-3 text-[#7aa2ff]" />
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#A8B6D8] whitespace-nowrap shrink-0">
+              <Filter className="h-3 w-3 text-[#2E7CF6]" />
               <span>دليل ألوان المعلمين:</span>
             </span>
             <button
               type="button"
               onClick={() => setTeacherFilter('all')}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 teacherFilter === 'all'
-                  ? 'border-[#7aa2ff]/50 bg-[#7aa2ff]/15 text-[#7aa2ff]'
-                  : 'border-white/10 bg-[#0f1117] text-[#8b93a7] hover:text-[#e7e9f0]'
+                  ? 'border-[#2E7CF6]/50 bg-[#2E7CF6]/15 text-[#2E7CF6]'
+                  : 'border-white/10 bg-[#050A18] text-[#A8B6D8] hover:text-[#F4F7FF]'
               }`}
             >
               <span>الكل</span>
@@ -750,11 +750,11 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                   }}
                   style={
                     isSelected
-                      ? { borderColor: token.bar, backgroundColor: token.bg, color: '#e7e9f0' }
+                      ? { borderColor: token.bar, backgroundColor: token.bg, color: '#F4F7FF' }
                       : undefined
                   }
-                  className={`inline-flex h-7 items-center gap-2 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    isSelected ? '' : 'border-white/10 bg-[#0f1117] text-[#c5cce0] hover:border-white/25'
+                  className={`inline-flex h-7 items-center gap-2 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    isSelected ? '' : 'border-white/10 bg-[#050A18] text-[#C9D6F5] hover:border-white/25'
                   }`}
                 >
                   <span
@@ -763,7 +763,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                     style={{ backgroundColor: token.bar }}
                   />
                   <span>أ. {t.name}</span>
-                  <span className="nb-tabular text-[10px] text-[#8b93a7]">({count})</span>
+                  <span className="nb-tabular text-[12px] text-[#A8B6D8]">({count})</span>
                 </button>
               );
             })}
@@ -793,24 +793,24 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                 onClick={() => setSelectedDayKey((prev) => (prev === day.dateKey ? null : day.dateKey))}
                 className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-right transition-colors cursor-pointer ${
                   isSelected
-                    ? 'border-[#7aa2ff] bg-[#7aa2ff]/15'
+                    ? 'border-[#2E7CF6] bg-[#2E7CF6]/15'
                     : day.isToday
-                      ? 'border-[#5fd4a0]/45 bg-[#5fd4a0]/8 hover:border-[#5fd4a0]/70'
-                      : 'border-white/[0.07] bg-[#0f1117] hover:border-white/20'
+                      ? 'border-[#34D399]/45 bg-[#34D399]/8 hover:border-[#34D399]/70'
+                      : 'border-white/[0.07] bg-[#050A18] hover:border-white/20'
                 }`}
               >
                 <div className="flex w-full items-center justify-between gap-1 text-xs">
-                  <span className={`font-bold ${day.isToday ? 'text-[#5fd4a0]' : 'text-[#e7e9f0]'}`}>
+                  <span className={`font-bold ${day.isToday ? 'text-[#34D399]' : 'text-[#F4F7FF]'}`}>
                     {day.dayName}
                   </span>
-                  {day.isToday && <span className="text-[10px] font-bold text-[#5fd4a0]">اليوم</span>}
+                  {day.isToday && <span className="text-[12px] font-bold text-[#34D399]">اليوم</span>}
                 </div>
-                <div className="nb-tabular text-[11px] text-[#8b93a7]">
+                <div className="nb-tabular text-[12px] text-[#A8B6D8]">
                   {day.date.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })}
                 </div>
                 <div
-                  className={`nb-tabular mt-1 text-[11px] font-semibold ${
-                    count > 0 ? 'text-[#7aa2ff]' : 'text-[#5b6378]'
+                  className={`nb-tabular mt-1 text-[12px] font-semibold ${
+                    count > 0 ? 'text-[#2E7CF6]' : 'text-[#7286B3]'
                   }`}
                 >
                   {count > 0 ? `${count} موعد` : 'فارغ'}
@@ -836,17 +836,17 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
         </div>
 
         {selectedDayKey && (
-          <div className="flex items-center justify-between rounded-xl border border-[#7aa2ff]/30 bg-[#7aa2ff]/8 px-3.5 py-2 text-xs">
-            <span className="text-[#c5cce0]">
+          <div className="flex items-center justify-between rounded-xl border border-[#2E7CF6]/30 bg-[#2E7CF6]/8 px-3.5 py-2 text-xs">
+            <span className="text-[#C9D6F5]">
               عرض يوم واحد فقط:{' '}
-              <strong className="text-[#e7e9f0]">
+              <strong className="text-[#F4F7FF]">
                 {weekDays.find((d) => d.dateKey === selectedDayKey)?.dayName}
               </strong>
             </span>
             <button
               type="button"
               onClick={() => setSelectedDayKey(null)}
-              className="font-bold text-[#7aa2ff] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              className="font-bold text-[#2E7CF6] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
               عرض الأسبوع كاملاً
             </button>
@@ -861,30 +861,30 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
           return (
             <section
               key={day.dateKey}
-              className={`rounded-2xl border bg-[#161922] p-4 sm:p-5 space-y-3 ${
-                day.isToday ? 'border-[#5fd4a0]/35' : 'border-white/[0.08]'
+              className={`rounded-2xl border bg-[#0A1226] p-4 sm:p-5 space-y-3 ${
+                day.isToday ? 'border-[#34D399]/35' : 'border-white/[0.08]'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
                 <div className="flex items-center gap-2.5">
                   <h3
-                    className={`text-base font-bold ${day.isToday ? 'text-[#5fd4a0]' : 'text-[#e7e9f0]'}`}
+                    className={`text-base font-bold ${day.isToday ? 'text-[#34D399]' : 'text-[#F4F7FF]'}`}
                     style={{ fontFamily: "'Cairo', sans-serif" }}
                   >
                     {day.dayName}
                   </h3>
-                  <span className="nb-tabular text-xs text-[#8b93a7]">
+                  <span className="nb-tabular text-xs text-[#A8B6D8]">
                     {day.date.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </span>
-                  {day.isToday && <span className="text-xs font-bold text-[#5fd4a0]">· اليوم</span>}
+                  {day.isToday && <span className="text-xs font-bold text-[#34D399]">· اليوم</span>}
                 </div>
-                <span className="nb-tabular text-xs text-[#8b93a7]">
+                <span className="nb-tabular text-xs text-[#A8B6D8]">
                   {items.length === 0 ? 'لا توجد حصص' : `${items.length} موعد`}
                 </span>
               </div>
 
               {items.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-white/[0.08] bg-[#0f1117]/50 px-4 py-4 text-center text-xs text-[#5b6378]">
+                <div className="rounded-xl border border-dashed border-white/[0.08] bg-[#050A18]/50 px-4 py-4 text-center text-xs text-[#7286B3]">
                   لا توجد حصص مسجلة أو مواعيد مجدولة في هذا اليوم ضمن الفلاتر المختارة.
                 </div>
               ) : (
@@ -900,11 +900,11 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                         <article
                           key={slotKey}
                           style={isAdmin ? { borderColor: tColor.border } : undefined}
-                          className="flex flex-col justify-between gap-3 rounded-xl border border-dashed border-[#f2c25b]/35 bg-[#0f1117] p-4"
+                          className="flex flex-col justify-between gap-3 rounded-xl border border-dashed border-[#FBBF24]/35 bg-[#050A18] p-4"
                         >
                           {isAdmin && (
                             <div
-                              className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[11px] font-bold"
+                              className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-bold"
                               style={{ backgroundColor: tColor.bg, color: tColor.hex }}
                             >
                               <span className="inline-flex items-center gap-1.5 truncate">
@@ -923,22 +923,22 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
 
                           <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                              <span className="inline-flex items-center gap-1 font-bold text-[#f2c25b]">
+                              <span className="inline-flex items-center gap-1 font-bold text-[#FBBF24]">
                                 <Repeat className="h-3.5 w-3.5" />
                                 <span>موعد أسبوعي في جدول المجموعة</span>
                               </span>
-                              <span className="nb-tabular font-mono text-[#c5cce0]">
+                              <span className="nb-tabular font-mono text-[#C9D6F5]">
                                 {formatSlotTimeLabel(item.slot.time)} · {item.slot.duration_minutes} د
                               </span>
                             </div>
 
-                            <h4 className="text-sm font-bold text-[#e7e9f0]">{item.group.name}</h4>
+                            <h4 className="text-sm font-bold text-[#F4F7FF]">{item.group.name}</h4>
 
-                            <div className="text-xs text-[#8b93a7] flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                            <div className="text-xs text-[#A8B6D8] flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
                               {item.group.subject && <span>المادة: {item.group.subject}</span>}
                               {mode === 'student' && teacher && <span>· المعلم: {teacher.full_name}</span>}
                               {item.group.requires_coupon && (
-                                <span className="inline-flex items-center gap-1 font-semibold text-[#f2c25b]">
+                                <span className="inline-flex items-center gap-1 font-semibold text-[#FBBF24]">
                                   <Ticket className="h-3 w-3" />
                                   <span>بكوبون</span>
                                 </span>
@@ -952,7 +952,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                                 type="button"
                                 disabled={isCreatingSlot}
                                 onClick={() => void handleCreateFromSlot(item.group, item.slot, item.scheduledDate)}
-                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#7aa2ff]/40 bg-[#7aa2ff]/12 px-3 text-xs font-bold text-[#7aa2ff] hover:bg-[#7aa2ff]/20 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2E7CF6]/40 bg-[#2E7CF6]/12 px-3 text-xs font-bold text-[#2E7CF6] hover:bg-[#2E7CF6]/20 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <Plus className="h-3.5 w-3.5" />
                                 <span>{isCreatingSlot ? 'جارٍ الإنشاء…' : 'تثبيت كحصة مجدولة'}</span>
@@ -967,7 +967,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                     const grp = sess.group_id ? groupMap.get(sess.group_id) : null;
                     const teacher = teachersById?.get(sess.teacher_id);
                     const tColor = teacherColorMap.get(sess.teacher_id) || TEACHER_COLOR_PALETTE[0];
-                    const gColor = grp ? groupColorMap.get(grp.id) || '#94b8ff' : '#8b93a7';
+                    const gColor = grp ? groupColorMap.get(grp.id) || '#94b8ff' : '#A8B6D8';
                     const part = participantBySession.get(sess.id);
                     const latestSnap = latestSnapshotBySession.get(sess.id);
                     const isBusy = busySessionId === sess.id;
@@ -979,11 +979,11 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                       <article
                         key={sess.id}
                         style={isAdmin ? { borderColor: tColor.border } : undefined}
-                        className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0f1117] p-4"
+                        className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#050A18] p-4"
                       >
                         {isAdmin && (
                           <div
-                            className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[11px] font-bold"
+                            className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-bold"
                             style={{ backgroundColor: tColor.bg, color: tColor.hex }}
                           >
                             <span className="inline-flex items-center gap-1.5 truncate">
@@ -1004,30 +1004,30 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <span
                               className={`font-bold ${
-                                isLive ? 'text-[#5fd4a0]' : isEnded ? 'text-[#8b93a7]' : 'text-[#7aa2ff]'
+                                isLive ? 'text-[#34D399]' : isEnded ? 'text-[#A8B6D8]' : 'text-[#2E7CF6]'
                               }`}
                             >
                               {sessionStatusText(sess.status)}
                             </span>
-                            <div className="flex items-center gap-2 nb-tabular text-[#8b93a7]">
-                              <span className="inline-flex items-center gap-1 text-[#c5cce0]">
-                                <Clock className="h-3 w-3 text-[#7aa2ff]" />
+                            <div className="flex items-center gap-2 nb-tabular text-[#A8B6D8]">
+                              <span className="inline-flex items-center gap-1 text-[#C9D6F5]">
+                                <Clock className="h-3 w-3 text-[#2E7CF6]" />
                                 {formatArabicTime(item.refDate)}
                               </span>
                               {sess.duration_minutes ? <span>· {sess.duration_minutes} د</span> : null}
-                              <span dir="ltr" className="font-mono text-[#f2c25b]">
+                              <span dir="ltr" className="font-mono text-[#FBBF24]">
                                 {sess.room_code}
                               </span>
                             </div>
                           </div>
 
-                          <h4 className="text-sm font-bold text-[#e7e9f0]">{sess.title}</h4>
+                          <h4 className="text-sm font-bold text-[#F4F7FF]">{sess.title}</h4>
 
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#8b93a7]">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#A8B6D8]">
                             {!isAdmin && <span>{grp ? grp.name : 'حصة عامة / حرة'}</span>}
                             {isAdmin && grp?.subject && <span>المادة: {grp.subject}</span>}
                             {(sess.requires_coupon || grp?.requires_coupon) && (
-                              <span className="inline-flex items-center gap-1 font-semibold text-[#f2c25b]">
+                              <span className="inline-flex items-center gap-1 font-semibold text-[#FBBF24]">
                                 <Ticket className="h-3 w-3" />
                                 <span>بكوبون</span>
                               </span>
@@ -1042,13 +1042,13 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                               <>
                                 <span aria-hidden="true">·</span>
                                 {part?.status === 'admitted' ? (
-                                  <span className="nb-tabular font-semibold text-[#5fd4a0]">
+                                  <span className="nb-tabular font-semibold text-[#34D399]">
                                     حضرت ({computeDurationMinutes(part)} د)
                                   </span>
                                 ) : part?.status === 'waiting' ? (
-                                  <span className="text-[#f2c25b]">في الانتظار</span>
+                                  <span className="text-[#FBBF24]">في الانتظار</span>
                                 ) : (
-                                  <span className="text-[#5b6378]">لم تحضر</span>
+                                  <span className="text-[#7286B3]">لم تحضر</span>
                                 )}
                               </>
                             )}
@@ -1064,7 +1064,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => void onTeacherOpenOrStartSession?.(sess)}
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#7aa2ff] px-3 text-xs font-bold text-[#0b1020] hover:brightness-110 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2E7CF6] px-3 text-xs font-bold text-[#050A18] hover:brightness-110 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                                   >
                                     <Play className="h-3 w-3" />
                                     <span>{isLive ? 'دخول الحصة' : 'بدء ودخول'}</span>
@@ -1074,7 +1074,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                                       type="button"
                                       disabled={isBusy}
                                       onClick={() => void onAdminEndSession(sess)}
-                                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#ff7b7b]/35 bg-[#ff7b7b]/10 px-2.5 text-xs font-semibold text-[#ff7b7b] hover:bg-[#ff7b7b]/20 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#FB7185]/35 bg-[#FB7185]/10 px-2.5 text-xs font-semibold text-[#FB7185] hover:bg-[#FB7185]/20 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                                     >
                                       <Square className="h-3 w-3" />
                                       <span>إنهاء</span>
@@ -1087,7 +1087,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => void onTeacherReactivateSession?.(sess, false)}
-                                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#5fd4a0]/40 bg-[#5fd4a0]/15 px-2.5 text-xs font-bold text-[#5fd4a0] hover:bg-[#5fd4a0]/25 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#34D399]/40 bg-[#34D399]/15 px-2.5 text-xs font-bold text-[#34D399] hover:bg-[#34D399]/25 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                                   >
                                     <RotateCcw className="h-3 w-3" />
                                     <span>إعادة تفعيل</span>
@@ -1096,7 +1096,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => void onTeacherReactivateSession?.(sess, true)}
-                                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#5fd4a0] px-2.5 text-xs font-bold text-[#071a12] hover:brightness-105 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#34D399] px-2.5 text-xs font-bold text-[#06231A] hover:brightness-105 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                                   >
                                     <Play className="h-3 w-3" />
                                     <span>تفعيل ودخول</span>
@@ -1112,9 +1112,9 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                                     `تم نسخ رابط الحصة (${sess.room_code})`
                                   )
                                 }
-                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#161922] px-2.5 text-xs font-semibold text-[#e7e9f0] hover:border-[#7aa2ff]/40 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#0A1226] px-2.5 text-xs font-semibold text-[#F4F7FF] hover:border-[#2E7CF6]/40 whitespace-nowrap shrink-0 cursor-pointer"
                               >
-                                <Link2 className="h-3 w-3 text-[#5fd4a0]" />
+                                <Link2 className="h-3 w-3 text-[#34D399]" />
                                 <span>الرابط</span>
                               </button>
 
@@ -1126,9 +1126,9 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                                       `/room/${encodeURIComponent(sess.room_code)}?snapshot=${encodeURIComponent(latestSnap.id)}`
                                     )
                                   }
-                                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#161922] px-2.5 text-xs font-semibold text-[#e7e9f0] hover:border-[#f2c25b]/40 whitespace-nowrap shrink-0 cursor-pointer"
+                                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#0A1226] px-2.5 text-xs font-semibold text-[#F4F7FF] hover:border-[#FBBF24]/40 whitespace-nowrap shrink-0 cursor-pointer"
                                 >
-                                  <Layers className="h-3 w-3 text-[#f2c25b]" />
+                                  <Layers className="h-3 w-3 text-[#FBBF24]" />
                                   <span>اللقطة</span>
                                 </button>
                               )}
@@ -1140,7 +1140,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                                   type="button"
                                   disabled={blocked}
                                   onClick={() => void onJoinSession?.(sess.room_code)}
-                                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#5fd4a0] px-3.5 text-xs font-bold text-[#071a12] hover:brightness-110 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
+                                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#34D399] px-3.5 text-xs font-bold text-[#06231A] hover:brightness-110 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
                                 >
                                   <LogIn className="h-3.5 w-3.5" />
                                   <span>{blocked ? 'دخول مقيد' : 'دخول الحصة'}</span>
@@ -1154,7 +1154,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                                         `/room/${encodeURIComponent(sess.room_code)}?snapshot=${encodeURIComponent(latestSnap.id)}&readonly=1`
                                       )
                                     }
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#7aa2ff]/40 bg-[#7aa2ff]/12 px-3 text-xs font-semibold text-[#7aa2ff] hover:bg-[#7aa2ff] hover:text-[#0b1020] whitespace-nowrap shrink-0 cursor-pointer"
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2E7CF6]/40 bg-[#2E7CF6]/12 px-3 text-xs font-semibold text-[#2E7CF6] hover:bg-[#2E7CF6] hover:text-[#050A18] whitespace-nowrap shrink-0 cursor-pointer"
                                   >
                                     <Eye className="h-3.5 w-3.5" />
                                     <span>عرض السبورة</span>
@@ -1168,14 +1168,14 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                                         latestSnap.summary_json
                                       )
                                     }
-                                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#161922] px-2.5 text-xs font-semibold text-[#e7e9f0] hover:border-white/25 whitespace-nowrap shrink-0 cursor-pointer"
+                                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#0A1226] px-2.5 text-xs font-semibold text-[#F4F7FF] hover:border-white/25 whitespace-nowrap shrink-0 cursor-pointer"
                                   >
-                                    <Download className="h-3.5 w-3.5 text-[#5fd4a0]" />
+                                    <Download className="h-3.5 w-3.5 text-[#34D399]" />
                                     <span>‎.nboard</span>
                                   </button>
                                 </>
                               ) : (
-                                <span className="text-[11px] text-[#5b6378]">حصة منتهية</span>
+                                <span className="text-[12px] text-[#7286B3]">حصة منتهية</span>
                               )}
                             </>
                           )}

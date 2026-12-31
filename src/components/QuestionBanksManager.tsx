@@ -27,17 +27,13 @@ import { QuestionComposerModal, type ComposerMode } from './QuestionComposerModa
 import { RichMathContent } from './RichMathContent';
 
 export const AssessmentMigrationNotice: React.FC = () => (
-  <div className="rounded-2xl border border-[#f2c25b]/35 bg-[#f2c25b]/10 p-5 text-xs text-[#f2c25b] space-y-2">
-    <div className="flex items-center gap-2 text-sm font-bold">
+  <div className="nb-card nb-starfield border-[#FBBF24]/35 p-6 text-center text-xs space-y-2">
+    <div className="flex items-center justify-center gap-2 text-sm font-bold text-[#FBBF24]">
       <AlertTriangle className="h-4 w-4 shrink-0" />
-      <span>جداول بنوك الأسئلة والواجبات والاختبار المصغر غير مفعّلة بعد في قاعدة البيانات</span>
+      <span>الميزة دي بتتجهز وهتفتح قريب</span>
     </div>
-    <p className="leading-relaxed text-[#e7e9f0]/90">
-      لتفعيل بنوك الأسئلة، الواجبات، واختبار الدخول قبل غرفة الانتظار، يرجى تشغيل ملف الترحيل{' '}
-      <code dir="ltr" className="rounded bg-black/40 px-1.5 py-0.5 font-mono text-[#f2c25b]">
-        supabase/migration_assessments_banks_homework.sql
-      </code>{' '}
-      في Supabase SQL Editor ثم الضغط على تحديث.
+    <p className="mx-auto max-w-md leading-relaxed text-[#A8B6D8]">
+      بنجهّز لك ميدان التدريب ومهمة النهاردة دلوقتي. ارجع بعد شوية وهتلاقيها جاهزة — وفي الوقت ده كمّل حصصك عادي من مساحتك.
     </p>
   </div>
 );
@@ -105,7 +101,7 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
       setItems((iRes.data || []) as QuestionBankItemRow[]);
       setSelectedBankId((prev) => (prev && bList.some((b) => b.id === prev) ? prev : bList[0]?.id || ''));
     } catch (err: any) {
-      toast(err?.message || 'تعذر تحميل بنوك الأسئلة', 'err');
+      toast('معلش، ما قدرناش نحمّل ميدان التدريب دلوقتي — حاول تاني بعد شوية.', 'err');
     } finally {
       setLoading(false);
     }
@@ -297,24 +293,24 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
   return (
     <div className="space-y-5">
       {/* Header Card */}
-      <section className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5 space-y-4">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-              <Database className="h-5 w-5 text-[#7aa2ff]" />
-              <span>{isAdmin ? 'بنوك الأسئلة على مستوى المنصة' : 'بنوك الأسئلة الخاصة بي'}</span>
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+              <Database className="h-5 w-5 text-[#2E7CF6]" />
+              <span>{isAdmin ? 'ميدان التدريب على مستوى المنصة' : 'ميدان التدريب بتاعي'}</span>
             </h2>
-            <p className="mt-0.5 text-xs text-[#8b93a7]">
-              أنشئ بنوكاً منظمة للأسئلة وأعد استخدامها مباشرة في الواجبات واختبارات دخول الحصة (يدعم LaTeX، OMML، صور SVG/PNG/JPEG، الذكاء الاصطناعي، وإكسل كاهوت).
+            <p className="mt-0.5 text-xs text-[#A8B6D8]">
+              جهّز أسئلتك مرة واحدة وارجع استخدمها في مهمة النهاردة وتحدي أول الحصة — مع معادلات وصور واضحة، أو خلّي اسأل Σ يولّد لك أسئلة جديدة، أو ارفع ملف أسئلة جاهز.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowCreateBank((v) => !v)}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#7aa2ff] px-4 text-xs font-bold text-[#0b1020] hover:brightness-110 cursor-pointer whitespace-nowrap"
+            className="nb-btn-primary inline-flex h-10 items-center gap-2 px-4 text-xs cursor-pointer whitespace-nowrap"
           >
             <FolderPlus className="h-4 w-4" />
-            <span>{showCreateBank ? 'إغلاق النموذج' : 'إنشاء بنك أسئلة جديد'}</span>
+            <span>{showCreateBank ? 'إغلاق النموذج' : 'مجموعة أسئلة جديدة'}</span>
           </button>
         </div>
 
@@ -322,58 +318,58 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
           <form onSubmit={handleCreateBank} className="space-y-3 border-t border-white/[0.08] pt-4">
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">اسم البنك *</label>
+                <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">اسم مجموعة الأسئلة *</label>
                 <input
                   type="text"
                   required
                   value={bankTitle}
                   onChange={(e) => setBankTitle(e.target.value)}
-                  placeholder="مثال: بنك فيزياء الكهربية"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                  placeholder="مثال: تدريب فيزياء الكهربية"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">المادة</label>
+                <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">المادة</label>
                 <input
                   type="text"
                   value={bankSubject}
                   onChange={(e) => setBankSubject(e.target.value)}
                   placeholder="الفيزياء / الرياضيات…"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">الصف / المرحلة</label>
+                <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">الصف / المرحلة</label>
                 <input
                   type="text"
                   value={bankGrade}
                   onChange={(e) => setBankGrade(e.target.value)}
                   placeholder="الثالث الثانوي…"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                 />
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">وصف مختصر</label>
+                <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">وصف مختصر</label>
                 <input
                   type="text"
                   value={bankDesc}
                   onChange={(e) => setBankDesc(e.target.value)}
                   placeholder="يشمل مسائل الفصل الأول والأسئلة النظرية…"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                 />
               </div>
               {isAdmin && teachers.length > 0 && (
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">المالك (المعلم / الإدارة)</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">المالك (المعلم / الإدارة)</label>
                   <select
                     value={bankTeacherId}
                     onChange={(e) => setBankTeacherId(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                   >
-                    <option value={currentUserId}>بنك إدارة المنصة</option>
+                    <option value={currentUserId}>مجموعة إدارة المنصة</option>
                     {teachers.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.full_name}
@@ -386,14 +382,14 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               {isAdmin ? (
-                <label className="inline-flex items-center gap-2 text-xs text-[#5fd4a0] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs text-[#34D399] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={bankShared}
                     onChange={(e) => setBankShared(e.target.checked)}
-                    className="accent-[#5fd4a0]"
+                    className="accent-[#34D399]"
                   />
-                  <span>مشاركة هذا البنك مع جميع معلمي المنصة</span>
+                  <span>مشاركة المجموعة دي مع كل معلمي المنصة</span>
                 </label>
               ) : (
                 <span />
@@ -401,10 +397,10 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
               <button
                 type="submit"
                 disabled={savingBank}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#5fd4a0] px-5 text-xs font-bold text-[#071a12] hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#34D399] px-5 text-xs font-bold text-[#06231A] hover:brightness-110 disabled:opacity-50 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
-                <span>{savingBank ? 'جارٍ الإنشاء…' : 'حفظ البنك'}</span>
+                <span>{savingBank ? 'بنجهّزها…' : 'حفظ المجموعة'}</span>
               </button>
             </div>
           </form>
@@ -412,12 +408,12 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
       </section>
 
       {loading ? (
-        <div className="h-40 animate-pulse rounded-2xl border border-white/[0.08] bg-[#161922]" />
+        <div className="h-40 animate-pulse rounded-2xl border border-white/[0.08] bg-[#0A1226]" />
       ) : banks.length === 0 ? (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-10 text-center space-y-2">
-          <Database className="mx-auto h-8 w-8 text-[#5b6378]" />
-          <div className="text-sm font-bold text-[#e7e9f0]">لا توجد بنوك أسئلة بعد</div>
-          <p className="text-xs text-[#8b93a7]">أنشئ أول بنك أسئلة للبدء في تجميع الأسئلة يدوياً أو بالذكاء الاصطناعي أو عبر إكسل كاهوت.</p>
+        <div className="nb-card nb-starfield p-10 text-center space-y-2">
+          <Database className="mx-auto h-8 w-8 text-[#38BDF8]" />
+          <div className="text-sm font-bold text-[#F4F7FF]">ميدان التدريب لسه فاضي — يلا نبدأه</div>
+          <p className="text-xs text-[#A8B6D8]">اعمل أول مجموعة أسئلة من الزر اللي فوق، وبعدين ضيف أسئلتك بنفسك أو خلّي اسأل Σ يساعدك أو ارفع ملف جاهز.</p>
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-12">
@@ -433,28 +429,28 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
                   onClick={() => setSelectedBankId(b.id)}
                   className={`rounded-2xl border p-4 cursor-pointer transition-colors space-y-1.5 ${
                     active
-                      ? 'border-[#7aa2ff] bg-[#7aa2ff]/12'
-                      : 'border-white/[0.08] bg-[#161922] hover:border-white/20'
+                      ? 'border-[#2E7CF6] bg-[#2E7CF6]/12'
+                      : 'border-white/[0.08] bg-[#0A1226] hover:border-white/20'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#e7e9f0]">{b.title}</h3>
-                    <span className="font-mono text-xs font-bold text-[#7aa2ff] nb-tabular shrink-0">
+                    <h3 className="text-sm font-bold text-[#F4F7FF]">{b.title}</h3>
+                    <span className="font-mono text-xs font-bold text-[#2E7CF6] nb-tabular shrink-0">
                       {qCount} س
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#8b93a7]">
+                  <div className="flex flex-wrap items-center gap-2 text-[12px] text-[#A8B6D8]">
                     {b.subject && <span>{b.subject}</span>}
                     {b.grade_level && <span>· {b.grade_level}</span>}
                     {b.is_platform_shared && (
-                      <span className="inline-flex items-center gap-1 text-[#5fd4a0]">
+                      <span className="inline-flex items-center gap-1 text-[#34D399]">
                         <Globe className="h-3 w-3" />
                         <span>مشترك</span>
                       </span>
                     )}
                     {isAdmin && owner && <span>· {owner.full_name}</span>}
                   </div>
-                  {b.description && <p className="text-xs text-[#8b93a7] line-clamp-2">{b.description}</p>}
+                  {b.description && <p className="text-xs text-[#A8B6D8] line-clamp-2">{b.description}</p>}
                 </div>
               );
             })}
@@ -464,24 +460,24 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
           <div className="lg:col-span-8 space-y-4">
             {selectedBank && (
               <>
-                <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5 space-y-4">
+                <div className="rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5 space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h3 className="text-base font-extrabold text-[#e7e9f0]">{selectedBank.title}</h3>
-                      <p className="text-xs text-[#8b93a7]">
+                      <h3 className="text-base font-extrabold text-[#F4F7FF]">{selectedBank.title}</h3>
+                      <p className="text-xs text-[#A8B6D8]">
                         {[selectedBank.subject, selectedBank.grade_level, selectedBank.description]
                           .filter(Boolean)
-                          .join(' · ') || 'بنك أسئلة تفاعلي'}
+                          .join(' · ') || 'مجموعة أسئلة للتدريب'}
                       </p>
                     </div>
                     {canEditSelectedBank && (
                       <button
                         type="button"
                         onClick={() => void handleDeleteBank(selectedBank)}
-                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#ff7b7b]/30 bg-[#ff7b7b]/10 px-2.5 text-xs text-[#ff7b7b] hover:bg-[#ff7b7b]/20 cursor-pointer"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#FB7185]/30 bg-[#FB7185]/10 px-2.5 text-xs text-[#FB7185] hover:bg-[#FB7185]/20 cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                        <span>حذف البنك</span>
+                        <span>حذف المجموعة</span>
                       </button>
                     )}
                   </div>
@@ -495,7 +491,7 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
                           setComposerMode('manual');
                           setComposerOpen(true);
                         }}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#7aa2ff] px-3.5 text-xs font-bold text-[#0b1020] hover:brightness-110 cursor-pointer"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2E7CF6] px-3.5 text-xs font-bold text-[#050A18] hover:brightness-110 cursor-pointer"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         <span>إضافة سؤال يدوي</span>
@@ -507,10 +503,10 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
                           setComposerMode('ai');
                           setComposerOpen(true);
                         }}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#7aa2ff]/40 bg-[#7aa2ff]/12 px-3.5 text-xs font-bold text-[#7aa2ff] hover:bg-[#7aa2ff]/20 cursor-pointer"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#2E7CF6]/40 bg-[#2E7CF6]/12 px-3.5 text-xs font-bold text-[#2E7CF6] hover:bg-[#2E7CF6]/20 cursor-pointer"
                       >
                         <Sparkles className="h-3.5 w-3.5" />
-                        <span>توليد بالذكاء الاصطناعي</span>
+                        <span>اسأل Σ يولّد أسئلة</span>
                       </button>
                       <button
                         type="button"
@@ -519,29 +515,29 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
                           setComposerMode('kahoot');
                           setComposerOpen(true);
                         }}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#5fd4a0]/40 bg-[#5fd4a0]/12 px-3.5 text-xs font-bold text-[#5fd4a0] hover:bg-[#5fd4a0]/20 cursor-pointer"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#34D399]/40 bg-[#34D399]/12 px-3.5 text-xs font-bold text-[#34D399] hover:bg-[#34D399]/20 cursor-pointer"
                       >
                         <FileSpreadsheet className="h-3.5 w-3.5" />
-                        <span>استيراد إكسل كاهوت</span>
+                        <span>رفع ملف أسئلة جاهز</span>
                       </button>
                     </div>
                   )}
 
                   <div className="grid gap-2 sm:grid-cols-2">
                     <div className="relative">
-                      <Search className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8b93a7]" />
+                      <Search className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A8B6D8]" />
                       <input
                         type="text"
                         value={itemSearch}
                         onChange={(e) => setItemSearch(e.target.value)}
                         placeholder="ابحث في نص السؤال…"
-                        className="h-9 w-full rounded-xl border border-white/10 bg-[#0f1117] pr-9 pl-3 text-xs text-[#e7e9f0]"
+                        className="h-9 w-full rounded-xl border border-white/10 bg-[#050A18] pr-9 pl-3 text-xs text-[#F4F7FF]"
                       />
                     </div>
                     <select
                       value={itemTypeFilter}
                       onChange={(e) => setItemTypeFilter(e.target.value)}
-                      className="h-9 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                      className="h-9 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                     >
                       <option value="all">جميع أنواع الأسئلة</option>
                       {Object.entries(QUESTION_TYPE_LABELS).map(([k, lbl]) => (
@@ -554,22 +550,22 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
                 </div>
 
                 {visibleItems.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-white/10 bg-[#161922] p-8 text-center text-xs text-[#8b93a7]">
-                    لا توجد أسئلة مطابقة داخل هذا البنك حالياً.
+                  <div className="rounded-2xl border border-dashed border-white/10 bg-[#0A1226] p-8 text-center text-xs text-[#A8B6D8]">
+                    مفيش أسئلة مطابقة هنا لسه — جرّب كلمة بحث تانية، أو ضيف أول سؤال من الأزرار اللي فوق.
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {visibleItems.map((item, idx) => (
                       <article
                         key={item.id}
-                        className="rounded-2xl border border-white/[0.08] bg-[#161922] p-4 space-y-2.5"
+                        className="rounded-2xl border border-white/[0.08] bg-[#0A1226] p-4 space-y-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono font-bold text-[#7aa2ff] nb-tabular">#{idx + 1}</span>
-                            <span className="font-semibold text-[#c5cce0]">{QUESTION_TYPE_LABELS[item.question_type]}</span>
-                            <span className="text-[#8b93a7]">· {DIFFICULTY_LABELS[item.difficulty]}</span>
-                            <span className="font-bold text-[#f2c25b] nb-tabular">· {item.points} درجة</span>
+                            <span className="font-mono font-bold text-[#2E7CF6] nb-tabular">#{idx + 1}</span>
+                            <span className="font-semibold text-[#C9D6F5]">{QUESTION_TYPE_LABELS[item.question_type]}</span>
+                            <span className="text-[#A8B6D8]">· {DIFFICULTY_LABELS[item.difficulty]}</span>
+                            <span className="font-bold text-[#FBBF24] nb-tabular">· {item.points} درجة</span>
                           </div>
 
                           {canEditSelectedBank && (
@@ -581,7 +577,7 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
                                   setComposerMode('manual');
                                   setComposerOpen(true);
                                 }}
-                                className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/10 bg-[#0f1117] px-2 text-[11px] text-[#c5cce0] hover:border-[#7aa2ff] cursor-pointer"
+                                className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/10 bg-[#050A18] px-2 text-[12px] text-[#C9D6F5] hover:border-[#2E7CF6] cursor-pointer"
                               >
                                 <Edit3 className="h-3 w-3" />
                                 <span>تعديل</span>
@@ -589,7 +585,7 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
                               <button
                                 type="button"
                                 onClick={() => void handleDuplicateItem(item)}
-                                className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/10 bg-[#0f1117] px-2 text-[11px] text-[#c5cce0] hover:border-[#5fd4a0] cursor-pointer"
+                                className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/10 bg-[#050A18] px-2 text-[12px] text-[#C9D6F5] hover:border-[#34D399] cursor-pointer"
                               >
                                 <Copy className="h-3 w-3" />
                                 <span>نسخ</span>
@@ -597,7 +593,7 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
                               <button
                                 type="button"
                                 onClick={() => void handleDeleteItem(item.id)}
-                                className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 bg-[#0f1117] text-[#8b93a7] hover:text-[#ff7b7b] cursor-pointer"
+                                className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 bg-[#050A18] text-[#A8B6D8] hover:text-[#FB7185] cursor-pointer"
                                 title="حذف"
                               >
                                 <Trash2 className="h-3 w-3" />
@@ -610,7 +606,7 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
                           text={item.prompt_text}
                           omml={item.prompt_omml}
                           mediaUrl={item.media_url}
-                          className="text-sm text-[#e7e9f0]"
+                          className="text-sm text-[#F4F7FF]"
                         />
 
                         {Array.isArray(item.options_json) && item.options_json.length > 0 && item.question_type !== 'ordering' && (
@@ -620,8 +616,8 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
                                 key={opt.id || oi}
                                 className={`rounded-lg border px-2.5 py-1.5 text-xs ${
                                   opt.isCorrect
-                                    ? 'border-[#5fd4a0]/45 bg-[#5fd4a0]/10 text-[#5fd4a0]'
-                                    : 'border-white/[0.06] bg-[#0f1117] text-[#8b93a7]'
+                                    ? 'border-[#34D399]/45 bg-[#34D399]/10 text-[#34D399]'
+                                    : 'border-white/[0.06] bg-[#050A18] text-[#A8B6D8]'
                                 }`}
                               >
                                 <RichMathContent text={opt.text} />

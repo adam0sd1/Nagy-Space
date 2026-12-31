@@ -147,13 +147,13 @@ function generateStrongPassword(length = 10): string {
 function statusBadge(status: AccountStatus) {
   switch (status) {
     case 'approved':
-      return { label: 'مفعّل', cls: 'border-[#5fd4a0]/35 bg-[#5fd4a0]/12 text-[#5fd4a0]' };
+      return { label: 'مفعّل', cls: 'border-[#34D399]/35 bg-[#34D399]/12 text-[#34D399]' };
     case 'pending':
-      return { label: 'قيد المراجعة', cls: 'border-[#f2c25b]/35 bg-[#f2c25b]/12 text-[#f2c25b]' };
+      return { label: 'قيد المراجعة', cls: 'border-[#FBBF24]/35 bg-[#FBBF24]/12 text-[#FBBF24]' };
     case 'rejected':
-      return { label: 'مرفوض', cls: 'border-[#ff7b7b]/35 bg-[#ff7b7b]/12 text-[#ff7b7b]' };
+      return { label: 'مرفوض', cls: 'border-[#FB7185]/35 bg-[#FB7185]/12 text-[#FB7185]' };
     case 'suspended':
-      return { label: 'معلّق', cls: 'border-[#ff7b7b]/35 bg-[#ff7b7b]/15 text-[#ff7b7b]' };
+      return { label: 'معلّق', cls: 'border-[#FB7185]/35 bg-[#FB7185]/15 text-[#FB7185]' };
   }
 }
 
@@ -336,7 +336,7 @@ export const AdminDashboard: React.FC = () => {
         setPreQuizSessionIds(new Set());
       }
     } catch (err: any) {
-      toast(err?.message || 'تعذر تحميل بيانات لوحة الإدارة', 'err');
+      toast('معلش، ما قدرناش نحمّل مساحة الإدارة دلوقتي — حاول تاني بعد شوية.', 'err');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -791,7 +791,7 @@ export const AdminDashboard: React.FC = () => {
         const fallback = await supabase.from('groups').insert(legacyPayload).select('*').single();
         if (fallback.error) {
           setCreatingGroup(false);
-          toast(fallback.error.message || 'تعذر إنشاء المجموعة (تأكد من تشغيل الترحيل الأخير)', 'err');
+          toast(fallback.error.message || 'تعذر إنشاء المجموعة، حاول تاني', 'err');
           return;
         }
         createdGroup = fallback.data as GroupRow;
@@ -1142,8 +1142,8 @@ export const AdminDashboard: React.FC = () => {
     { id: 'students', label: 'الطلاب', count: students.length, icon: Users },
     { id: 'groups', label: 'المجموعات', count: groups.length, icon: FolderKanban },
     { id: 'sessions', label: 'الحصص', count: sessions.length, icon: Video },
-    { id: 'assignments', label: 'إدارة الواجبات', count: assignmentsCount, icon: ClipboardList },
-    { id: 'banks', label: 'بنوك الأسئلة', count: banksCount, icon: Database },
+    { id: 'assignments', label: 'مهام الطلاب', count: assignmentsCount, icon: ClipboardList },
+    { id: 'banks', label: 'ميدان التدريب', count: banksCount, icon: Database },
     { id: 'calendar', label: 'التقويم الأسبوعي', count: sessions.length, icon: CalendarDays },
     { id: 'coupons', label: 'الكوبونات', count: coupons.length, icon: Ticket },
     { id: 'reports', label: 'تقارير الطلاب', count: adminReportRows.length, icon: BarChart3 }
@@ -1151,17 +1151,17 @@ export const AdminDashboard: React.FC = () => {
 
   return (
     <RoleGuard requiredRole="admin">
-      <main dir="rtl" className="min-h-[calc(100vh-4rem)] bg-[#070B16] px-4 py-8 text-[#EEF2FF] sm:px-6">
+      <main dir="rtl" className="min-h-[calc(100vh-4rem)] nb-starfield bg-[#050A18] px-4 py-8 text-[#F4F7FF] sm:px-6">
         <div className="mx-auto max-w-6xl space-y-6">
           {/* Header */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#94B3FF]/[0.12] pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#38BDF8]/[0.12] pb-5">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold text-[#4D8DFF]">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#2E7CF6]">
                 <ShieldCheck className="h-4 w-4" />
                 <span>إدارة منصة Nagy Space · {profile?.full_name || 'المدير'}</span>
               </div>
-              <h1 className="mt-1 text-2xl font-extrabold text-[#EEF2FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                لوحة تحكم الإدارة والموافقات
+              <h1 className="mt-1 text-2xl font-extrabold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                إدارة المنصة والموافقات
               </h1>
             </div>
 
@@ -1169,7 +1169,7 @@ export const AdminDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openCreateUserModal(activeTab === 'students' ? 'student' : 'teacher')}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2D7DFF] px-4 text-xs font-bold text-white hover:bg-[#4D8DFF] transition-colors duration-150 cursor-pointer"
+                className="nb-btn-primary inline-flex h-10 items-center gap-2 px-4 text-xs cursor-pointer"
               >
                 <UserPlus className="h-4 w-4" />
                 <span>إنشاء حساب جديد</span>
@@ -1178,9 +1178,9 @@ export const AdminDashboard: React.FC = () => {
                 type="button"
                 disabled={refreshing || loading}
                 onClick={() => void loadData(true)}
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#94B3FF]/15 bg-[#0F172C] px-4 text-xs font-semibold text-[#EEF2FF] hover:bg-[#172340] disabled:opacity-50 cursor-pointer"
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#38BDF8]/15 bg-[#0A1226] px-4 text-xs font-semibold text-[#F4F7FF] hover:bg-[#101B36] disabled:opacity-50 cursor-pointer"
               >
-                <RefreshCw className={`h-3.5 w-3.5 text-[#4D8DFF] ${refreshing ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`h-3.5 w-3.5 text-[#2E7CF6] ${refreshing ? 'animate-spin' : ''}`} />
                 <span>تحديث البيانات</span>
               </button>
             </div>
@@ -1188,52 +1188,52 @@ export const AdminDashboard: React.FC = () => {
 
           {/* 4 KPI Cards */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-4">
-              <div className="flex items-center justify-between text-xs text-[#8b93a7]">
+            <div className="nb-card p-4">
+              <div className="flex items-center justify-between text-xs text-[#A8B6D8]">
                 <span>إجمالي المعلمين</span>
-                <GraduationCap className="h-4 w-4 text-[#7aa2ff]" />
+                <GraduationCap className="h-4 w-4 text-[#2E7CF6]" />
               </div>
-              <div className="mt-1.5 text-2xl font-bold text-[#e7e9f0] nb-tabular">{teachers.length}</div>
-              <div className="mt-1 text-[11px] text-[#5fd4a0] nb-tabular">
+              <div className="mt-1.5 text-2xl font-bold text-[#F4F7FF] nb-tabular">{teachers.length}</div>
+              <div className="mt-1 text-[12px] text-[#34D399] nb-tabular">
                 {teachers.filter((t) => t.account_status === 'approved').length} معلم مفعّل
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#f2c25b]/25 bg-[#161922] p-4">
-              <div className="flex items-center justify-between text-xs text-[#8b93a7]">
+            <div className="rounded-2xl border border-[#FBBF24]/25 bg-[#0A1226] p-4">
+              <div className="flex items-center justify-between text-xs text-[#A8B6D8]">
                 <span>طلبات قيد المراجعة</span>
-                <Clock className="h-4 w-4 text-[#f2c25b]" />
+                <Clock className="h-4 w-4 text-[#FBBF24]" />
               </div>
-              <div className="mt-1.5 text-2xl font-bold text-[#f2c25b] nb-tabular">{pendingTeachers.length}</div>
-              <div className="mt-1 text-[11px] text-[#8b93a7]">معلمون بانتظار اعتماد الإدارة</div>
+              <div className="mt-1.5 text-2xl font-bold text-[#FBBF24] nb-tabular">{pendingTeachers.length}</div>
+              <div className="mt-1 text-[12px] text-[#A8B6D8]">معلمون بانتظار اعتماد الإدارة</div>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-4">
-              <div className="flex items-center justify-between text-xs text-[#8b93a7]">
+            <div className="nb-card p-4">
+              <div className="flex items-center justify-between text-xs text-[#A8B6D8]">
                 <span>إجمالي الطلاب</span>
-                <Users className="h-4 w-4 text-[#5fd4a0]" />
+                <Users className="h-4 w-4 text-[#34D399]" />
               </div>
-              <div className="mt-1.5 text-2xl font-bold text-[#e7e9f0] nb-tabular">{students.length}</div>
-              <div className="mt-1 text-[11px] text-[#8b93a7] nb-tabular">
+              <div className="mt-1.5 text-2xl font-bold text-[#F4F7FF] nb-tabular">{students.length}</div>
+              <div className="mt-1 text-[12px] text-[#A8B6D8] nb-tabular">
                 {students.filter((s) => s.account_status === 'approved').length} مفعّل ·{' '}
                 {students.filter((s) => s.account_status === 'pending').length} بانتظار المعلم
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-4">
-              <div className="flex items-center justify-between text-xs text-[#8b93a7]">
+            <div className="nb-card p-4">
+              <div className="flex items-center justify-between text-xs text-[#A8B6D8]">
                 <span>الحصص الجارية الآن</span>
-                <Radio className="h-4 w-4 text-[#5fd4a0]" />
+                <Radio className="h-4 w-4 text-[#34D399]" />
               </div>
-              <div className="mt-1.5 text-2xl font-bold text-[#5fd4a0] nb-tabular">{liveSessionsCount}</div>
-              <div className="mt-1 text-[11px] text-[#8b93a7] nb-tabular">من إجمالي {sessions.length} حصة</div>
+              <div className="mt-1.5 text-2xl font-bold text-[#34D399] nb-tabular">{liveSessionsCount}</div>
+              <div className="mt-1 text-[12px] text-[#A8B6D8] nb-tabular">من إجمالي {sessions.length} حصة</div>
             </div>
           </div>
 
           {/* 3 Main Tabs */}
           <nav
-            aria-label="أقسام لوحة الإدارة"
-            className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#161922] p-1.5"
+            aria-label="أقسام مساحة الإدارة"
+            className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#0A1226] p-1.5"
           >
             {tabs.map((t) => {
               const Icon = t.icon;
@@ -1245,19 +1245,19 @@ export const AdminDashboard: React.FC = () => {
                   onClick={() => setActiveTab(t.id)}
                   className={`inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isOn
-                      ? 'bg-[#7aa2ff] text-[#0b1020]'
-                      : 'text-[#8b93a7] hover:bg-[#1f2331] hover:text-[#e7e9f0]'
+                      ? 'bg-[#2E7CF6] text-[#050A18]'
+                      : 'text-[#A8B6D8] hover:bg-[#101B36] hover:text-[#F4F7FF]'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
                   <span>{t.label}</span>
                   <span
-                    className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] nb-tabular ${
+                    className={`rounded-md px-1.5 py-0.5 font-mono text-[12px] nb-tabular ${
                       t.id === 'requests' && t.count > 0 && !isOn
-                        ? 'bg-[#f2c25b]/20 text-[#f2c25b]'
+                        ? 'bg-[#FBBF24]/20 text-[#FBBF24]'
                         : isOn
-                        ? 'bg-[#0b1020]/15 text-[#0b1020]'
-                        : 'text-[#5b6378]'
+                        ? 'bg-[#050A18]/15 text-[#050A18]'
+                        : 'text-[#7286B3]'
                     }`}
                   >
                     {t.count}
@@ -1270,7 +1270,7 @@ export const AdminDashboard: React.FC = () => {
           {loading ? (
             <div className="space-y-3">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-24 animate-pulse rounded-2xl border border-white/[0.06] bg-[#161922]" />
+                <div key={i} className="h-24 animate-pulse rounded-2xl border border-white/[0.06] bg-[#0A1226]" />
               ))}
             </div>
           ) : (
@@ -1279,11 +1279,11 @@ export const AdminDashboard: React.FC = () => {
               {activeTab === 'requests' && (
                 <section className="space-y-3">
                   {pendingTeachers.length === 0 ? (
-                    <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-10 text-center space-y-2">
-                      <ShieldCheck className="mx-auto h-8 w-8 text-[#5fd4a0]" />
-                      <div className="text-sm font-bold text-[#e7e9f0]">لا توجد طلبات معلمين قيد المراجعة</div>
-                      <p className="text-xs text-[#8b93a7]">
-                        أي معلم جديد يسجل في المنصة سيظهر هنا لاعتماد حسابه أو رفضه.
+                    <div className="nb-card p-10 text-center space-y-2">
+                      <ShieldCheck className="mx-auto h-8 w-8 text-[#34D399]" />
+                      <div className="text-sm font-bold text-[#F4F7FF]">مفيش طلبات معلمين مستنية دلوقتي</div>
+                      <p className="text-xs text-[#A8B6D8]">
+                        أول ما معلم جديد يسجل، طلبه هيوصلك هنا عشان تعتمد حسابه ويبدأ.
                       </p>
                     </div>
                   ) : (
@@ -1296,17 +1296,17 @@ export const AdminDashboard: React.FC = () => {
                       return (
                         <article
                           key={t.id}
-                          className="flex flex-col justify-between gap-4 rounded-2xl border border-[#f2c25b]/25 bg-[#161922] p-5 lg:flex-row lg:items-center"
+                          className="flex flex-col justify-between gap-4 rounded-2xl border border-[#FBBF24]/25 bg-[#0A1226] p-5 lg:flex-row lg:items-center"
                         >
                           <div className="space-y-1.5 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <h2 className="text-base font-bold text-[#e7e9f0]">{t.full_name}</h2>
-                              <span className="rounded-lg border border-[#f2c25b]/35 bg-[#f2c25b]/12 px-2 py-0.5 text-[11px] font-bold text-[#f2c25b]">
+                              <h2 className="text-base font-bold text-[#F4F7FF]">{t.full_name}</h2>
+                              <span className="rounded-lg border border-[#FBBF24]/35 bg-[#FBBF24]/12 px-2 py-0.5 text-[12px] font-bold text-[#FBBF24]">
                                 طلب معلم جديد
                               </span>
                             </div>
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#8b93a7]">
-                              <span dir="ltr" className="font-mono text-[#c5cce0]">
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#A8B6D8]">
+                              <span dir="ltr" className="font-mono text-[#C9D6F5]">
                                 {t.email}
                               </span>
                               {t.whatsapp_phone ? (
@@ -1316,18 +1316,18 @@ export const AdminDashboard: React.FC = () => {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     dir="ltr"
-                                    className="inline-flex items-center gap-1 font-mono text-[#5fd4a0] hover:underline no-underline nb-tabular"
+                                    className="inline-flex items-center gap-1 font-mono text-[#34D399] hover:underline no-underline nb-tabular"
                                   >
                                     <MessageCircle className="h-3.5 w-3.5" />
                                     <span>+{t.whatsapp_phone}</span>
                                   </a>
                                 ) : (
-                                  <span dir="ltr" className="font-mono text-[#5fd4a0] nb-tabular">
+                                  <span dir="ltr" className="font-mono text-[#34D399] nb-tabular">
                                     +{t.whatsapp_phone}
                                   </span>
                                 )
                               ) : (
-                                <span className="text-[#5b6378]">بدون رقم واتساب</span>
+                                <span className="text-[#7286B3]">بدون رقم واتساب</span>
                               )}
                               <span className="nb-tabular">سجّل في: {formatArDateTime(t.created_at)}</span>
                             </div>
@@ -1338,7 +1338,7 @@ export const AdminDashboard: React.FC = () => {
                               type="button"
                               disabled={isBusy}
                               onClick={() => void handleReviewAccount(t.id, 'approve')}
-                              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#5fd4a0] px-4 text-xs font-bold text-[#071a12] hover:brightness-105 disabled:opacity-50 cursor-pointer"
+                              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#34D399] px-4 text-xs font-bold text-[#06231A] hover:brightness-105 disabled:opacity-50 cursor-pointer"
                             >
                               <Check className="h-3.5 w-3.5" />
                               <span>قبول فوري</span>
@@ -1353,7 +1353,7 @@ export const AdminDashboard: React.FC = () => {
                                   reason: ''
                                 })
                               }
-                              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#ff7b7b]/35 bg-[#ff7b7b]/12 px-4 text-xs font-bold text-[#ff7b7b] hover:bg-[#ff7b7b]/20 disabled:opacity-50 cursor-pointer"
+                              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#FB7185]/35 bg-[#FB7185]/12 px-4 text-xs font-bold text-[#FB7185] hover:bg-[#FB7185]/20 disabled:opacity-50 cursor-pointer"
                             >
                               <X className="h-3.5 w-3.5" />
                               <span>رفض مع سبب</span>
@@ -1371,19 +1371,19 @@ export const AdminDashboard: React.FC = () => {
                 <section className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="relative flex-1 min-w-[240px]">
-                      <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5b6378]" />
+                      <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7286B3]" />
                       <input
                         type="text"
                         value={teacherSearch}
                         onChange={(e) => setTeacherSearch(e.target.value)}
                         placeholder="ابحث باسم المعلم أو البريد أو رقم الواتساب…"
-                        className="h-10 w-full rounded-xl border border-white/10 bg-[#161922] pr-10 pl-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                        className="h-10 w-full rounded-xl border border-white/10 bg-[#0A1226] pr-10 pl-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                       />
                     </div>
                     <select
                       value={teacherStatusFilter}
                       onChange={(e) => setTeacherStatusFilter(e.target.value as 'all' | AccountStatus)}
-                      className="h-10 rounded-xl border border-white/10 bg-[#161922] px-3 text-xs font-semibold text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                      className="h-10 rounded-xl border border-white/10 bg-[#0A1226] px-3 text-xs font-semibold text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                     >
                       <option value="all">كل الحالات ({teachers.length})</option>
                       <option value="approved">المفعّلون</option>
@@ -1394,7 +1394,7 @@ export const AdminDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openCreateUserModal('teacher')}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#7aa2ff]/35 bg-[#7aa2ff]/12 px-3.5 text-xs font-bold text-[#7aa2ff] hover:bg-[#7aa2ff]/20 cursor-pointer"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#2E7CF6]/35 bg-[#2E7CF6]/12 px-3.5 text-xs font-bold text-[#2E7CF6] hover:bg-[#2E7CF6]/20 cursor-pointer"
                     >
                       <UserPlus className="h-4 w-4" />
                       <span>إضافة معلم جديد</span>
@@ -1402,14 +1402,14 @@ export const AdminDashboard: React.FC = () => {
                   </div>
 
                   {filteredTeachers.length === 0 ? (
-                    <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-10 text-center text-sm text-[#8b93a7]">
-                      لا يوجد معلمون مطابقون لخيارات البحث.
+                    <div className="rounded-2xl border border-white/[0.08] bg-[#0A1226] p-10 text-center text-sm text-[#A8B6D8]">
+                      مفيش معلمين مطابقين لبحثك — جرّب تعدّل الفلاتر.
                     </div>
                   ) : (
-                    <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#161922]">
+                    <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#0A1226]">
                       <table className="w-full text-right text-xs">
                         <thead>
-                          <tr className="border-b border-white/[0.08] bg-[#12151d] text-[#8b93a7]">
+                          <tr className="border-b border-white/[0.08] bg-[#0A1226] text-[#A8B6D8]">
                             <th className="px-4 py-3">المعلم</th>
                             <th className="px-4 py-3">الواتساب</th>
                             <th className="px-4 py-3">المجموعات / الطلاب / الحصص</th>
@@ -1429,12 +1429,12 @@ export const AdminDashboard: React.FC = () => {
                             return (
                               <tr key={t.id} className="hover:bg-white/[0.02]">
                                 <td className="px-4 py-3">
-                                  <div className="font-bold text-sm text-[#e7e9f0]">{t.full_name}</div>
-                                  <div dir="ltr" className="text-right font-mono text-[11px] text-[#8b93a7]">
+                                  <div className="font-bold text-sm text-[#F4F7FF]">{t.full_name}</div>
+                                  <div dir="ltr" className="text-right font-mono text-[12px] text-[#A8B6D8]">
                                     {t.email}
                                   </div>
                                   {t.rejection_reason && (
-                                    <div className="mt-1 text-[11px] text-[#ff7b7b]">{t.rejection_reason}</div>
+                                    <div className="mt-1 text-[12px] text-[#FB7185]">{t.rejection_reason}</div>
                                   )}
                                 </td>
                                 <td className="px-4 py-3">
@@ -1445,26 +1445,26 @@ export const AdminDashboard: React.FC = () => {
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         dir="ltr"
-                                        className="inline-flex items-center gap-1 font-mono text-[#5fd4a0] hover:underline no-underline nb-tabular"
+                                        className="inline-flex items-center gap-1 font-mono text-[#34D399] hover:underline no-underline nb-tabular"
                                       >
                                         <MessageCircle className="h-3.5 w-3.5" />
                                         <span>+{t.whatsapp_phone}</span>
                                       </a>
                                     ) : (
-                                      <span dir="ltr" className="font-mono text-[#c5cce0] nb-tabular">
+                                      <span dir="ltr" className="font-mono text-[#C9D6F5] nb-tabular">
                                         +{t.whatsapp_phone}
                                       </span>
                                     )
                                   ) : (
-                                    <span className="text-[#5b6378]">—</span>
+                                    <span className="text-[#7286B3]">—</span>
                                   )}
                                 </td>
-                                <td className="px-4 py-3 nb-tabular text-[#c5cce0]">
+                                <td className="px-4 py-3 nb-tabular text-[#C9D6F5]">
                                   <span>{gCnt} مجموعة</span> · <span>{stCnt} طالب</span> · <span>{sCnt} حصة</span>
                                 </td>
                                 <td className="px-4 py-3">
                                   <span
-                                    className={`inline-flex rounded-lg border px-2 py-0.5 text-[11px] font-bold ${badge.cls}`}
+                                    className={`inline-flex rounded-lg border px-2 py-0.5 text-[12px] font-bold ${badge.cls}`}
                                   >
                                     {badge.label}
                                   </span>
@@ -1481,7 +1481,7 @@ export const AdminDashboard: React.FC = () => {
                                             t.account_status === 'suspended' ? 'activate' : 'approve'
                                           )
                                         }
-                                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#5fd4a0]/15 border border-[#5fd4a0]/35 px-2.5 font-bold text-[#5fd4a0] hover:bg-[#5fd4a0]/25 cursor-pointer"
+                                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#34D399]/15 border border-[#34D399]/35 px-2.5 font-bold text-[#34D399] hover:bg-[#34D399]/25 cursor-pointer"
                                       >
                                         <UserCheck className="h-3.5 w-3.5" />
                                         <span>{t.account_status === 'suspended' ? 'إعادة تفعيل' : 'قبول'}</span>
@@ -1498,7 +1498,7 @@ export const AdminDashboard: React.FC = () => {
                                             reason: ''
                                           })
                                         }
-                                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#f2c25b]/35 bg-[#f2c25b]/12 px-2.5 font-bold text-[#f2c25b] hover:bg-[#f2c25b]/20 cursor-pointer"
+                                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#FBBF24]/35 bg-[#FBBF24]/12 px-2.5 font-bold text-[#FBBF24] hover:bg-[#FBBF24]/20 cursor-pointer"
                                       >
                                         <Ban className="h-3.5 w-3.5" />
                                         <span>تعليق</span>
@@ -1508,7 +1508,7 @@ export const AdminDashboard: React.FC = () => {
                                       type="button"
                                       disabled={isBusy}
                                       onClick={() => openEditModal(t)}
-                                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7aa2ff]/30 bg-[#7aa2ff]/12 px-2.5 font-bold text-[#7aa2ff] hover:bg-[#7aa2ff]/20 cursor-pointer"
+                                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#2E7CF6]/30 bg-[#2E7CF6]/12 px-2.5 font-bold text-[#2E7CF6] hover:bg-[#2E7CF6]/20 cursor-pointer"
                                     >
                                       <Edit3 className="h-3.5 w-3.5" />
                                       <span>تعديل</span>
@@ -1517,7 +1517,7 @@ export const AdminDashboard: React.FC = () => {
                                       type="button"
                                       disabled={isBusy}
                                       onClick={() => setDeleteTarget(t)}
-                                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#ff7b7b]/30 bg-[#ff7b7b]/10 px-2.5 font-bold text-[#ff7b7b] hover:bg-[#ff7b7b]/20 cursor-pointer"
+                                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#FB7185]/30 bg-[#FB7185]/10 px-2.5 font-bold text-[#FB7185] hover:bg-[#FB7185]/20 cursor-pointer"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
                                       <span>حذف</span>
@@ -1539,19 +1539,19 @@ export const AdminDashboard: React.FC = () => {
                 <section className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="relative flex-1 min-w-[240px]">
-                      <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5b6378]" />
+                      <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7286B3]" />
                       <input
                         type="text"
                         value={studentSearch}
                         onChange={(e) => setStudentSearch(e.target.value)}
                         placeholder="ابحث باسم الطالب أو بريده أو المعلم أو المجموعة…"
-                        className="h-10 w-full rounded-xl border border-white/10 bg-[#161922] pr-10 pl-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                        className="h-10 w-full rounded-xl border border-white/10 bg-[#0A1226] pr-10 pl-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                       />
                     </div>
                     <select
                       value={studentStatusFilter}
                       onChange={(e) => setStudentStatusFilter(e.target.value as 'all' | AccountStatus)}
-                      className="h-10 rounded-xl border border-white/10 bg-[#161922] px-3 text-xs font-semibold text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                      className="h-10 rounded-xl border border-white/10 bg-[#0A1226] px-3 text-xs font-semibold text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                     >
                       <option value="all">كل الحالات ({students.length})</option>
                       <option value="approved">المفعّلون</option>
@@ -1562,7 +1562,7 @@ export const AdminDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openCreateUserModal('student')}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#5fd4a0]/35 bg-[#5fd4a0]/12 px-3.5 text-xs font-bold text-[#5fd4a0] hover:bg-[#5fd4a0]/20 cursor-pointer"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#34D399]/35 bg-[#34D399]/12 px-3.5 text-xs font-bold text-[#34D399] hover:bg-[#34D399]/20 cursor-pointer"
                     >
                       <UserPlus className="h-4 w-4" />
                       <span>إضافة طالب جديد</span>
@@ -1570,14 +1570,14 @@ export const AdminDashboard: React.FC = () => {
                   </div>
 
                   {filteredStudents.length === 0 ? (
-                    <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-10 text-center text-sm text-[#8b93a7]">
-                      لا يوجد طلاب مطابقون لخيارات البحث.
+                    <div className="rounded-2xl border border-white/[0.08] bg-[#0A1226] p-10 text-center text-sm text-[#A8B6D8]">
+                      مفيش طلاب مطابقين لبحثك — جرّب تعدّل الفلاتر.
                     </div>
                   ) : (
-                    <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#161922]">
+                    <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#0A1226]">
                       <table className="w-full text-right text-xs">
                         <thead>
-                          <tr className="border-b border-white/[0.08] bg-[#12151d] text-[#8b93a7]">
+                          <tr className="border-b border-white/[0.08] bg-[#0A1226] text-[#A8B6D8]">
                             <th className="px-4 py-3">الطالب</th>
                             <th className="px-4 py-3">المعلم التابع له</th>
                             <th className="px-4 py-3">المجموعات</th>
@@ -1596,25 +1596,25 @@ export const AdminDashboard: React.FC = () => {
                             return (
                               <tr key={s.id} className="hover:bg-white/[0.02]">
                                 <td className="px-4 py-3">
-                                  <div className="font-bold text-sm text-[#e7e9f0]">{s.full_name}</div>
-                                  <div dir="ltr" className="text-right font-mono text-[11px] text-[#8b93a7]">
+                                  <div className="font-bold text-sm text-[#F4F7FF]">{s.full_name}</div>
+                                  <div dir="ltr" className="text-right font-mono text-[12px] text-[#A8B6D8]">
                                     {s.email}
                                   </div>
                                   {s.whatsapp_phone && (
-                                    <div dir="ltr" className="text-right font-mono text-[11px] text-[#5fd4a0] nb-tabular">
+                                    <div dir="ltr" className="text-right font-mono text-[12px] text-[#34D399] nb-tabular">
                                       +{s.whatsapp_phone}
                                     </div>
                                   )}
                                 </td>
-                                <td className="px-4 py-3 text-[#c5cce0]">
+                                <td className="px-4 py-3 text-[#C9D6F5]">
                                   {teachersList.length ? teachersList.join(' · ') : '—'}
                                 </td>
-                                <td className="px-4 py-3 text-[#c5cce0]">
+                                <td className="px-4 py-3 text-[#C9D6F5]">
                                   {groupsList.length ? groupsList.join(' · ') : '—'}
                                 </td>
                                 <td className="px-4 py-3">
                                   <span
-                                    className={`inline-flex rounded-lg border px-2 py-0.5 text-[11px] font-bold ${badge.cls}`}
+                                    className={`inline-flex rounded-lg border px-2 py-0.5 text-[12px] font-bold ${badge.cls}`}
                                   >
                                     {badge.label}
                                   </span>
@@ -1626,7 +1626,7 @@ export const AdminDashboard: React.FC = () => {
                                         type="button"
                                         disabled={isBusy}
                                         onClick={() => void handleReviewAccount(s.id, 'activate')}
-                                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#5fd4a0]/35 bg-[#5fd4a0]/15 px-2.5 font-bold text-[#5fd4a0] hover:bg-[#5fd4a0]/25 cursor-pointer"
+                                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#34D399]/35 bg-[#34D399]/15 px-2.5 font-bold text-[#34D399] hover:bg-[#34D399]/25 cursor-pointer"
                                       >
                                         <UserCheck className="h-3.5 w-3.5" />
                                         <span>تفعيل</span>
@@ -1643,7 +1643,7 @@ export const AdminDashboard: React.FC = () => {
                                             reason: ''
                                           })
                                         }
-                                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#f2c25b]/35 bg-[#f2c25b]/12 px-2.5 font-bold text-[#f2c25b] hover:bg-[#f2c25b]/20 cursor-pointer"
+                                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#FBBF24]/35 bg-[#FBBF24]/12 px-2.5 font-bold text-[#FBBF24] hover:bg-[#FBBF24]/20 cursor-pointer"
                                       >
                                         <Ban className="h-3.5 w-3.5" />
                                         <span>تعليق</span>
@@ -1653,7 +1653,7 @@ export const AdminDashboard: React.FC = () => {
                                       type="button"
                                       disabled={isBusy}
                                       onClick={() => openEditModal(s)}
-                                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7aa2ff]/30 bg-[#7aa2ff]/12 px-2.5 font-bold text-[#7aa2ff] hover:bg-[#7aa2ff]/20 cursor-pointer"
+                                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#2E7CF6]/30 bg-[#2E7CF6]/12 px-2.5 font-bold text-[#2E7CF6] hover:bg-[#2E7CF6]/20 cursor-pointer"
                                     >
                                       <Edit3 className="h-3.5 w-3.5" />
                                       <span>تعديل</span>
@@ -1662,7 +1662,7 @@ export const AdminDashboard: React.FC = () => {
                                       type="button"
                                       disabled={isBusy}
                                       onClick={() => setDeleteTarget(s)}
-                                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#ff7b7b]/30 bg-[#ff7b7b]/10 px-2.5 font-bold text-[#ff7b7b] hover:bg-[#ff7b7b]/20 cursor-pointer"
+                                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#FB7185]/30 bg-[#FB7185]/10 px-2.5 font-bold text-[#FB7185] hover:bg-[#FB7185]/20 cursor-pointer"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
                                       <span>حذف</span>
@@ -1681,11 +1681,11 @@ export const AdminDashboard: React.FC = () => {
               {/* Tab 4: إدارة المجموعات (Admin) */}
               {activeTab === 'groups' && (
                 <section className="space-y-5">
-                  <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5 space-y-4">
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <h2 className="text-base font-bold text-[#e7e9f0]">إدارة جميع المجموعات الدراسية</h2>
-                        <p className="text-xs text-[#8b93a7]">
+                        <h2 className="text-base font-bold text-[#F4F7FF]">كل المجموعات الدراسية</h2>
+                        <p className="text-xs text-[#A8B6D8]">
                           أضف مجموعات لأي معلم مع تحديد موعد ومدة كل حصة على حدة، التكرار الأسبوعي، التسعير، والأعضاء.
                         </p>
                       </div>
@@ -1781,7 +1781,7 @@ export const AdminDashboard: React.FC = () => {
                         />
 
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <label className="flex cursor-pointer items-center gap-2 text-xs text-[#e7e9f0]">
+                          <label className="flex cursor-pointer items-center gap-2 text-xs text-[#F4F7FF]">
                             <input
                               type="checkbox"
                               checked={newGroupOpenForJoin}
@@ -1803,7 +1803,7 @@ export const AdminDashboard: React.FC = () => {
 
                     <div className="grid gap-3 sm:grid-cols-3 pt-1">
                       <div className="relative sm:col-span-2">
-                        <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8d94a5]" />
+                        <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A8B6D8]" />
                         <input
                           className="nb-input pr-9"
                           placeholder="ابحث باسم المجموعة، المادة، كود الدعوة، أو اسم المعلم…"
@@ -1827,8 +1827,8 @@ export const AdminDashboard: React.FC = () => {
                   </div>
 
                   {filteredGroups.length === 0 ? (
-                    <div className="nb-card p-10 text-center text-sm text-[#8d94a5]">
-                      لا توجد مجموعات مطابقة للتصفية الحالية.
+                    <div className="nb-card p-10 text-center text-sm text-[#A8B6D8]">
+                      مفيش مجموعات مطابقة للفلتر ده — جرّب تعدّله.
                     </div>
                   ) : (
                     <div className="grid gap-4 lg:grid-cols-2">
@@ -1845,27 +1845,27 @@ export const AdminDashboard: React.FC = () => {
                             <div className="flex flex-wrap items-start justify-between gap-2">
                               <div className="min-w-0 flex-1 space-y-1">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <h3 className="text-base font-bold text-[#e7e9f0]">{g.name}</h3>
+                                  <h3 className="text-base font-bold text-[#F4F7FF]">{g.name}</h3>
                                   {g.subject && (
-                                    <span className="text-xs font-semibold text-[#7aa2ff]">· {g.subject}</span>
+                                    <span className="text-xs font-semibold text-[#2E7CF6]">· {g.subject}</span>
                                   )}
                                 </div>
-                                <div className="text-xs text-[#8b93a7] nb-tabular">
-                                  المعلم: <strong className="text-[#c5cce0]">{teacher?.full_name || 'معلم'}</strong> ·{' '}
-                                  الأعضاء: <strong className="text-[#e7e9f0]">{groupMembers.length}</strong>
+                                <div className="text-xs text-[#A8B6D8] nb-tabular">
+                                  المعلم: <strong className="text-[#C9D6F5]">{teacher?.full_name || 'معلم'}</strong> ·{' '}
+                                  الأعضاء: <strong className="text-[#F4F7FF]">{groupMembers.length}</strong>
                                   {g.max_students ? ` / ${g.max_students}` : ' (مفتوح)'} · الكود:{' '}
-                                  <span dir="ltr" className="font-mono text-[#f2c25b]">
+                                  <span dir="ltr" className="font-mono text-[#FBBF24]">
                                     {g.invite_code}
                                   </span>
                                 </div>
                                 {pricingText && (
-                                  <div className="text-xs font-semibold text-[#f2c25b] nb-tabular">
+                                  <div className="text-xs font-semibold text-[#FBBF24] nb-tabular">
                                     {pricingText}
                                   </div>
                                 )}
                                 {scheduleText && (
-                                  <div className="flex items-start gap-1.5 text-xs text-[#c5cce0] nb-tabular">
-                                    <Clock className="mt-0.5 h-3.5 w-3.5 text-[#f2c25b] shrink-0" />
+                                  <div className="flex items-start gap-1.5 text-xs text-[#C9D6F5] nb-tabular">
+                                    <Clock className="mt-0.5 h-3.5 w-3.5 text-[#FBBF24] shrink-0" />
                                     <span>{scheduleText}</span>
                                   </div>
                                 )}
@@ -1878,7 +1878,7 @@ export const AdminDashboard: React.FC = () => {
                                 onClick={() => void copyToClipboard(buildJoinLink(g.invite_code), 'تم نسخ رابط المجموعة')}
                                 className="nb-btn h-8 px-2.5 text-xs"
                               >
-                                <Link2 className="h-3.5 w-3.5 text-[#5fd4a0]" />
+                                <Link2 className="h-3.5 w-3.5 text-[#34D399]" />
                                 <span>نسخ الرابط</span>
                               </button>
                               <button
@@ -1902,7 +1902,7 @@ export const AdminDashboard: React.FC = () => {
                                     isOpenForJoin: g.is_open_for_join !== false
                                   })
                                 }
-                                className="nb-btn h-8 border-[#7aa2ff]/35 bg-[#7aa2ff]/12 px-2.5 text-xs text-[#7aa2ff]"
+                                className="nb-btn h-8 border-[#2E7CF6]/35 bg-[#2E7CF6]/12 px-2.5 text-xs text-[#2E7CF6]"
                               >
                                 <Edit3 className="h-3.5 w-3.5" />
                                 <span>تعديل</span>
@@ -1912,7 +1912,7 @@ export const AdminDashboard: React.FC = () => {
                                 onClick={() => setExpandedAdminMembersGroupId(expanded ? null : g.id)}
                                 className="nb-btn h-8 px-2.5 text-xs"
                               >
-                                <Users className="h-3.5 w-3.5 text-[#7aa2ff]" />
+                                <Users className="h-3.5 w-3.5 text-[#2E7CF6]" />
                                 <span>الأعضاء ({groupMembers.length})</span>
                               </button>
                               {confirmDeleteGroupId === g.id ? (
@@ -1921,7 +1921,7 @@ export const AdminDashboard: React.FC = () => {
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => void handleAdminDeleteGroup(g.id)}
-                                    className="h-8 rounded-lg bg-[#ff7b7b] px-2.5 text-xs font-bold text-[#0b1020]"
+                                    className="h-8 rounded-lg bg-[#FB7185] px-2.5 text-xs font-bold text-[#050A18]"
                                   >
                                     تأكيد الحذف
                                   </button>
@@ -1946,7 +1946,7 @@ export const AdminDashboard: React.FC = () => {
                             </div>
 
                             {expanded && (
-                              <div className="space-y-2 rounded-xl border border-white/[0.06] bg-[#0f1117] p-3">
+                              <div className="space-y-2 rounded-xl border border-white/[0.06] bg-[#050A18] p-3">
                                 <div className="flex gap-2">
                                   <input
                                     type="email"
@@ -1968,7 +1968,7 @@ export const AdminDashboard: React.FC = () => {
                                   </button>
                                 </div>
                                 {groupMembers.length === 0 ? (
-                                  <div className="py-2 text-center text-xs text-[#8b93a7]">لا يوجد أعضاء بعد.</div>
+                                  <div className="py-2 text-center text-xs text-[#A8B6D8]">لسه مفيش طلاب في المجموعة دي — ضيفهم أو ابعتلهم كود الدعوة.</div>
                                 ) : (
                                   <ul className="max-h-40 space-y-1.5 overflow-y-auto">
                                     {groupMembers.map((m) => {
@@ -1976,17 +1976,17 @@ export const AdminDashboard: React.FC = () => {
                                       return (
                                         <li
                                           key={m.id}
-                                          className="flex items-center justify-between gap-2 rounded-lg bg-[#161922] px-2.5 py-1.5 text-xs"
+                                          className="flex items-center justify-between gap-2 rounded-lg bg-[#0A1226] px-2.5 py-1.5 text-xs"
                                         >
-                                          <span className="truncate text-[#e7e9f0]">
+                                          <span className="truncate text-[#F4F7FF]">
                                             {st?.full_name || 'طالب'}{' '}
-                                            <span className="text-[#8b93a7]">({st?.email || m.student_id})</span>
+                                            <span className="text-[#A8B6D8]">({st?.email || m.student_id})</span>
                                           </span>
                                           <button
                                             type="button"
                                             disabled={isBusy}
                                             onClick={() => void handleAdminRemoveGroupMember(g.id, m.student_id)}
-                                            className="inline-flex h-7 items-center gap-1 rounded-md border border-[#ff7b7b]/30 bg-[#ff7b7b]/10 px-2 text-[11px] font-semibold text-[#ff7b7b]"
+                                            className="inline-flex h-7 items-center gap-1 rounded-md border border-[#FB7185]/30 bg-[#FB7185]/10 px-2 text-[12px] font-semibold text-[#FB7185]"
                                           >
                                             <UserMinus className="h-3 w-3" />
                                             <span>إزالة</span>
@@ -2009,11 +2009,11 @@ export const AdminDashboard: React.FC = () => {
               {/* Tab 5: إدارة الحصص (Admin) */}
               {activeTab === 'sessions' && (
                 <section className="space-y-5">
-                  <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5 space-y-4">
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <h2 className="text-base font-bold text-[#e7e9f0]">إدارة جميع الحصص التعليمية</h2>
-                        <p className="text-xs text-[#8b93a7]">
+                        <h2 className="text-base font-bold text-[#F4F7FF]">كل الحصص التعليمية</h2>
+                        <p className="text-xs text-[#A8B6D8]">
                           أضف حصصاً جديدة لأي معلم، تحكم في حالتها، أعد تفعيل الحصص المنتهية، أو احذفها.
                         </p>
                       </div>
@@ -2127,8 +2127,8 @@ export const AdminDashboard: React.FC = () => {
                               value={newSessProvider}
                               onChange={(e) => setNewSessProvider(e.target.value as 'p2p' | 'daily')}
                             >
-                              <option value="p2p">WebRTC P2P</option>
-                              <option value="daily">Daily.co SFU</option>
+                              <option value="p2p">مكالمة مباشرة (عدد صغير)</option>
+                              <option value="daily">بث جماعي (فصل كامل)</option>
                             </select>
                           </div>
                           <div>
@@ -2145,7 +2145,7 @@ export const AdminDashboard: React.FC = () => {
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex flex-wrap items-center gap-4 text-xs text-[#e7e9f0]">
+                          <div className="flex flex-wrap items-center gap-4 text-xs text-[#F4F7FF]">
                             <label className="flex cursor-pointer items-center gap-2">
                               <input
                                 type="checkbox"
@@ -2154,7 +2154,7 @@ export const AdminDashboard: React.FC = () => {
                               />
                               <span>تفعيل غرفة الانتظار</span>
                             </label>
-                            <label className="flex cursor-pointer items-center gap-2 text-[#f2c25b]">
+                            <label className="flex cursor-pointer items-center gap-2 text-[#FBBF24]">
                               <input
                                 type="checkbox"
                                 checked={newSessRequiresCoupon}
@@ -2178,7 +2178,7 @@ export const AdminDashboard: React.FC = () => {
 
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                       <div className="relative min-w-[220px] flex-1">
-                        <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8d94a5]" />
+                        <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A8B6D8]" />
                         <input
                           className="nb-input pr-9"
                           placeholder="ابحث بعنوان الحصة، الكود، المعلم، أو المجموعة…"
@@ -2200,7 +2200,7 @@ export const AdminDashboard: React.FC = () => {
                             type="button"
                             onClick={() => setSessionStatusFilter(id)}
                             className={`nb-btn h-9 px-3 text-xs ${
-                              sessionStatusFilter === id ? 'border-[#4d8dff] bg-[#4d8dff]/18 text-[#e7e9f0]' : ''
+                              sessionStatusFilter === id ? 'border-[#2E7CF6] bg-[#2E7CF6]/18 text-[#F4F7FF]' : ''
                             }`}
                           >
                             {lbl}
@@ -2211,8 +2211,8 @@ export const AdminDashboard: React.FC = () => {
                   </div>
 
                   {filteredSessions.length === 0 ? (
-                    <div className="nb-card p-10 text-center text-sm text-[#8d94a5]">
-                      لا توجد حصص مطابقة للتصفية الحالية.
+                    <div className="nb-card p-10 text-center text-sm text-[#A8B6D8]">
+                      مفيش حصص مطابقة للفلتر ده — جرّب تعدّله أو اعمل حصة جديدة من فوق.
                     </div>
                   ) : (
                     <div className="space-y-3">
@@ -2230,28 +2230,28 @@ export const AdminDashboard: React.FC = () => {
                                 <span
                                   className={`font-bold ${
                                     s.status === 'live'
-                                      ? 'text-[#5fd4a0]'
+                                      ? 'nb-live-pulse text-[#34D399]'
                                       : s.status === 'scheduled'
-                                      ? 'text-[#7aa2ff]'
-                                      : 'text-[#8b93a7]'
+                                      ? 'text-[#2E7CF6]'
+                                      : 'text-[#A8B6D8]'
                                   }`}
                                 >
                                   {sessionStatusText(s.status)}
                                 </span>
-                                <span className="text-[#5b6378]">·</span>
-                                <span className="text-[#c5cce0]">{t?.full_name || 'معلم'}</span>
-                                <span className="text-[#5b6378]">·</span>
-                                <span className="text-[#8b93a7]">{g?.name || 'حصة حرة'}</span>
-                                <span className="text-[#5b6378]">·</span>
-                                <span dir="ltr" className="font-mono text-[#f2c25b] nb-tabular">
+                                <span className="text-[#7286B3]">·</span>
+                                <span className="text-[#C9D6F5]">{t?.full_name || 'معلم'}</span>
+                                <span className="text-[#7286B3]">·</span>
+                                <span className="text-[#A8B6D8]">{g?.name || 'حصة حرة'}</span>
+                                <span className="text-[#7286B3]">·</span>
+                                <span dir="ltr" className="font-mono text-[#FBBF24] nb-tabular">
                                   {s.room_code}
                                 </span>
                                 {s.requires_coupon && (
-                                  <span className="font-bold text-[#f2c25b]">· بكوبون</span>
+                                  <span className="font-bold text-[#FBBF24]">· بكوبون</span>
                                 )}
                               </div>
-                              <h3 className="text-base font-bold text-[#e7e9f0] truncate">{s.title}</h3>
-                              <div className="text-xs text-[#8b93a7] nb-tabular">
+                              <h3 className="text-base font-bold text-[#F4F7FF] truncate">{s.title}</h3>
+                              <div className="text-xs text-[#A8B6D8] nb-tabular">
                                 {s.scheduled_at
                                   ? `موعد: ${formatArDateTime(s.scheduled_at)}`
                                   : `أُنشئت: ${formatArDateTime(s.created_at)}`}
@@ -2265,7 +2265,7 @@ export const AdminDashboard: React.FC = () => {
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => void handleAdminReactivateSession(s, false)}
-                                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#5fd4a0]/40 bg-[#5fd4a0]/15 px-3 text-xs font-bold text-[#5fd4a0] hover:bg-[#5fd4a0]/25 whitespace-nowrap cursor-pointer"
+                                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#34D399]/40 bg-[#34D399]/15 px-3 text-xs font-bold text-[#34D399] hover:bg-[#34D399]/25 whitespace-nowrap cursor-pointer"
                                 >
                                   <RotateCcw className="h-3.5 w-3.5" />
                                   <span>إعادة تفعيل الحصة</span>
@@ -2284,7 +2284,7 @@ export const AdminDashboard: React.FC = () => {
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => void handleAdminEndSession(s)}
-                                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#ff7b7b]/30 bg-[#ff7b7b]/10 px-3 text-xs font-semibold text-[#ff7b7b] whitespace-nowrap cursor-pointer"
+                                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#FB7185]/30 bg-[#FB7185]/10 px-3 text-xs font-semibold text-[#FB7185] whitespace-nowrap cursor-pointer"
                                   >
                                     <Square className="h-3 w-3" />
                                     <span>إنهاء</span>
@@ -2297,8 +2297,8 @@ export const AdminDashboard: React.FC = () => {
                                 onClick={() => setPreQuizModalSession(s)}
                                 className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap cursor-pointer ${
                                   preQuizSessionIds.has(s.id)
-                                    ? 'border-[#f2c25b]/45 bg-[#f2c25b]/15 text-[#f2c25b]'
-                                    : 'border-white/10 bg-[#1f2331] text-[#e7e9f0] hover:bg-[#252a3a]'
+                                    ? 'border-[#FBBF24]/45 bg-[#FBBF24]/15 text-[#FBBF24]'
+                                    : 'border-white/10 bg-[#101B36] text-[#F4F7FF] hover:bg-[#16244A]'
                                 }`}
                                 title="اختبار مصغر قبل دخول غرفة الانتظار"
                               >
@@ -2313,7 +2313,7 @@ export const AdminDashboard: React.FC = () => {
                                 onClick={() => void copyToClipboard(buildJoinLink(s.room_code), 'تم نسخ رابط الحصة')}
                                 className="nb-btn h-9 px-3 text-xs whitespace-nowrap"
                               >
-                                <Link2 className="h-3.5 w-3.5 text-[#5fd4a0]" />
+                                <Link2 className="h-3.5 w-3.5 text-[#34D399]" />
                                 <span>نسخ الرابط</span>
                               </button>
 
@@ -2323,7 +2323,7 @@ export const AdminDashboard: React.FC = () => {
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => void handleAdminDeleteSession(s.id)}
-                                    className="h-9 rounded-xl bg-[#ff7b7b] px-3 text-xs font-bold text-[#0b1020] cursor-pointer"
+                                    className="h-9 rounded-xl bg-[#FB7185] px-3 text-xs font-bold text-[#050A18] cursor-pointer"
                                   >
                                     تأكيد الحذف
                                   </button>
@@ -2387,7 +2387,7 @@ export const AdminDashboard: React.FC = () => {
                 />
               )}
 
-              {/* Tab: إدارة الواجبات (Admin) */}
+              {/* Tab: مهام الطلاب (Admin) */}
               {activeTab === 'assignments' && user && (
                 <AssignmentsManager
                   isAdmin
@@ -2399,7 +2399,7 @@ export const AdminDashboard: React.FC = () => {
                 />
               )}
 
-              {/* Tab: بنوك الأسئلة (Admin) */}
+              {/* Tab: ميدان التدريب (Admin) */}
               {activeTab === 'banks' && user && (
                 <QuestionBanksManager
                   isAdmin
@@ -2431,14 +2431,14 @@ export const AdminDashboard: React.FC = () => {
           >
             <form
               onSubmit={handleAdminSaveGroupEdit}
-              className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#161922] p-6 shadow-2xl space-y-4 my-auto"
+              className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#0A1226] p-6 shadow-2xl space-y-4 my-auto"
             >
               <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] pb-3">
-                <h2 className="text-lg font-bold text-[#e7e9f0]">تعديل المجموعة — {editGroupModal.name}</h2>
+                <h2 className="text-lg font-bold text-[#F4F7FF]">تعديل المجموعة — {editGroupModal.name}</h2>
                 <button
                   type="button"
                   onClick={() => setEditGroupModal(null)}
-                  className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#0f1117] text-[#8b93a7]"
+                  className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#050A18] text-[#A8B6D8]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -2519,7 +2519,7 @@ export const AdminDashboard: React.FC = () => {
               />
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-[#e7e9f0]">
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-[#F4F7FF]">
                   <input
                     type="checkbox"
                     checked={editGroupModal.isOpenForJoin}
@@ -2546,29 +2546,29 @@ export const AdminDashboard: React.FC = () => {
             dir="rtl"
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
           >
-            <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#161922] p-6 shadow-2xl space-y-4">
-              <h2 className="text-lg font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+            <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0A1226] p-6 shadow-2xl space-y-4">
+              <h2 className="text-lg font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
                 {reasonModal.action === 'reject' ? 'رفض حساب المعلم' : 'تعليق الحساب'}
               </h2>
-              <p className="text-xs leading-relaxed text-[#8b93a7]">
-                سيتم إيقاف وصول <strong className="text-[#e7e9f0]">{reasonModal.target.full_name}</strong> وعرض السبب
+              <p className="text-xs leading-relaxed text-[#A8B6D8]">
+                سيتم إيقاف وصول <strong className="text-[#F4F7FF]">{reasonModal.target.full_name}</strong> وعرض السبب
                 المكتوب في شاشة حالة الحساب.
               </p>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">السبب (يظهر للمستخدم)</label>
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">السبب (يظهر للمستخدم)</label>
                 <textarea
                   rows={3}
                   value={reasonModal.reason}
                   onChange={(e) => setReasonModal({ ...reasonModal, reason: e.target.value })}
                   placeholder="اكتب سبب الرفض أو التعليق بوضوح…"
-                  className="w-full rounded-xl border border-white/10 bg-[#0f1117] p-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-[#050A18] p-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                 />
               </div>
               <div className="flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setReasonModal(null)}
-                  className="h-9 rounded-xl border border-white/10 bg-[#1f2331] px-4 text-xs font-semibold text-[#e7e9f0] cursor-pointer"
+                  className="h-9 rounded-xl border border-white/10 bg-[#101B36] px-4 text-xs font-semibold text-[#F4F7FF] cursor-pointer"
                 >
                   إلغاء
                 </button>
@@ -2578,7 +2578,7 @@ export const AdminDashboard: React.FC = () => {
                   onClick={() =>
                     void handleReviewAccount(reasonModal.target.id, reasonModal.action, reasonModal.reason)
                   }
-                  className="h-9 rounded-xl bg-[#ff7b7b] px-4 text-xs font-bold text-[#0b1020] hover:brightness-105 disabled:opacity-50 cursor-pointer"
+                  className="h-9 rounded-xl bg-[#FB7185] px-4 text-xs font-bold text-[#050A18] hover:brightness-105 disabled:opacity-50 cursor-pointer"
                 >
                   {busyUserId === reasonModal.target.id
                     ? 'جارٍ التنفيذ…'
@@ -2597,12 +2597,12 @@ export const AdminDashboard: React.FC = () => {
             dir="rtl"
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
           >
-            <div className="w-full max-w-md rounded-2xl border border-[#ff7b7b]/30 bg-[#161922] p-6 shadow-2xl space-y-4">
-              <h2 className="text-lg font-bold text-[#ff7b7b]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+            <div className="w-full max-w-md rounded-2xl border border-[#FB7185]/30 bg-[#0A1226] p-6 shadow-2xl space-y-4">
+              <h2 className="text-lg font-bold text-[#FB7185]" style={{ fontFamily: "'Cairo', sans-serif" }}>
                 تأكيد حذف الحساب نهائياً
               </h2>
-              <p className="text-sm leading-relaxed text-[#8b93a7]">
-                هل أنت متأكد من حذف حساب <strong className="text-[#e7e9f0]">{deleteTarget.full_name}</strong> (
+              <p className="text-sm leading-relaxed text-[#A8B6D8]">
+                هل أنت متأكد من حذف حساب <strong className="text-[#F4F7FF]">{deleteTarget.full_name}</strong> (
                 <span dir="ltr" className="font-mono">
                   {deleteTarget.email}
                 </span>
@@ -2612,7 +2612,7 @@ export const AdminDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(null)}
-                  className="h-9 rounded-xl border border-white/10 bg-[#1f2331] px-4 text-xs font-semibold text-[#e7e9f0] cursor-pointer"
+                  className="h-9 rounded-xl border border-white/10 bg-[#101B36] px-4 text-xs font-semibold text-[#F4F7FF] cursor-pointer"
                 >
                   تراجع
                 </button>
@@ -2620,7 +2620,7 @@ export const AdminDashboard: React.FC = () => {
                   type="button"
                   disabled={busyUserId === deleteTarget.id}
                   onClick={() => void handleDeleteAccount(deleteTarget)}
-                  className="h-9 rounded-xl bg-[#ff7b7b] px-4 text-xs font-bold text-[#0b1020] hover:brightness-105 disabled:opacity-50 cursor-pointer"
+                  className="h-9 rounded-xl bg-[#FB7185] px-4 text-xs font-bold text-[#050A18] hover:brightness-105 disabled:opacity-50 cursor-pointer"
                 >
                   {busyUserId === deleteTarget.id ? 'جارٍ الحذف…' : 'نعم، حذف الحساب'}
                 </button>
@@ -2637,19 +2637,19 @@ export const AdminDashboard: React.FC = () => {
           >
             <form
               onSubmit={handleSaveEdit}
-              className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#161922] p-6 shadow-2xl space-y-4 my-auto"
+              className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#0A1226] p-6 shadow-2xl space-y-4 my-auto"
             >
               <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-3">
                 <div>
-                  <h2 className="text-lg font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                  <h2 className="text-lg font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
                     تعديل بيانات {editModal.target.role === 'teacher' ? 'المعلم' : 'الطالب'}
                   </h2>
-                  <p className="text-xs text-[#8b93a7]">{editModal.target.full_name}</p>
+                  <p className="text-xs text-[#A8B6D8]">{editModal.target.full_name}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setEditModal(null)}
-                  className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#0f1117] text-[#8b93a7] hover:text-[#e7e9f0] cursor-pointer"
+                  className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#050A18] text-[#A8B6D8] hover:text-[#F4F7FF] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -2657,48 +2657,48 @@ export const AdminDashboard: React.FC = () => {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">الاسم الكامل</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">الاسم الكامل</label>
                   <input
                     type="text"
                     required
                     value={editModal.fullName}
                     onChange={(e) => setEditModal({ ...editModal, fullName: e.target.value })}
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">البريد الإلكتروني</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">البريد الإلكتروني</label>
                   <input
                     type="email"
                     dir="ltr"
                     required
                     value={editModal.email}
                     onChange={(e) => setEditModal({ ...editModal, email: e.target.value })}
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">رقم الواتساب</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">رقم الواتساب</label>
                   <input
                     type="tel"
                     dir="ltr"
                     value={editModal.whatsapp}
                     onChange={(e) => setEditModal({ ...editModal, whatsapp: e.target.value })}
                     placeholder="اتركه فارغاً للإزالة"
-                    className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                    className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">الدور</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">الدور</label>
                   <select
                     value={editModal.role}
                     onChange={(e) =>
                       setEditModal({ ...editModal, role: e.target.value === 'teacher' ? 'teacher' : 'student' })
                     }
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                   >
                     <option value="teacher">معلم</option>
                     <option value="student">طالب</option>
@@ -2706,13 +2706,13 @@ export const AdminDashboard: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">حالة الحساب</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">حالة الحساب</label>
                   <select
                     value={editModal.accountStatus}
                     onChange={(e) =>
                       setEditModal({ ...editModal, accountStatus: e.target.value as AccountStatus })
                     }
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                   >
                     <option value="approved">مفعّل</option>
                     <option value="pending">قيد المراجعة</option>
@@ -2723,26 +2723,26 @@ export const AdminDashboard: React.FC = () => {
               </div>
 
               {editModal.role === 'teacher' && (
-                <label className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0f1117] px-3.5 py-2.5 text-xs cursor-pointer">
-                  <span className="font-semibold text-[#e7e9f0]">تفعيل القبول التلقائي لطلاب هذا المعلم</span>
+                <label className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#050A18] px-3.5 py-2.5 text-xs cursor-pointer">
+                  <span className="font-semibold text-[#F4F7FF]">تفعيل القبول التلقائي لطلاب هذا المعلم</span>
                   <input
                     type="checkbox"
                     checked={editModal.autoApproveStudents}
                     onChange={(e) => setEditModal({ ...editModal, autoApproveStudents: e.target.checked })}
-                    className="accent-[#5fd4a0]"
+                    className="accent-[#34D399]"
                   />
                 </label>
               )}
 
               {(editModal.accountStatus === 'rejected' || editModal.accountStatus === 'suspended') && (
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">سبب الرفض / التعليق</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">سبب الرفض / التعليق</label>
                   <textarea
                     rows={2}
                     value={editModal.rejectionReason}
                     onChange={(e) => setEditModal({ ...editModal, rejectionReason: e.target.value })}
                     placeholder="يظهر للمستخدم في صفحة حالة الحساب…"
-                    className="w-full rounded-xl border border-white/10 bg-[#0f1117] p-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                    className="w-full rounded-xl border border-white/10 bg-[#050A18] p-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                   />
                 </div>
               )}
@@ -2751,14 +2751,14 @@ export const AdminDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setEditModal(null)}
-                  className="h-9 rounded-xl border border-white/10 bg-[#1f2331] px-4 text-xs font-semibold text-[#e7e9f0] cursor-pointer"
+                  className="h-9 rounded-xl border border-white/10 bg-[#101B36] px-4 text-xs font-semibold text-[#F4F7FF] cursor-pointer"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={savingEdit}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#7aa2ff] px-5 text-xs font-bold text-[#0b1020] hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2E7CF6] px-5 text-xs font-bold text-[#050A18] hover:brightness-110 disabled:opacity-50 cursor-pointer"
                 >
                   <Check className="h-3.5 w-3.5" />
                   <span>{savingEdit ? 'جارٍ الحفظ…' : 'حفظ التعديلات'}</span>
@@ -2776,35 +2776,35 @@ export const AdminDashboard: React.FC = () => {
           >
             <form
               onSubmit={handleCreateUser}
-              className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#161922] p-6 shadow-2xl space-y-4 my-auto"
+              className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#0A1226] p-6 shadow-2xl space-y-4 my-auto"
             >
               <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-3">
                 <div>
-                  <h2 className="text-lg font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                  <h2 className="text-lg font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
                     {createModal.role === 'teacher' ? 'إنشاء حساب معلم جديد' : 'إنشاء حساب طالب جديد'}
                   </h2>
-                  <p className="text-xs text-[#8b93a7]">
+                  <p className="text-xs text-[#A8B6D8]">
                     يُفعَّل الحساب فوراً بدون الحاجة لتأكيد البريد الإلكتروني.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setCreateModal(null)}
-                  className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#0f1117] text-[#8b93a7] hover:text-[#e7e9f0] cursor-pointer"
+                  className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#050A18] text-[#A8B6D8] hover:text-[#F4F7FF] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               {/* Role Selector (Teacher or Student only) */}
-              <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/[0.08] bg-[#0f1117] p-1">
+              <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/[0.08] bg-[#050A18] p-1">
                 <button
                   type="button"
                   onClick={() => setCreateModal({ ...createModal, role: 'teacher', groupId: '' })}
                   className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                     createModal.role === 'teacher'
-                      ? 'bg-[#7aa2ff] text-[#0b1020]'
-                      : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                      ? 'bg-[#2E7CF6] text-[#050A18]'
+                      : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
                   }`}
                 >
                   <GraduationCap className="h-3.5 w-3.5" />
@@ -2815,8 +2815,8 @@ export const AdminDashboard: React.FC = () => {
                   onClick={() => setCreateModal({ ...createModal, role: 'student' })}
                   className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                     createModal.role === 'student'
-                      ? 'bg-[#5fd4a0] text-[#071a12]'
-                      : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                      ? 'bg-[#34D399] text-[#06231A]'
+                      : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
                   }`}
                 >
                   <Users className="h-3.5 w-3.5" />
@@ -2826,19 +2826,19 @@ export const AdminDashboard: React.FC = () => {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">الاسم الكامل</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">الاسم الكامل</label>
                   <input
                     type="text"
                     required
                     value={createModal.fullName}
                     onChange={(e) => setCreateModal({ ...createModal, fullName: e.target.value })}
                     placeholder={createModal.role === 'teacher' ? 'أ. أحمد محمد' : 'محمد علي'}
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">البريد الإلكتروني</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">البريد الإلكتروني</label>
                   <input
                     type="email"
                     dir="ltr"
@@ -2846,25 +2846,25 @@ export const AdminDashboard: React.FC = () => {
                     value={createModal.email}
                     onChange={(e) => setCreateModal({ ...createModal, email: e.target.value })}
                     placeholder="user@example.com"
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">رقم الواتساب (اختياري)</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">رقم الواتساب (اختياري)</label>
                   <input
                     type="tel"
                     dir="ltr"
                     value={createModal.whatsapp}
                     onChange={(e) => setCreateModal({ ...createModal, whatsapp: e.target.value })}
                     placeholder="01012345678"
-                    className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                    className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
                   <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <label className="text-xs font-semibold text-[#8b93a7]">كلمة المرور (6 أحرف على الأقل)</label>
+                    <label className="text-xs font-semibold text-[#A8B6D8]">كلمة المرور (6 أحرف على الأقل)</label>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
@@ -2875,7 +2875,7 @@ export const AdminDashboard: React.FC = () => {
                             showPassword: true
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-[#7aa2ff] hover:bg-white/[0.1] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-0.5 text-[12px] font-semibold text-[#2E7CF6] hover:bg-white/[0.1] cursor-pointer"
                       >
                         <KeyRound className="h-3 w-3" />
                         <span>توليد عشوائي</span>
@@ -2889,7 +2889,7 @@ export const AdminDashboard: React.FC = () => {
                               'تم نسخ بيانات الدخول للمستخدم'
                             )
                           }
-                          className="inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-[#5fd4a0] hover:bg-white/[0.1] cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-0.5 text-[12px] font-semibold text-[#34D399] hover:bg-white/[0.1] cursor-pointer"
                         >
                           <Copy className="h-3 w-3" />
                           <span>نسخ البيانات</span>
@@ -2906,13 +2906,13 @@ export const AdminDashboard: React.FC = () => {
                       value={createModal.password}
                       onChange={(e) => setCreateModal({ ...createModal, password: e.target.value })}
                       placeholder="••••••"
-                      className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] pl-10 pr-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                      className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] pl-10 pr-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setCreateModal({ ...createModal, showPassword: !createModal.showPassword })}
                       title={createModal.showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
-                      className="absolute left-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-[#8b93a7] hover:text-[#e7e9f0] cursor-pointer"
+                      className="absolute left-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-[#A8B6D8] hover:text-[#F4F7FF] cursor-pointer"
                     >
                       {createModal.showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -2921,26 +2921,26 @@ export const AdminDashboard: React.FC = () => {
               </div>
 
               {createModal.role === 'teacher' && (
-                <label className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0f1117] px-3.5 py-2.5 text-xs cursor-pointer">
-                  <span className="font-semibold text-[#e7e9f0]">تفعيل القبول التلقائي لطلاب هذا المعلم</span>
+                <label className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#050A18] px-3.5 py-2.5 text-xs cursor-pointer">
+                  <span className="font-semibold text-[#F4F7FF]">تفعيل القبول التلقائي لطلاب هذا المعلم</span>
                   <input
                     type="checkbox"
                     checked={createModal.autoApproveStudents}
                     onChange={(e) => setCreateModal({ ...createModal, autoApproveStudents: e.target.checked })}
-                    className="accent-[#5fd4a0]"
+                    className="accent-[#34D399]"
                   />
                 </label>
               )}
 
               {createModal.role === 'student' && (
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">
                     تسجيل مباشر في مجموعة (اختياري)
                   </label>
                   <select
                     value={createModal.groupId}
                     onChange={(e) => setCreateModal({ ...createModal, groupId: e.target.value })}
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                   >
                     <option value="">بدون تسجيل في مجموعة حالياً</option>
                     {groups.map((g) => {
@@ -2963,14 +2963,14 @@ export const AdminDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCreateModal(null)}
-                  className="h-9 rounded-xl border border-white/10 bg-[#1f2331] px-4 text-xs font-semibold text-[#e7e9f0] cursor-pointer"
+                  className="h-9 rounded-xl border border-white/10 bg-[#101B36] px-4 text-xs font-semibold text-[#F4F7FF] cursor-pointer"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={creatingUser}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#7aa2ff] px-5 text-xs font-bold text-[#0b1020] hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2E7CF6] px-5 text-xs font-bold text-[#050A18] hover:brightness-110 disabled:opacity-50 cursor-pointer"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
                   <span>{creatingUser ? 'جارٍ الإنشاء…' : 'إنشاء الحساب'}</span>

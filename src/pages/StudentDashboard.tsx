@@ -817,26 +817,26 @@ export const StudentDashboard: React.FC = () => {
 
   return (
     <RoleGuard requiredRole="student">
-      <main dir="rtl" className="min-h-[calc(100vh-4rem)] bg-[#070B16] px-4 py-8 text-[#EEF2FF] sm:px-6">
+      <main dir="rtl" className="min-h-[calc(100vh-4rem)] nb-starfield bg-[#050A18] px-4 py-8 text-[#F4F7FF] sm:px-6">
         <div className="mx-auto max-w-6xl space-y-6">
           {/* Header */}
-          <div className="flex flex-col gap-4 rounded-2xl border border-[#94B3FF]/15 bg-[#0F172C] p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="nb-card nb-starfield relative flex flex-col gap-4 overflow-hidden p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
             <div>
-              <div className="text-xs font-bold text-[#34D399]">بوابة الطالب · Nagy Space Classroom</div>
-              <h1 className="mt-1 text-2xl font-extrabold text-[#EEF2FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+              <div className="text-xs font-bold tracking-wide text-[#38BDF8]">مساحتي · رحلة البطل في مدار الفيزياء</div>
+              <h1 className="mt-2 text-3xl font-black text-[#F4F7FF] sm:text-4xl" style={{ fontFamily: "'Cairo', sans-serif" }}>
                 أهلاً يا {profile?.full_name || 'بطل'}
               </h1>
-              <p className="mt-1 text-xs text-[#93A4C8]">
-                تابع مجموعاتك، ادخل الحصص المباشرة، وراجع نتائج اختباراتك ولقطات السبورات السابقة.
+              <p className="mt-2 max-w-xl text-sm leading-6 text-[#A8B6D8]">
+                حصتك الجاية ومهمة النهاردة وتقدّمك — كل رحلتك في مكان واحد. يلا نكمل يا بطل!
               </p>
             </div>
             <button
               type="button"
               onClick={() => void loadData(true)}
               disabled={refreshing || loading}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#94B3FF]/20 bg-[#070B16] px-4 text-xs font-semibold text-[#EEF2FF] hover:border-[#4D8DFF]/50 disabled:opacity-50 cursor-pointer self-start sm:self-auto"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#38BDF8]/20 bg-[#050A18] px-4 text-xs font-semibold text-[#F4F7FF] hover:border-[#2E7CF6]/50 disabled:opacity-50 cursor-pointer self-start sm:self-auto"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-[#4D8DFF]' : 'text-[#93A4C8]'}`} />
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-[#2E7CF6]' : 'text-[#A8B6D8]'}`} />
               <span>تحديث</span>
             </button>
           </div>
@@ -845,13 +845,13 @@ export const StudentDashboard: React.FC = () => {
           <div className="grid gap-4 lg:grid-cols-2">
             <form
               onSubmit={handleJoinGroup}
-              className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5 space-y-3"
+              className="nb-card p-5 space-y-3"
             >
-              <div className="flex items-center gap-2 text-sm font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                <KeyRound className="h-4 w-4 text-[#7aa2ff]" />
-                <span>الانضمام إلى مجموعة بكود الدعوة</span>
+              <div className="flex items-center gap-2 text-sm font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                <KeyRound className="h-4 w-4 text-[#2E7CF6]" />
+                <span>معاك كود مجموعة؟ ادخل على طول</span>
               </div>
-              <p className="text-xs text-[#8b93a7]">أدخل كود المجموعة الذي شاركه معك المعلم لإضافتك مباشرة.</p>
+              <p className="text-xs text-[#A8B6D8]">حط كود الدعوة اللي المستر بعتهولك وهتنضم لمجموعتك في ثواني.</p>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
                   type="text"
@@ -859,12 +859,12 @@ export const StudentDashboard: React.FC = () => {
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value)}
                   placeholder="GRP-XXXXXX"
-                  className="nb-tabular h-10 flex-1 rounded-xl border border-white/10 bg-[#0f1117] px-3.5 font-mono text-sm uppercase tracking-wider text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                  className="nb-tabular h-10 flex-1 rounded-xl border border-white/10 bg-[#050A18] px-3.5 font-mono text-sm uppercase tracking-wider text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={joiningGroup}
-                  className="h-10 rounded-xl bg-[#7aa2ff] px-5 text-xs font-bold text-[#0b1020] hover:brightness-110 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                  className="nb-btn-primary h-10 px-5 text-xs disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
                   {joiningGroup ? 'جارٍ الانضمام…' : 'انضمام للمجموعة'}
                 </button>
@@ -876,13 +876,13 @@ export const StudentDashboard: React.FC = () => {
                 e.preventDefault();
                 void handleJoinSession(roomCodeInput);
               }}
-              className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5 space-y-3"
+              className="nb-card p-5 space-y-3"
             >
-              <div className="flex items-center gap-2 text-sm font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                <LogIn className="h-4 w-4 text-[#5fd4a0]" />
-                <span>دخول حصة مباشرة بكود الغرفة</span>
+              <div className="flex items-center gap-2 text-sm font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                <LogIn className="h-4 w-4 text-[#34D399]" />
+                <span>حصتك بدأت؟ ادخل بكود الغرفة</span>
               </div>
-              <p className="text-xs text-[#8b93a7]">أدخل كود الحصة للدخول مباشرة إلى غرفة السبورة والبث.</p>
+              <p className="text-xs text-[#A8B6D8]">حط كود الحصة وادخل السبورة والبث مباشرة من غير ما تستنى.</p>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
                   type="text"
@@ -890,12 +890,12 @@ export const StudentDashboard: React.FC = () => {
                   value={roomCodeInput}
                   onChange={(e) => setRoomCodeInput(e.target.value)}
                   placeholder="ROOM-XXXXXX"
-                  className="nb-tabular h-10 flex-1 rounded-xl border border-white/10 bg-[#0f1117] px-3.5 font-mono text-sm uppercase tracking-wider text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#5fd4a0] focus:outline-none"
+                  className="nb-tabular h-10 flex-1 rounded-xl border border-white/10 bg-[#050A18] px-3.5 font-mono text-sm uppercase tracking-wider text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#34D399] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={joiningSessionCode !== null}
-                  className="h-10 rounded-xl bg-[#5fd4a0] px-5 text-xs font-bold text-[#071a12] hover:brightness-110 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                  className="nb-btn-primary h-10 px-5 text-xs disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
                   {joiningSessionCode ? 'جارٍ الدخول…' : 'دخول الحصة'}
                 </button>
@@ -918,27 +918,27 @@ export const StudentDashboard: React.FC = () => {
               (gateModes ? gateModes.allowPerSession : true);
 
             return (
-              <section className="rounded-2xl border border-[#f2c25b]/40 bg-[#161922] p-5 space-y-3">
+              <section className="rounded-2xl border border-[#FBBF24]/40 bg-[#0A1226] p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#f2c25b]">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#FBBF24]">
                     <Lock className="h-4 w-4" />
                     <span>
-                      تفعيل كوبون اشتراك للوصول إلى {pendingCouponGate.targetType === 'group' ? 'المجموعة' : 'الحصة'}:{' '}
+                      اشتراكي وباقتي — فعّل كودك عشان تدخل {pendingCouponGate.targetType === 'group' ? 'المجموعة' : 'الحصة'}:{' '}
                       «{pendingCouponGate.targetTitle}»
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setPendingCouponGate(null)}
-                    className="text-xs font-semibold text-[#8b93a7] hover:text-[#e7e9f0] cursor-pointer"
+                    className="text-xs font-semibold text-[#A8B6D8] hover:text-[#F4F7FF] cursor-pointer"
                   >
                     إلغاء
                   </button>
                 </div>
-                <p className="text-xs text-[#8b93a7]">
+                <p className="text-xs text-[#A8B6D8]">
                   {pendingCouponGate.targetType === 'group'
-                    ? 'أدخل كود كوبون باقة الحصص الصادر من المعلم، أو اختر الانضمام بنظام الدفع حصة بحصة عند حضور كل حصة.'
-                    : 'أدخل كود الكوبون الصادر من المعلم أو الإدارة لتفعيل صلاحية دخول هذه الحصة مباشرة.'}
+                    ? 'حط كود الباقة اللي المستر بعتهولك، أو ادخل حصة بحصة وفعّل كل حصة وقت حضورها.'
+                    : 'حط الكود اللي المستر بعتهولك وهتدخل حصتك على طول.'}
                 </p>
                 <form onSubmit={handleRedeemGateCoupon} className="flex flex-col gap-2 sm:flex-row">
                   <input
@@ -947,12 +947,12 @@ export const StudentDashboard: React.FC = () => {
                     value={gateCouponCode}
                     onChange={(e) => setGateCouponCode(e.target.value)}
                     placeholder="NB-XXXXXXXX"
-                    className="nb-tabular h-10 flex-1 rounded-xl border border-white/10 bg-[#0f1117] px-3.5 font-mono text-sm uppercase tracking-wider text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#f2c25b] focus:outline-none"
+                    className="nb-tabular h-10 flex-1 rounded-xl border border-white/10 bg-[#050A18] px-3.5 font-mono text-sm uppercase tracking-wider text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#FBBF24] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={redeemingGateCoupon}
-                    className="h-10 rounded-xl bg-[#f2c25b] px-5 text-xs font-bold text-[#191205] hover:brightness-110 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+                    className="h-10 rounded-xl bg-[#FBBF24] px-5 text-xs font-bold text-[#2A1D05] hover:brightness-110 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     {redeemingGateCoupon ? 'جارٍ التفعيل…' : 'تفعيل الباقة والدخول'}
                   </button>
@@ -961,7 +961,7 @@ export const StudentDashboard: React.FC = () => {
                       type="button"
                       disabled={joiningPerSessionInGate}
                       onClick={() => void handleJoinPerSessionFromGate()}
-                      className="h-10 rounded-xl border border-[#7aa2ff]/40 bg-[#7aa2ff]/12 px-4 text-xs font-bold text-[#7aa2ff] hover:bg-[#7aa2ff]/20 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+                      className="h-10 rounded-xl border border-[#2E7CF6]/40 bg-[#2E7CF6]/12 px-4 text-xs font-bold text-[#2E7CF6] hover:bg-[#2E7CF6]/20 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       {joiningPerSessionInGate
                         ? 'جارٍ الاشتراك…'
@@ -977,39 +977,39 @@ export const StudentDashboard: React.FC = () => {
 
           {/* KPI Strip */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-4">
-              <div className="flex items-center justify-between text-xs text-[#8b93a7]">
+            <div className="nb-card p-4">
+              <div className="flex items-center justify-between text-xs text-[#A8B6D8]">
                 <span>مجموعاتي / المعلمون</span>
-                <Users className="h-4 w-4 text-[#7aa2ff]" />
+                <Users className="h-4 w-4 text-[#2E7CF6]" />
               </div>
-              <div className="nb-tabular mt-2 text-2xl font-bold text-[#e7e9f0]">
+              <div className="nb-tabular mt-2 text-2xl font-bold text-[#F4F7FF]">
                 {groups.length}
-                <span className="text-xs font-normal text-[#8b93a7]"> · {distinctTeachersCount} معلم</span>
+                <span className="text-xs font-normal text-[#A8B6D8]"> · {distinctTeachersCount} معلم</span>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-4">
-              <div className="flex items-center justify-between text-xs text-[#8b93a7]">
+            <div className="nb-card p-4">
+              <div className="flex items-center justify-between text-xs text-[#A8B6D8]">
                 <span>حصص حضرتها</span>
-                <BookOpen className="h-4 w-4 text-[#5fd4a0]" />
+                <BookOpen className="h-4 w-4 text-[#34D399]" />
               </div>
-              <div className="nb-tabular mt-2 text-2xl font-bold text-[#e7e9f0]">{attendedParticipants.length}</div>
+              <div className="nb-tabular mt-2 text-2xl font-bold text-[#F4F7FF]">{attendedParticipants.length}</div>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-4">
-              <div className="flex items-center justify-between text-xs text-[#8b93a7]">
-                <span>إجمالي دقائق الحضور</span>
-                <Clock className="h-4 w-4 text-[#f2c25b]" />
+            <div className="nb-card p-4">
+              <div className="flex items-center justify-between text-xs text-[#A8B6D8]">
+                <span>دقايق حضرتها وذاكرتها</span>
+                <Clock className="h-4 w-4 text-[#FBBF24]" />
               </div>
-              <div className="nb-tabular mt-2 text-2xl font-bold text-[#e7e9f0]">{totalMinutes} د</div>
+              <div className="nb-tabular mt-2 text-2xl font-bold text-[#F4F7FF]">{totalMinutes} د</div>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-4">
-              <div className="flex items-center justify-between text-xs text-[#8b93a7]">
-                <span>الاختبارات السريعة</span>
-                <Award className="h-4 w-4 text-[#7aa2ff]" />
+            <div className="nb-card p-4">
+              <div className="flex items-center justify-between text-xs text-[#A8B6D8]">
+                <span>تحدياتك السريعة</span>
+                <Award className="h-4 w-4 text-[#FBBF24]" />
               </div>
-              <div className="nb-tabular mt-2 text-base font-bold text-[#e7e9f0] truncate" title={quizSummary.label}>
+              <div className="nb-tabular mt-2 text-base font-bold text-[#F4F7FF] truncate" title={quizSummary.label}>
                 {quizSummary.label}
               </div>
             </div>
@@ -1017,35 +1017,35 @@ export const StudentDashboard: React.FC = () => {
 
           {/* Student Dashboard View Switcher */}
           <nav
-            aria-label="تبويبات بوابة الطالب"
-            className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#161922] p-1.5"
+            aria-label="تبويبات مساحتي"
+            className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#0A1226] p-1.5"
           >
             <button
               type="button"
               onClick={() => setStudentTab('overview')}
               className={`inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 studentTab === 'overview'
-                  ? 'bg-[#7aa2ff] text-[#0b1020]'
-                  : 'text-[#8b93a7] hover:bg-[#1f2331] hover:text-[#e7e9f0]'
+                  ? 'bg-[#2E7CF6] text-[#050A18]'
+                  : 'text-[#A8B6D8] hover:bg-[#101B36] hover:text-[#F4F7FF]'
               }`}
             >
               <BookOpen className="h-4 w-4 shrink-0" />
-              <span>نظرة عامة وحصصي</span>
+              <span>رحلتي وحصصي</span>
             </button>
             <button
               type="button"
               onClick={() => setStudentTab('assignments')}
               className={`inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 studentTab === 'assignments'
-                  ? 'bg-[#7aa2ff] text-[#0b1020]'
-                  : 'text-[#8b93a7] hover:bg-[#1f2331] hover:text-[#e7e9f0]'
+                  ? 'bg-[#2E7CF6] text-[#050A18]'
+                  : 'text-[#A8B6D8] hover:bg-[#101B36] hover:text-[#F4F7FF]'
               }`}
             >
               <ClipboardList className="h-4 w-4 shrink-0" />
-              <span>الواجبات</span>
+              <span>مهمة النهاردة</span>
               <span
-                className={`font-mono text-[11px] nb-tabular ${
-                  studentTab === 'assignments' ? 'text-[#0b1020]/80' : 'text-[#5b6378]'
+                className={`font-mono text-[12px] nb-tabular ${
+                  studentTab === 'assignments' ? 'text-[#050A18]/80' : 'text-[#7286B3]'
                 }`}
               >
                 ({assignments.length})
@@ -1056,15 +1056,15 @@ export const StudentDashboard: React.FC = () => {
               onClick={() => setStudentTab('calendar')}
               className={`inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 studentTab === 'calendar'
-                  ? 'bg-[#7aa2ff] text-[#0b1020]'
-                  : 'text-[#8b93a7] hover:bg-[#1f2331] hover:text-[#e7e9f0]'
+                  ? 'bg-[#2E7CF6] text-[#050A18]'
+                  : 'text-[#A8B6D8] hover:bg-[#101B36] hover:text-[#F4F7FF]'
               }`}
             >
               <CalendarDays className="h-4 w-4 shrink-0" />
-              <span>التقويم الأسبوعي</span>
+              <span>جدولي الأسبوعي</span>
               <span
-                className={`font-mono text-[11px] nb-tabular ${
-                  studentTab === 'calendar' ? 'text-[#0b1020]/80' : 'text-[#5b6378]'
+                className={`font-mono text-[12px] nb-tabular ${
+                  studentTab === 'calendar' ? 'text-[#050A18]/80' : 'text-[#7286B3]'
                 }`}
               >
                 ({sessions.length})
@@ -1098,19 +1098,19 @@ export const StudentDashboard: React.FC = () => {
 
           {/* Payment & Subscription Coupons Card */}
           {couponsSchemaReady && (
-            <section className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5 space-y-4">
+            <section className="nb-card p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="flex items-center gap-2 text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                    <Ticket className="h-5 w-5 text-[#f2c25b]" />
-                    <span>تفعيل كوبونات الدفع والاشتراك</span>
+                  <h2 className="flex items-center gap-2 text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                    <Ticket className="h-5 w-5 text-[#FBBF24]" />
+                    <span>اشتراكي وباقتي</span>
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#8b93a7]">
-                    فعّل كود الكوبون لفتح الوصول إلى مجموعة دراسية أو حصة مباشرة مدفوعة فوراً.
+                  <p className="mt-0.5 text-xs text-[#A8B6D8]">
+                    معاك كود من المستر؟ فعّله هنا وافتح مجموعتك أو حصتك على طول.
                   </p>
                 </div>
-                <span className="nb-tabular text-xs font-semibold text-[#5fd4a0]">
-                  {accessGrants.length} صلاحية مفعلة
+                <span className="nb-tabular text-xs font-semibold text-[#34D399]">
+                  {accessGrants.length} وصول مفعّل
                 </span>
               </div>
 
@@ -1122,14 +1122,14 @@ export const StudentDashboard: React.FC = () => {
                     value={couponCodeInput}
                     onChange={(e) => setCouponCodeInput(e.target.value)}
                     placeholder="NB-XXXX-XXXX"
-                    className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3.5 font-mono text-sm uppercase tracking-wider text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#f2c25b] focus:outline-none"
+                    className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3.5 font-mono text-sm uppercase tracking-wider text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#FBBF24] focus:outline-none"
                   />
                 </div>
                 <div className="md:col-span-4">
                   <select
                     value={couponTargetChoice}
                     onChange={(e) => setCouponTargetChoice(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0] focus:border-[#f2c25b] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF] focus:border-[#FBBF24] focus:outline-none"
                   >
                     <option value="">تحديد تلقائي حسب الكوبون</option>
                     {directory.flatMap((t) =>
@@ -1150,7 +1150,7 @@ export const StudentDashboard: React.FC = () => {
                   <button
                     type="submit"
                     disabled={redeemingCoupon}
-                    className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#f2c25b] px-4 text-xs font-bold text-[#191205] hover:brightness-110 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                    className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#FBBF24] px-4 text-xs font-bold text-[#2A1D05] hover:brightness-110 disabled:opacity-50 cursor-pointer whitespace-nowrap"
                   >
                     <Ticket className="h-3.5 w-3.5" />
                     <span>{redeemingCoupon ? 'جارٍ التفعيل…' : 'تفعيل الكوبون'}</span>
@@ -1161,9 +1161,9 @@ export const StudentDashboard: React.FC = () => {
               {(accessGrants.length > 0 || couponRedemptions.length > 0) && (
                 <div className="grid gap-3 border-t border-white/[0.06] pt-3 md:grid-cols-2">
                   <div className="space-y-2">
-                    <div className="text-xs font-bold text-[#8b93a7]">الصلاحيات المفعلة لحسابك</div>
+                    <div className="text-xs font-bold text-[#A8B6D8]">باقتي المفعّلة</div>
                     {accessGrants.length === 0 ? (
-                      <div className="text-xs text-[#5b6378]">لا توجد صلاحيات مدفوعة مفعلة بعد.</div>
+                      <div className="text-xs text-[#7286B3]">لسه مفيش باقة مفعّلة — فعّل كودك من فوق وابدأ رحلتك.</div>
                     ) : (
                       <div className="space-y-1.5">
                         {accessGrants.slice(0, 6).map((g) => {
@@ -1177,19 +1177,19 @@ export const StudentDashboard: React.FC = () => {
                           return (
                             <div
                               key={g.id}
-                              className={`flex items-center justify-between gap-2 rounded-lg border bg-[#0f1117] px-3 py-2 text-xs ${
-                                depleted ? 'border-[#ff7b7b]/30' : 'border-[#5fd4a0]/25'
+                              className={`flex items-center justify-between gap-2 rounded-lg border bg-[#050A18] px-3 py-2 text-xs ${
+                                depleted ? 'border-[#FB7185]/30' : 'border-[#34D399]/25'
                               }`}
                             >
-                              <span className="flex items-center gap-1.5 font-semibold text-[#e7e9f0] truncate">
-                                <ShieldCheck className={`h-3.5 w-3.5 shrink-0 ${depleted ? 'text-[#ff7b7b]' : 'text-[#5fd4a0]'}`} />
+                              <span className="flex items-center gap-1.5 font-semibold text-[#F4F7FF] truncate">
+                                <ShieldCheck className={`h-3.5 w-3.5 shrink-0 ${depleted ? 'text-[#FB7185]' : 'text-[#34D399]'}`} />
                                 <span className="truncate">
                                   {g.target_type === 'group' ? 'مجموعة' : 'حصة'}: {label}
                                 </span>
                               </span>
-                              <span className="nb-tabular text-[11px] text-[#8b93a7] shrink-0">
+                              <span className="nb-tabular text-[12px] text-[#A8B6D8] shrink-0">
                                 {hasSessionCounter ? (
-                                  <span className={depleted ? 'text-[#ff7b7b] font-bold' : 'text-[#5fd4a0] font-semibold'}>
+                                  <span className={depleted ? 'text-[#FB7185] font-bold' : 'text-[#34D399] font-semibold'}>
                                     متبقي {rem} من {g.total_sessions} حصص
                                   </span>
                                 ) : (
@@ -1204,9 +1204,9 @@ export const StudentDashboard: React.FC = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <div className="text-xs font-bold text-[#8b93a7]">سجل الكوبونات المستخدمة</div>
+                    <div className="text-xs font-bold text-[#A8B6D8]">سجل الكوبونات المستخدمة</div>
                     {couponRedemptions.length === 0 ? (
-                      <div className="text-xs text-[#5b6378]">لم تستخدم أي كوبون بعد.</div>
+                      <div className="text-xs text-[#7286B3]">لسه ما فعّلتش كود — أول كود من المستر هيظهر هنا بعد تفعيله.</div>
                     ) : (
                       <div className="space-y-1.5">
                         {couponRedemptions.slice(0, 6).map((r) => {
@@ -1214,17 +1214,17 @@ export const StudentDashboard: React.FC = () => {
                           return (
                             <div
                               key={r.id}
-                              className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#0f1117] px-3 py-2 text-xs"
+                              className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#050A18] px-3 py-2 text-xs"
                             >
                               <div className="min-w-0">
-                                <span dir="ltr" className="nb-tabular font-mono font-bold text-[#f2c25b]">
+                                <span dir="ltr" className="nb-tabular font-mono font-bold text-[#FBBF24]">
                                   {cMeta?.code || 'COUPON'}
                                 </span>
                                 {cMeta?.title && (
-                                  <span className="mr-1.5 text-[#8b93a7]">· {cMeta.title}</span>
+                                  <span className="mr-1.5 text-[#A8B6D8]">· {cMeta.title}</span>
                                 )}
                               </div>
-                              <div className="nb-tabular text-[11px] text-[#5fd4a0] shrink-0">
+                              <div className="nb-tabular text-[12px] text-[#34D399] shrink-0">
                                 {r.final_price > 0 ? `${r.final_price} ج.م` : 'مدفوع بالكوبون'}
                               </div>
                             </div>
@@ -1240,24 +1240,24 @@ export const StudentDashboard: React.FC = () => {
 
           {loading ? (
             <div className="grid gap-4 lg:grid-cols-2">
-              <div className="h-44 rounded-2xl border border-white/[0.08] bg-[#161922] animate-pulse" />
-              <div className="h-44 rounded-2xl border border-white/[0.08] bg-[#161922] animate-pulse" />
+              <div className="h-44 rounded-2xl border border-white/[0.08] bg-[#0A1226] animate-pulse" />
+              <div className="h-44 rounded-2xl border border-white/[0.08] bg-[#0A1226] animate-pulse" />
             </div>
           ) : (
             <>
               {/* Live & Scheduled Sessions */}
-              <section className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5">
+              <section className="nb-card p-5">
                 <div className="mb-4 flex items-center justify-between">
-                  <h2 className="flex items-center gap-2 text-lg font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                    <CalendarClock className="h-5 w-5 text-[#5fd4a0]" />
-                    <span>الحصص المباشرة والمجدولة</span>
+                  <h2 className="flex items-center gap-2 text-lg font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                    <CalendarClock className="h-5 w-5 text-[#34D399]" />
+                    <span>حصصك الجاية والمباشرة</span>
                   </h2>
-                  <span className="nb-tabular text-xs text-[#8b93a7]">{upcomingOrLiveSessions.length} حصة</span>
+                  <span className="nb-tabular text-xs text-[#A8B6D8]">{upcomingOrLiveSessions.length} حصة</span>
                 </div>
 
                 {upcomingOrLiveSessions.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-white/10 bg-[#0f1117]/60 px-4 py-8 text-center text-xs text-[#8b93a7]">
-                    لا توجد حصص مباشرة أو مجدولة حالياً في مجموعاتك.
+                  <div className="rounded-xl border border-dashed border-white/10 bg-[#050A18]/60 px-4 py-8 text-center text-xs text-[#A8B6D8]">
+                    لسه مفيش حصة جاية في جدولك — انضم لمجموعة بكود الدعوة أو اختار مسترك من تحت، وأول ما تتجدول حصتك هتلاقيها هنا.
                   </div>
                 ) : (
                   <div className="grid gap-3 md:grid-cols-2">
@@ -1271,29 +1271,29 @@ export const StudentDashboard: React.FC = () => {
                       return (
                         <div
                           key={sess.id}
-                          className="flex flex-col justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#0f1117] p-4"
+                          className="flex flex-col justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#050A18] p-4"
                         >
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
                               <span
-                                className={`text-[11px] font-bold ${
-                                  isLive ? 'text-[#5fd4a0]' : 'text-[#f2c25b]'
+                                className={`text-[12px] font-bold ${
+                                  isLive ? 'nb-live-pulse text-[#34D399]' : 'text-[#FBBF24]'
                                 }`}
                               >
                                 {isLive ? '● مباشرة الآن' : `◷ ${sessionStatusText(sess.status)}`}
                               </span>
-                              <span dir="ltr" className="nb-tabular font-mono text-[11px] text-[#8b93a7]">
+                              <span dir="ltr" className="nb-tabular font-mono text-[12px] text-[#A8B6D8]">
                                 {sess.room_code}
                               </span>
                             </div>
 
-                            <h3 className="text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                            <h3 className="text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
                               {sess.title}
                             </h3>
 
-                            <div className="text-xs text-[#8b93a7] space-y-0.5">
+                            <div className="text-xs text-[#A8B6D8] space-y-0.5">
                               <div>
-                                المعلم: <span className="text-[#e7e9f0]">{teacher?.full_name || 'المعلم'}</span>
+                                المعلم: <span className="text-[#F4F7FF]">{teacher?.full_name || 'المعلم'}</span>
                                 {group ? ` · المجموعة: ${group.name}` : ' · حصة عامة'}
                               </div>
                               {sess.scheduled_at && (
@@ -1303,7 +1303,7 @@ export const StudentDashboard: React.FC = () => {
                                 </div>
                               )}
                               {(sess.requires_coupon || (sess.price ?? 0) > 0) && (
-                                <div className="nb-tabular text-[11px] font-semibold text-[#f2c25b]">
+                                <div className="nb-tabular text-[12px] font-semibold text-[#FBBF24]">
                                   {grantedSessionIds.has(sess.id) || (sess.group_id ? grantedGroupIds.has(sess.group_id) : false)
                                     ? '✓ صلاحية الوصول مفعلة بالكوبون'
                                     : `${sess.price && sess.price > 0 ? `الرسوم: ${sess.price} ج.م · ` : ''}تتطلب كوبون اشتراك`}
@@ -1313,9 +1313,9 @@ export const StudentDashboard: React.FC = () => {
                           </div>
 
                           <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
-                            <span className="text-[11px] text-[#5b6378]">
+                            <span className="text-[12px] text-[#7286B3]">
                               {part?.status === 'waiting'
-                                ? 'بانتظار موافقة المعلم'
+                                ? 'طلبك وصل للمستر'
                                 : part?.status === 'admitted'
                                 ? 'مقبول في الحصة'
                                 : blocked
@@ -1329,7 +1329,7 @@ export const StudentDashboard: React.FC = () => {
                               type="button"
                               disabled={blocked || joiningSessionCode === sess.room_code}
                               onClick={() => void handleJoinSession(sess.room_code)}
-                              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#5fd4a0] px-3.5 text-xs font-bold text-[#071a12] hover:brightness-110 disabled:opacity-45 cursor-pointer"
+                              className="nb-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-xs disabled:opacity-45 cursor-pointer"
                             >
                               <LogIn className="h-3.5 w-3.5" />
                               <span>{joiningSessionCode === sess.room_code ? 'جارٍ الدخول…' : 'دخول الحصة'}</span>
@@ -1343,35 +1343,35 @@ export const StudentDashboard: React.FC = () => {
               </section>
 
               {/* Subscribe to More Teachers & Groups */}
-              <section className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5 space-y-5">
+              <section className="nb-card p-5 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="flex items-center gap-2 text-lg font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                      <GraduationCap className="h-5 w-5 text-[#7aa2ff]" />
+                    <h2 className="flex items-center gap-2 text-lg font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                      <GraduationCap className="h-5 w-5 text-[#2E7CF6]" />
                       <span>الاشتراك مع معلم أو مجموعة جديدة</span>
                     </h2>
-                    <p className="mt-0.5 text-xs text-[#8b93a7]">
+                    <p className="mt-0.5 text-xs text-[#A8B6D8]">
                       يمكنك الاشتراك مع أكثر من معلم والانضمام لعدة مجموعات دراسية في نفس الوقت.
                     </p>
                   </div>
-                  <span className="nb-tabular text-xs text-[#8b93a7]">
+                  <span className="nb-tabular text-xs text-[#A8B6D8]">
                     {directory.length} معلم معتمد
                   </span>
                 </div>
 
                 {directory.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-white/10 bg-[#0f1117]/60 px-4 py-6 text-center text-xs text-[#8b93a7]">
-                    لا يوجد معلمون متاحون في الدليل حالياً. يمكنك الانضمام عبر كود الدعوة بالأعلى.
+                  <div className="rounded-xl border border-dashed border-white/10 bg-[#050A18]/60 px-4 py-6 text-center text-xs text-[#A8B6D8]">
+                    لسه مفيش مسترين ظاهرين هنا — جرّب كود الدعوة اللي فوق وهتوصل لمجموعتك على طول.
                   </div>
                 ) : (
                   <form onSubmit={handleSubmitJoinTeacherGroup} className="space-y-3">
                     <div className="grid gap-3 md:grid-cols-12">
                       <div className="md:col-span-4">
-                        <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">اختر المعلم</label>
+                        <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">اختر المعلم</label>
                         <select
                           value={browseTeacherId}
                           onChange={(e) => handleBrowseTeacherChange(e.target.value)}
-                          className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                          className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                         >
                           <option value="">— اختر المعلم —</option>
                           {directory.map((t) => (
@@ -1383,18 +1383,18 @@ export const StudentDashboard: React.FC = () => {
                       </div>
 
                       <div className="md:col-span-5">
-                        <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">اختر المجموعة</label>
+                        <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">اختر المجموعة</label>
                         <select
                           disabled={!browseTeacherId || browseTeacherGroups.length === 0}
                           value={browseGroupId}
                           onChange={(e) => setBrowseGroupId(e.target.value)}
-                          className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none disabled:opacity-50"
+                          className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none disabled:opacity-50"
                         >
                           <option value="">
                             {!browseTeacherId
                               ? 'اختر المعلم أولاً'
                               : browseTeacherGroups.length === 0
-                              ? 'لا توجد مجموعات لهذا المعلم'
+                              ? 'لسه مفيش مجموعات للمستر ده'
                               : '— اختر المجموعة —'}
                           </option>
                           {browseTeacherGroups.map((g) => {
@@ -1434,7 +1434,7 @@ export const StudentDashboard: React.FC = () => {
                             Boolean(selectedBrowseGroup?.is_full) ||
                             selectedBrowseGroup?.is_open_for_join === false
                           }
-                          className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#7aa2ff] px-4 text-xs font-bold text-[#0b1020] hover:brightness-110 disabled:opacity-45 whitespace-nowrap cursor-pointer"
+                          className="nb-btn-primary inline-flex h-10 w-full items-center justify-center gap-1.5 px-4 text-xs disabled:opacity-45 whitespace-nowrap cursor-pointer"
                         >
                           <Plus className="h-4 w-4" />
                           <span>
@@ -1451,19 +1451,19 @@ export const StudentDashboard: React.FC = () => {
                     {selectedBrowseGroup && (() => {
                       const modes = getEffectiveGroupPaymentModes(selectedBrowseGroup);
                       return (
-                        <div className="rounded-xl border border-white/[0.08] bg-[#0f1117] p-3.5 space-y-3 text-xs">
+                        <div className="rounded-xl border border-white/[0.08] bg-[#050A18] p-3.5 space-y-3 text-xs">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="font-bold text-[#e7e9f0]">
+                            <div className="font-bold text-[#F4F7FF]">
                               {selectedBrowseGroup.name}
                               {selectedBrowseGroup.subject && (
-                                <span className="mr-2 text-[#7aa2ff]">({selectedBrowseGroup.subject})</span>
+                                <span className="mr-2 text-[#2E7CF6]">({selectedBrowseGroup.subject})</span>
                               )}
                             </div>
                             <span
-                              className={`text-[11px] font-bold ${
+                              className={`text-[12px] font-bold ${
                                 (selectedBrowseGroup.auto_approve ?? selectedBrowseTeacher?.auto_approve_students)
-                                  ? 'text-[#5fd4a0]'
-                                  : 'text-[#f2c25b]'
+                                  ? 'text-[#34D399]'
+                                  : 'text-[#FBBF24]'
                               }`}
                             >
                               {(selectedBrowseGroup.auto_approve ?? selectedBrowseTeacher?.auto_approve_students)
@@ -1472,17 +1472,17 @@ export const StudentDashboard: React.FC = () => {
                             </span>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#8b93a7] nb-tabular">
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#A8B6D8] nb-tabular">
                             <span>
                               السعة:{' '}
-                              <strong className="text-[#e7e9f0]">
+                              <strong className="text-[#F4F7FF]">
                                 {selectedBrowseGroup.max_students
                                   ? `${selectedBrowseGroup.current_students_count ?? 0} / ${selectedBrowseGroup.max_students} طالب`
                                   : `${selectedBrowseGroup.current_students_count ?? 0} طالب (مفتوح)`}
                               </strong>
                             </span>
                             {formatGroupScheduleSlots(selectedBrowseGroup) && (
-                              <span className="text-[#c5cce0]">
+                              <span className="text-[#C9D6F5]">
                                 المواعيد: {formatGroupScheduleSlots(selectedBrowseGroup)}
                               </span>
                             )}
@@ -1490,7 +1490,7 @@ export const StudentDashboard: React.FC = () => {
 
                           {modes.showPaymentChoice && (
                             <div className="space-y-2 border-t border-white/[0.06] pt-2.5">
-                              <div className="text-[11px] font-bold text-[#c5cce0]">
+                              <div className="text-[12px] font-bold text-[#C9D6F5]">
                                 اختر نظام الاشتراك والدفع في هذه المجموعة:
                               </div>
                               <div className="grid gap-2 sm:grid-cols-2">
@@ -1500,19 +1500,19 @@ export const StudentDashboard: React.FC = () => {
                                     onClick={() => setBrowsePaymentPlan('bundle')}
                                     className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-right transition-colors cursor-pointer ${
                                       browsePaymentPlan === 'bundle'
-                                        ? 'border-[#f2c25b] bg-[#f2c25b]/12 text-[#e7e9f0]'
-                                        : 'border-white/10 bg-[#161922] text-[#8b93a7] hover:border-white/25'
+                                        ? 'border-[#FBBF24] bg-[#FBBF24]/12 text-[#F4F7FF]'
+                                        : 'border-white/10 bg-[#0A1226] text-[#A8B6D8] hover:border-white/25'
                                     }`}
                                   >
                                     <div className="flex w-full items-center justify-between gap-2">
-                                      <span className="font-bold text-[#e7e9f0] nb-tabular">
+                                      <span className="font-bold text-[#F4F7FF] nb-tabular">
                                         باقة {modes.bundleCount} حصص مرة واحدة
                                       </span>
-                                      <span className="nb-tabular font-bold text-[#f2c25b]">
+                                      <span className="nb-tabular font-bold text-[#FBBF24]">
                                         {modes.bundlePrice > 0 ? `${modes.bundlePrice} ج.م` : 'بكوبون باقة'}
                                       </span>
                                     </div>
-                                    <span className="text-[11px] text-[#8b93a7]">
+                                    <span className="text-[12px] text-[#A8B6D8]">
                                       {grantedGroupIds.has(selectedBrowseGroup.id)
                                         ? '✓ رصيد الباقة مفعّل في حسابك'
                                         : selectedBrowseGroup.requires_coupon
@@ -1528,17 +1528,17 @@ export const StudentDashboard: React.FC = () => {
                                     onClick={() => setBrowsePaymentPlan('per_session')}
                                     className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-right transition-colors cursor-pointer ${
                                       browsePaymentPlan === 'per_session'
-                                        ? 'border-[#7aa2ff] bg-[#7aa2ff]/12 text-[#e7e9f0]'
-                                        : 'border-white/10 bg-[#161922] text-[#8b93a7] hover:border-white/25'
+                                        ? 'border-[#2E7CF6] bg-[#2E7CF6]/12 text-[#F4F7FF]'
+                                        : 'border-white/10 bg-[#0A1226] text-[#A8B6D8] hover:border-white/25'
                                     }`}
                                   >
                                     <div className="flex w-full items-center justify-between gap-2">
-                                      <span className="font-bold text-[#e7e9f0]">الدفع حصة بحصة</span>
-                                      <span className="nb-tabular font-bold text-[#7aa2ff]">
+                                      <span className="font-bold text-[#F4F7FF]">الدفع حصة بحصة</span>
+                                      <span className="nb-tabular font-bold text-[#2E7CF6]">
                                         {modes.perSessionPrice > 0 ? `${modes.perSessionPrice} ج.م / حصة` : 'حسب الحصة'}
                                       </span>
                                     </div>
-                                    <span className="text-[11px] text-[#8b93a7]">
+                                    <span className="text-[12px] text-[#A8B6D8]">
                                       تنضم للمجموعة وتدفع أو تفعّل كوبون كل حصة عند حضورها فقط
                                     </span>
                                   </button>
@@ -1548,7 +1548,7 @@ export const StudentDashboard: React.FC = () => {
                           )}
 
                           {selectedBrowseGroup.teacher_notes && (
-                            <div className="text-[#c5cce0]">ملاحظة المعلم: {selectedBrowseGroup.teacher_notes}</div>
+                            <div className="text-[#C9D6F5]">ملاحظة المعلم: {selectedBrowseGroup.teacher_notes}</div>
                           )}
 
                           {!(selectedBrowseGroup.auto_approve ?? selectedBrowseTeacher?.auto_approve_students) && (
@@ -1557,7 +1557,7 @@ export const StudentDashboard: React.FC = () => {
                               value={browseNote}
                               onChange={(e) => setBrowseNote(e.target.value)}
                               placeholder="ملاحظة اختيارية للمعلم مع الطلب (مثال: الصف الدراسي أو الشعبة)…"
-                              className="h-9 w-full rounded-lg border border-white/10 bg-[#161922] px-3 text-xs text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                              className="h-9 w-full rounded-lg border border-white/10 bg-[#0A1226] px-3 text-xs text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                             />
                           )}
                         </div>
@@ -1569,7 +1569,7 @@ export const StudentDashboard: React.FC = () => {
                 {/* Pending / Rejected Join Requests */}
                 {joinRequests.some((r) => r.status !== 'approved') && (
                   <div className="border-t border-white/[0.07] pt-4 space-y-2.5">
-                    <h3 className="text-xs font-bold text-[#8b93a7]">طلبات الانضمام المرسلة للمعلمين</h3>
+                    <h3 className="text-xs font-bold text-[#A8B6D8]">طلباتي اللي وصلت للمستر</h3>
                     <div className="space-y-2.5">
                       {joinRequests
                         .filter((r) => r.status !== 'approved')
@@ -1589,23 +1589,23 @@ export const StudentDashboard: React.FC = () => {
                           return (
                             <div
                               key={req.id}
-                              className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0f1117] p-3.5 sm:flex-row sm:items-center"
+                              className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#050A18] p-3.5 sm:flex-row sm:items-center"
                             >
                               <div className="space-y-1 min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="text-sm font-bold text-[#e7e9f0]">{groupName}</span>
-                                  <span className="text-xs text-[#8b93a7]">· أ. {teacherName}</span>
+                                  <span className="text-sm font-bold text-[#F4F7FF]">{groupName}</span>
+                                  <span className="text-xs text-[#A8B6D8]">· أ. {teacherName}</span>
                                   <span
-                                    className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${
+                                    className={`rounded-md border px-2 py-0.5 text-[12px] font-bold ${
                                       req.status === 'pending'
-                                        ? 'border-[#f2c25b]/35 bg-[#f2c25b]/12 text-[#f2c25b]'
-                                        : 'border-[#ff7b7b]/35 bg-[#ff7b7b]/12 text-[#ff7b7b]'
+                                        ? 'border-[#FBBF24]/35 bg-[#FBBF24]/12 text-[#FBBF24]'
+                                        : 'border-[#FB7185]/35 bg-[#FB7185]/12 text-[#FB7185]'
                                     }`}
                                   >
-                                    {req.status === 'pending' ? 'بانتظار موافقة المعلم' : 'مرفوض'}
+                                    {req.status === 'pending' ? 'طلبك وصل للمستر' : 'مرفوض'}
                                   </span>
                                 </div>
-                                <div className="nb-tabular text-[11px] text-[#5b6378]">
+                                <div className="nb-tabular text-[12px] text-[#7286B3]">
                                   تاريخ الطلب: {new Date(req.created_at).toLocaleDateString('ar-EG')}
                                 </div>
                               </div>
@@ -1626,9 +1626,9 @@ export const StudentDashboard: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => void copyToClipboard(msg, 'تم نسخ رسالة التأكيد')}
-                                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#161922] px-2.5 text-xs text-[#e7e9f0] cursor-pointer"
+                                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#0A1226] px-2.5 text-xs text-[#F4F7FF] cursor-pointer"
                                   >
-                                    <Copy className="h-3 w-3 text-[#7aa2ff]" />
+                                    <Copy className="h-3 w-3 text-[#2E7CF6]" />
                                     <span>نسخ الرسالة</span>
                                   </button>
                                 )}
@@ -1636,7 +1636,7 @@ export const StudentDashboard: React.FC = () => {
                                   type="button"
                                   disabled={busyCancelReqId === req.id}
                                   onClick={() => void handleCancelPendingRequest(req.id)}
-                                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#ff7b7b]/30 bg-[#ff7b7b]/10 px-2.5 text-xs font-semibold text-[#ff7b7b] hover:bg-[#ff7b7b]/20 disabled:opacity-50 cursor-pointer"
+                                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#FB7185]/30 bg-[#FB7185]/10 px-2.5 text-xs font-semibold text-[#FB7185] hover:bg-[#FB7185]/20 disabled:opacity-50 cursor-pointer"
                                 >
                                   <Trash2 className="h-3 w-3" />
                                   <span>{req.status === 'pending' ? 'إلغاء الطلب' : 'إزالة'}</span>
@@ -1651,20 +1651,20 @@ export const StudentDashboard: React.FC = () => {
               </section>
 
               {/* My Groups */}
-              <section className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5">
+              <section className="nb-card p-5">
                 <div className="mb-4 flex items-center justify-between">
-                  <h2 className="flex items-center gap-2 text-lg font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                    <Users className="h-5 w-5 text-[#7aa2ff]" />
-                    <span>المجموعات المسجل بها</span>
+                  <h2 className="flex items-center gap-2 text-lg font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                    <Users className="h-5 w-5 text-[#2E7CF6]" />
+                    <span>مجموعاتي</span>
                   </h2>
-                  <span className="nb-tabular text-xs text-[#8b93a7]">
+                  <span className="nb-tabular text-xs text-[#A8B6D8]">
                     {groups.length} مجموعة · {distinctTeachersCount} معلم
                   </span>
                 </div>
 
                 {groups.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-white/10 bg-[#0f1117]/60 px-4 py-8 text-center text-xs text-[#8b93a7]">
-                    لست منضماً لأي مجموعة بعد. اختر معلماً ومجموعة من القسم بالأعلى أو استخدم كود الدعوة.
+                  <div className="rounded-xl border border-dashed border-white/10 bg-[#050A18]/60 px-4 py-8 text-center text-xs text-[#A8B6D8]">
+                    لسه ما انضمتش لمجموعة — اختار مسترك ومجموعتك من تحت أو استخدم كود الدعوة، وابدأ رحلتك النهاردة.
                   </div>
                 ) : (
                   <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -1680,36 +1680,36 @@ export const StudentDashboard: React.FC = () => {
                       return (
                         <article
                           key={grp.id}
-                          className="rounded-xl border border-white/[0.08] bg-[#0f1117] p-4 space-y-2"
+                          className="rounded-xl border border-white/[0.08] bg-[#050A18] p-4 space-y-2"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <h3 className="text-sm font-bold text-[#e7e9f0] truncate" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                              <h3 className="text-sm font-bold text-[#F4F7FF] truncate" style={{ fontFamily: "'Cairo', sans-serif" }}>
                                 {grp.name}
                               </h3>
                               {grp.subject && (
-                                <span className="mt-0.5 block text-[11px] font-semibold text-[#7aa2ff]">
+                                <span className="mt-0.5 block text-[12px] font-semibold text-[#2E7CF6]">
                                   {grp.subject}
                                 </span>
                               )}
                             </div>
-                            <span dir="ltr" className="nb-tabular font-mono text-[11px] text-[#7aa2ff] shrink-0">
+                            <span dir="ltr" className="nb-tabular font-mono text-[12px] text-[#2E7CF6] shrink-0">
                               {grp.invite_code}
                             </span>
                           </div>
                           {grp.description && (
-                            <p className="text-xs text-[#8b93a7] line-clamp-2">{grp.description}</p>
+                            <p className="text-xs text-[#A8B6D8] line-clamp-2">{grp.description}</p>
                           )}
                           {pricingText && (
-                            <div className="text-[11px] text-[#f2c25b] nb-tabular font-semibold">
+                            <div className="text-[12px] text-[#FBBF24] nb-tabular font-semibold">
                               {pricingText}
                             </div>
                           )}
                           {(membership?.payment_plan || grpGrant) && (
-                            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] nb-tabular">
-                              <span className="text-[#c5cce0]">
+                            <div className="flex flex-wrap items-center justify-between gap-1 text-[12px] nb-tabular">
+                              <span className="text-[#C9D6F5]">
                                 نظامك:{' '}
-                                <strong className="text-[#e7e9f0]">
+                                <strong className="text-[#F4F7FF]">
                                   {membership?.payment_plan === 'per_session' ? 'حصة بحصة' : 'باقة حصص'}
                                 </strong>
                               </span>
@@ -1717,8 +1717,8 @@ export const StudentDashboard: React.FC = () => {
                                 <span
                                   className={
                                     (grpGrant.remaining_sessions ?? 0) > 0
-                                      ? 'font-bold text-[#5fd4a0]'
-                                      : 'font-bold text-[#ff7b7b]'
+                                      ? 'font-bold text-[#34D399]'
+                                      : 'font-bold text-[#FB7185]'
                                   }
                                 >
                                   متبقي {grpGrant.remaining_sessions ?? 0} من {grpGrant.total_sessions} حصص
@@ -1727,22 +1727,22 @@ export const StudentDashboard: React.FC = () => {
                             </div>
                           )}
                           {scheduleText && (
-                            <div className="flex items-start gap-1.5 text-[11px] text-[#c5cce0] nb-tabular leading-relaxed">
-                              <Clock className="h-3 w-3 text-[#f2c25b] shrink-0 mt-0.5" />
+                            <div className="flex items-start gap-1.5 text-[12px] text-[#C9D6F5] nb-tabular leading-relaxed">
+                              <Clock className="h-3 w-3 text-[#FBBF24] shrink-0 mt-0.5" />
                               <span>{scheduleText}</span>
                             </div>
                           )}
                           {grp.teacher_notes && (
-                            <div className="rounded-lg border border-white/[0.05] bg-[#161922] px-2.5 py-1.5 text-[11px] text-[#8b93a7]">
+                            <div className="rounded-lg border border-white/[0.05] bg-[#0A1226] px-2.5 py-1.5 text-[12px] text-[#A8B6D8]">
                               {grp.teacher_notes}
                             </div>
                           )}
-                          <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-[#8b93a7]">
+                          <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between text-[12px] text-[#A8B6D8]">
                             <span>المعلم: {teacher?.full_name || '—'}</span>
                             <span className="nb-tabular">{groupSessCount} حصة</span>
                           </div>
                           {joinedAt && (
-                            <div className="nb-tabular text-[11px] text-[#5b6378]">
+                            <div className="nb-tabular text-[12px] text-[#7286B3]">
                               تاريخ الانضمام: {new Date(joinedAt).toLocaleDateString('ar-EG')}
                             </div>
                           )}
@@ -1754,18 +1754,18 @@ export const StudentDashboard: React.FC = () => {
               </section>
 
               {/* Past Board Snapshots */}
-              <section className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5">
+              <section className="nb-card p-5">
                 <div className="mb-4 flex items-center justify-between">
-                  <h2 className="flex items-center gap-2 text-lg font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                    <FileCode2 className="h-5 w-5 text-[#f2c25b]" />
-                    <span>لقطات السبورة من الحصص السابقة</span>
+                  <h2 className="flex items-center gap-2 text-lg font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                    <FileCode2 className="h-5 w-5 text-[#FBBF24]" />
+                    <span>لقطات سبوراتك السابقة</span>
                   </h2>
-                  <span className="nb-tabular text-xs text-[#8b93a7]">{latestSnapshotsBySession.length} لقطة</span>
+                  <span className="nb-tabular text-xs text-[#A8B6D8]">{latestSnapshotsBySession.length} لقطة</span>
                 </div>
 
                 {latestSnapshotsBySession.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-white/10 bg-[#0f1117]/60 px-4 py-8 text-center text-xs text-[#8b93a7]">
-                    ستظهر هنا اللقطات النهائية للحصص التي حضرتها بعد حفظها من المعلم.
+                  <div className="rounded-xl border border-dashed border-white/10 bg-[#050A18]/60 px-4 py-8 text-center text-xs text-[#A8B6D8]">
+                    بعد أول حصة تحضرها هتلاقي هنا لقطات السبورة تراجعها في أي وقت.
                   </div>
                 ) : (
                   <div className="grid gap-3 md:grid-cols-2">
@@ -1777,18 +1777,18 @@ export const StudentDashboard: React.FC = () => {
                       return (
                         <div
                           key={snap.id}
-                          className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0f1117] p-4"
+                          className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#050A18] p-4"
                         >
                           <div>
                             <div className="flex items-center justify-between gap-2">
-                              <h3 className="text-sm font-bold text-[#e7e9f0]">
+                              <h3 className="text-sm font-bold text-[#F4F7FF]">
                                 {sess?.title || 'لقطة حصة'}
                               </h3>
-                              <span className="nb-tabular text-[11px] text-[#5b6378]">
+                              <span className="nb-tabular text-[12px] text-[#7286B3]">
                                 {new Date(snap.created_at).toLocaleDateString('ar-EG')}
                               </span>
                             </div>
-                            <p className="mt-1 text-xs text-[#8b93a7]">
+                            <p className="mt-1 text-xs text-[#A8B6D8]">
                               المعلم: {teacher?.full_name || '—'} · الكود:{' '}
                               <span dir="ltr" className="font-mono">
                                 {roomCode}
@@ -1804,10 +1804,10 @@ export const StudentDashboard: React.FC = () => {
                                   `/room/${encodeURIComponent(roomCode)}?snapshot=${encodeURIComponent(snap.id)}&readonly=1`
                                 )
                               }
-                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#7aa2ff]/40 bg-[#7aa2ff]/12 px-3 text-xs font-semibold text-[#7aa2ff] hover:bg-[#7aa2ff] hover:text-[#0b1020] transition-colors cursor-pointer"
+                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2E7CF6]/40 bg-[#2E7CF6]/12 px-3 text-xs font-semibold text-[#2E7CF6] hover:bg-[#2E7CF6] hover:text-[#050A18] transition-colors cursor-pointer"
                             >
                               <Eye className="h-3.5 w-3.5" />
-                              <span>عرض للقراءة فقط</span>
+                              <span>افتح اللقطة وشوفها</span>
                             </button>
 
                             <button
@@ -1819,10 +1819,10 @@ export const StudentDashboard: React.FC = () => {
                                   snap.summary_json
                                 )
                               }
-                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-[#161922] px-3 text-xs font-semibold text-[#e7e9f0] hover:border-white/25 cursor-pointer"
+                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-[#0A1226] px-3 text-xs font-semibold text-[#F4F7FF] hover:border-white/25 cursor-pointer"
                             >
-                              <Download className="h-3.5 w-3.5 text-[#5fd4a0]" />
-                              <span>تنزيل ‎.nboard</span>
+                              <Download className="h-3.5 w-3.5 text-[#34D399]" />
+                              <span>تنزيل لقطة السبورة</span>
                             </button>
                           </div>
                         </div>
@@ -1834,19 +1834,19 @@ export const StudentDashboard: React.FC = () => {
 
               {/* Attendance & Quiz History */}
               <div className="grid gap-6 lg:grid-cols-12">
-                <section className="lg:col-span-7 rounded-2xl border border-white/[0.08] bg-[#161922] p-5">
-                  <h2 className="mb-4 text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                    سجل الحضور الشخصي
+                <section className="lg:col-span-7 nb-card p-5">
+                  <h2 className="mb-4 text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                    حضورك وتقدّمك
                   </h2>
                   {participants.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-white/10 bg-[#0f1117]/60 px-4 py-8 text-center text-xs text-[#8b93a7]">
-                      لم تشارك في أي حصة مسجلة بعد.
+                    <div className="rounded-xl border border-dashed border-white/10 bg-[#050A18]/60 px-4 py-8 text-center text-xs text-[#A8B6D8]">
+                      لسه ما حضرتش أول حصة — ادخل حصتك الجاية وابدأ تجمّع دقايقك ونقاطك.
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-right text-xs">
                         <thead>
-                          <tr className="border-b border-white/[0.08] text-[#8b93a7]">
+                          <tr className="border-b border-white/[0.08] text-[#A8B6D8]">
                             <th className="py-2.5 pl-3 font-semibold">الحصة</th>
                             <th className="py-2.5 px-3 font-semibold">الحالة</th>
                             <th className="py-2.5 px-3 font-semibold">المدة</th>
@@ -1869,8 +1869,8 @@ export const StudentDashboard: React.FC = () => {
                             return (
                               <tr key={p.id}>
                                 <td className="py-2.5 pl-3">
-                                  <div className="font-semibold text-[#e7e9f0]">{sess?.title || 'حصة'}</div>
-                                  <div className="nb-tabular text-[11px] text-[#5b6378]">
+                                  <div className="font-semibold text-[#F4F7FF]">{sess?.title || 'حصة'}</div>
+                                  <div className="nb-tabular text-[12px] text-[#7286B3]">
                                     {new Date(p.joined_at).toLocaleDateString('ar-EG')}
                                   </div>
                                 </td>
@@ -1878,17 +1878,17 @@ export const StudentDashboard: React.FC = () => {
                                   <span
                                     className={
                                       p.status === 'admitted'
-                                        ? 'text-[#5fd4a0] font-semibold'
+                                        ? 'text-[#34D399] font-semibold'
                                         : p.status === 'waiting'
-                                        ? 'text-[#f2c25b]'
-                                        : 'text-[#ff7b7b]'
+                                        ? 'text-[#FBBF24]'
+                                        : 'text-[#FB7185]'
                                     }
                                   >
                                     {statusLabel}
                                   </span>
                                 </td>
-                                <td className="nb-tabular py-2.5 px-3 text-[#e7e9f0]">{mins} د</td>
-                                <td className="nb-tabular py-2.5 pr-3 text-[#8b93a7]">{inter}</td>
+                                <td className="nb-tabular py-2.5 px-3 text-[#F4F7FF]">{mins} د</td>
+                                <td className="nb-tabular py-2.5 pr-3 text-[#A8B6D8]">{inter}</td>
                               </tr>
                             );
                           })}
@@ -1898,13 +1898,13 @@ export const StudentDashboard: React.FC = () => {
                   )}
                 </section>
 
-                <section className="lg:col-span-5 rounded-2xl border border-white/[0.08] bg-[#161922] p-5">
-                  <h2 className="mb-4 text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                    نتائج الاختبارات السريعة
+                <section className="lg:col-span-5 nb-card p-5">
+                  <h2 className="mb-4 text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                    نتائج تحدياتك السريعة
                   </h2>
                   {pollResponses.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-white/10 bg-[#0f1117]/60 px-4 py-8 text-center text-xs text-[#8b93a7]">
-                      لم تُجب على أي اختبار سريع داخل الحصص بعد.
+                    <div className="rounded-xl border border-dashed border-white/10 bg-[#050A18]/60 px-4 py-8 text-center text-xs text-[#A8B6D8]">
+                      لسه ما لعبتش أول تحدي — جاوب في حصتك الجاية واجمع نقاطك.
                     </div>
                   ) : (
                     <div className="space-y-2.5">
@@ -1916,24 +1916,24 @@ export const StudentDashboard: React.FC = () => {
                         return (
                           <div
                             key={resp.id}
-                            className="rounded-xl border border-white/[0.07] bg-[#0f1117] p-3 text-xs space-y-1"
+                            className="rounded-xl border border-white/[0.07] bg-[#050A18] p-3 text-xs space-y-1"
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <span className="font-semibold text-[#e7e9f0]">{poll.question}</span>
+                              <span className="font-semibold text-[#F4F7FF]">{poll.question}</span>
                               {ev.hasCorrectKey ? (
                                 ev.isCorrect ? (
-                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#5fd4a0]" />
+                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#34D399]" />
                                 ) : (
-                                  <XCircle className="h-4 w-4 shrink-0 text-[#ff7b7b]" />
+                                  <XCircle className="h-4 w-4 shrink-0 text-[#FB7185]" />
                                 )
                               ) : (
-                                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#7aa2ff]" />
+                                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2E7CF6]" />
                               )}
                             </div>
-                            <div className="text-[#8b93a7]">
-                              إجابتك: <span className="text-[#e7e9f0]">{ev.answerLabel}</span>
+                            <div className="text-[#A8B6D8]">
+                              إجابتك: <span className="text-[#F4F7FF]">{ev.answerLabel}</span>
                             </div>
-                            <div className="flex items-center justify-between text-[11px] text-[#5b6378]">
+                            <div className="flex items-center justify-between text-[12px] text-[#7286B3]">
                               <span>{sess?.title || 'حصة'}</span>
                               <span className="nb-tabular">
                                 {new Date(resp.created_at).toLocaleDateString('ar-EG')}

@@ -1,7 +1,7 @@
 import React from 'react';
 
-export const BRAND_NAME = 'Nagy Space';
-export const BRAND_FULL_TITLE = 'Nagy Space — السبورة التعليمية التفاعلية';
+export const BRAND_NAME = 'Nagy-Space';
+export const BRAND_FULL_TITLE = 'Nagy-Space — رحلة البطل في مدار الفيزياء';
 
 interface BrandLogoProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';
@@ -33,24 +33,24 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         viewBox="0 0 24 24"
         fill="none"
         aria-hidden="true"
-        className="text-[#4D8DFF] shrink-0"
+        className="text-[#2E7CF6] shrink-0"
       >
         <rect x="3" y="4" width="18" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.9" />
         <path d="M8 21h8M12 18v3" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-        <path d="M7.5 13c1.5-3 3-3 4.5 0s3 1 4.5-3" stroke="#F59E0B" strokeWidth="1.9" strokeLinecap="round" />
+        <path d="M7.5 13c1.5-3 3-3 4.5 0s3 1 4.5-3" stroke="#FBBF24" strokeWidth="1.9" strokeLinecap="round" />
       </svg>
       {showWordmark && (
         <span className="flex flex-col leading-none">
           <span
             dir="ltr"
-            className={`font-bold tracking-tight text-[#EEF2FF] whitespace-nowrap ${cfg.title}`}
+            className={`font-bold tracking-tight text-[#F4F7FF] whitespace-nowrap ${cfg.title}`}
             style={{ fontFamily: "'Cairo', sans-serif" }}
           >
-            Nagy<span className="text-[#4D8DFF] font-normal"> Space</span>
+            Nagy<span className="text-[#38BDF8] font-normal">-Space</span>
           </span>
           {showSubtitle && (
-            <span className="mt-1 text-[11px] font-medium text-[#93A4C8] whitespace-nowrap">
-              السبورة التعليمية التفاعلية
+            <span className="mt-1 text-xs font-medium text-[#A8B6D8] whitespace-nowrap">
+              رحلة البطل في مدار الفيزياء
             </span>
           )}
         </span>

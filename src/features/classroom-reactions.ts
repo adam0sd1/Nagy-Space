@@ -66,8 +66,8 @@ export const MOTIVATIONAL_EFFECTS: MotivationalEffectDef[] = [
     fallbackEmoji: '👍',
     stickerId: 'People/Thumbs Up',
     motion: 'left-to-center',
-    accent: '#7aa2ff',
-    palette: ['#7aa2ff', '#5fd4a0', '#a9c1ff'],
+    accent: '#2E7CF6',
+    palette: ['#2E7CF6', '#34D399', '#a9c1ff'],
     soundNotes: [523.25, 659.25]
   },
   {
@@ -77,8 +77,8 @@ export const MOTIVATIONAL_EFFECTS: MotivationalEffectDef[] = [
     fallbackEmoji: '👏',
     stickerId: 'People/Clapping Hands',
     motion: 'bottom-to-center',
-    accent: '#f2c25b',
-    palette: ['#f2c25b', '#ffd86b', '#7aa2ff'],
+    accent: '#FBBF24',
+    palette: ['#FBBF24', '#ffd86b', '#2E7CF6'],
     soundNotes: [440, 554.37, 659.25]
   },
   {
@@ -89,7 +89,7 @@ export const MOTIVATIONAL_EFFECTS: MotivationalEffectDef[] = [
     stickerId: 'Activity/Party Popper',
     motion: 'bottom-to-center',
     accent: '#ff7eb6',
-    palette: ['#ff7eb6', '#f2c25b', '#5fd4a0', '#7aa2ff'],
+    palette: ['#ff7eb6', '#FBBF24', '#34D399', '#2E7CF6'],
     soundNotes: [523.25, 659.25, 783.99, 1046.5]
   },
   {
@@ -100,7 +100,7 @@ export const MOTIVATIONAL_EFFECTS: MotivationalEffectDef[] = [
     stickerId: 'Smileys/Star Struck',
     motion: 'bottom-to-center',
     accent: '#c49bff',
-    palette: ['#c49bff', '#f2c25b', '#ff7eb6', '#7aa2ff'],
+    palette: ['#c49bff', '#FBBF24', '#ff7eb6', '#2E7CF6'],
     soundNotes: [587.33, 739.99, 880, 1174.66]
   },
   {
@@ -111,7 +111,7 @@ export const MOTIVATIONAL_EFFECTS: MotivationalEffectDef[] = [
     stickerId: 'Symbols/Hundred Points',
     motion: 'bottom-to-center',
     accent: '#ff6b6b',
-    palette: ['#ff6b6b', '#f2c25b', '#ffffff'],
+    palette: ['#ff6b6b', '#FBBF24', '#ffffff'],
     badgeText: '100%',
     soundNotes: [659.25, 783.99, 1046.5]
   },
@@ -123,7 +123,7 @@ export const MOTIVATIONAL_EFFECTS: MotivationalEffectDef[] = [
     stickerId: 'Activity/1st Place Medal',
     motion: 'top-to-center',
     accent: '#ffd700',
-    palette: ['#ffd700', '#f2c25b', '#fff3a8'],
+    palette: ['#ffd700', '#FBBF24', '#fff3a8'],
     badgeText: '#1',
     soundNotes: [523.25, 659.25, 783.99, 1046.5]
   },
@@ -147,7 +147,7 @@ export const MOTIVATIONAL_EFFECTS: MotivationalEffectDef[] = [
     stickerId: 'Activity/3rd Place Medal',
     motion: 'top-to-center',
     accent: '#e69b67',
-    palette: ['#e69b67', '#f2c25b', '#ffbe8f'],
+    palette: ['#e69b67', '#FBBF24', '#ffbe8f'],
     badgeText: '#3',
     soundNotes: [440, 554.37, 659.25]
   },
@@ -159,7 +159,7 @@ export const MOTIVATIONAL_EFFECTS: MotivationalEffectDef[] = [
     stickerId: 'Activity/Trophy',
     motion: 'bottom-to-center',
     accent: '#ffd700',
-    palette: ['#ffd700', '#f2c25b', '#ff9f43'],
+    palette: ['#ffd700', '#FBBF24', '#ff9f43'],
     soundNotes: [523.25, 659.25, 783.99, 1046.5]
   },
   {
@@ -169,8 +169,8 @@ export const MOTIVATIONAL_EFFECTS: MotivationalEffectDef[] = [
     fallbackEmoji: '🌟',
     stickerId: 'Animals and Nature/Glowing Star',
     motion: 'center-fade',
-    accent: '#f2c25b',
-    palette: ['#f2c25b', '#ffe066', '#7aa2ff'],
+    accent: '#FBBF24',
+    palette: ['#FBBF24', '#ffe066', '#2E7CF6'],
     soundNotes: [587.33, 783.99, 987.77]
   },
   {
@@ -192,7 +192,7 @@ export const MOTIVATIONAL_EFFECTS: MotivationalEffectDef[] = [
     stickerId: 'Objects/Crown',
     motion: 'top-to-center',
     accent: '#ffd700',
-    palette: ['#ffd700', '#c49bff', '#f2c25b'],
+    palette: ['#ffd700', '#c49bff', '#FBBF24'],
     soundNotes: [523.25, 783.99, 1046.5]
   },
   {
@@ -214,7 +214,7 @@ export const MOTIVATIONAL_EFFECTS: MotivationalEffectDef[] = [
     stickerId: 'Objects/Light Bulb',
     motion: 'bottom-to-center',
     accent: '#3bc9db',
-    palette: ['#3bc9db', '#f2c25b', '#5fd4a0'],
+    palette: ['#3bc9db', '#FBBF24', '#34D399'],
     soundNotes: [659.25, 880, 1174.66]
   },
   {
@@ -224,8 +224,8 @@ export const MOTIVATIONAL_EFFECTS: MotivationalEffectDef[] = [
     fallbackEmoji: '🎓',
     stickerId: 'Objects/Graduation Cap',
     motion: 'bottom-to-center',
-    accent: '#5fd4a0',
-    palette: ['#5fd4a0', '#7aa2ff', '#f2c25b'],
+    accent: '#34D399',
+    palette: ['#34D399', '#2E7CF6', '#FBBF24'],
     soundNotes: [523.25, 659.25, 783.99]
   },
   {
@@ -235,8 +235,8 @@ export const MOTIVATIONAL_EFFECTS: MotivationalEffectDef[] = [
     fallbackEmoji: '🚀',
     stickerId: 'Travel and Places/Rocket',
     motion: 'bottom-left-to-center',
-    accent: '#7aa2ff',
-    palette: ['#7aa2ff', '#ff7b54', '#f2c25b'],
+    accent: '#2E7CF6',
+    palette: ['#2E7CF6', '#ff7b54', '#FBBF24'],
     soundNotes: [440, 587.33, 880, 1174.66]
   }
 ];

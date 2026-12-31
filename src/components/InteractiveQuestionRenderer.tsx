@@ -87,35 +87,35 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
 
   const cardBorder = grade
     ? grade.needsManualReview
-      ? 'border-[#f2c25b]/35'
+      ? 'border-[#FBBF24]/35'
       : grade.isCorrect
-      ? 'border-[#5fd4a0]/40'
-      : 'border-[#ff7b7b]/40'
+      ? 'border-[#34D399]/40'
+      : 'border-[#FB7185]/40'
     : 'border-white/[0.08]';
 
   return (
-    <article className={`rounded-2xl border bg-[#0f1117] p-4 sm:p-5 space-y-3.5 ${cardBorder}`}>
+    <article className={`rounded-2xl border bg-[#050A18] p-4 sm:p-5 space-y-3.5 ${cardBorder}`}>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-lg bg-[#7aa2ff]/15 px-2 font-mono font-bold text-[#7aa2ff] nb-tabular">
+          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-lg bg-[#2E7CF6]/15 px-2 font-mono font-bold text-[#2E7CF6] nb-tabular">
             {index + 1}
           </span>
-          <span className="text-[#8b93a7]">{QUESTION_TYPE_LABELS[question.type]}</span>
+          <span className="text-[#A8B6D8]">{QUESTION_TYPE_LABELS[question.type]}</span>
         </div>
 
         <div className="flex items-center gap-2 nb-tabular">
-          <span className="font-semibold text-[#f2c25b]">
+          <span className="font-semibold text-[#FBBF24]">
             {question.points} {question.points === 1 ? 'درجة' : 'درجات'}
           </span>
           {grade && (
             <span
               className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-bold ${
                 grade.needsManualReview
-                  ? 'bg-[#f2c25b]/15 text-[#f2c25b]'
+                  ? 'bg-[#FBBF24]/15 text-[#FBBF24]'
                   : grade.isCorrect
-                  ? 'bg-[#5fd4a0]/15 text-[#5fd4a0]'
-                  : 'bg-[#ff7b7b]/15 text-[#ff7b7b]'
+                  ? 'bg-[#34D399]/15 text-[#34D399]'
+                  : 'bg-[#FB7185]/15 text-[#FB7185]'
               }`}
             >
               {grade.needsManualReview ? (
@@ -141,7 +141,7 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
         text={question.prompt}
         omml={question.promptOmml}
         mediaUrl={question.mediaUrl}
-        className="text-sm font-semibold text-[#e7e9f0]"
+        className="text-sm font-semibold text-[#F4F7FF]"
       />
 
       {/* Input Controls by Question Type */}
@@ -150,13 +150,13 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
           {(question.options || []).map((opt) => {
             const selected = String(value ?? '') === opt.id;
             const isCorrectOpt = Boolean(opt.isCorrect || question.correctAnswer === opt.id);
-            let cls = 'border-white/10 bg-[#161922] text-[#e7e9f0] hover:border-[#7aa2ff]/45';
+            let cls = 'border-white/10 bg-[#0A1226] text-[#F4F7FF] hover:border-[#2E7CF6]/45';
             if (showSolution && isCorrectOpt) {
-              cls = 'border-[#5fd4a0]/60 bg-[#5fd4a0]/12 text-[#e7e9f0]';
+              cls = 'border-[#34D399]/60 bg-[#34D399]/12 text-[#F4F7FF]';
             } else if (showSolution && selected && !isCorrectOpt) {
-              cls = 'border-[#ff7b7b]/60 bg-[#ff7b7b]/12 text-[#e7e9f0]';
+              cls = 'border-[#FB7185]/60 bg-[#FB7185]/12 text-[#F4F7FF]';
             } else if (selected) {
-              cls = 'border-[#7aa2ff] bg-[#7aa2ff]/15 text-[#e7e9f0]';
+              cls = 'border-[#2E7CF6] bg-[#2E7CF6]/15 text-[#F4F7FF]';
             }
             return (
               <button
@@ -168,10 +168,10 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
               >
                 <span
                   className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border ${
-                    selected ? 'border-[#7aa2ff] bg-[#7aa2ff]' : 'border-white/25'
+                    selected ? 'border-[#2E7CF6] bg-[#2E7CF6]' : 'border-white/25'
                   }`}
                 >
-                  {selected && <span className="h-1.5 w-1.5 rounded-full bg-[#0b1020]" />}
+                  {selected && <span className="h-1.5 w-1.5 rounded-full bg-[#050A18]" />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <RichMathContent text={opt.text} omml={opt.omml} mediaUrl={opt.mediaUrl} />
@@ -184,7 +184,7 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
 
       {question.type === 'mcq_multi' && (
         <div className="space-y-1.5">
-          <div className="text-[11px] text-[#8b93a7]">يمكنك اختيار أكثر من إجابة صحيحة:</div>
+          <div className="text-[12px] text-[#A8B6D8]">يمكنك اختيار أكثر من إجابة صحيحة:</div>
           <div className="grid gap-2 sm:grid-cols-2">
             {(question.options || []).map((opt) => {
               const arr = Array.isArray(value) ? value.map(String) : [];
@@ -193,13 +193,13 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
                 ? question.correctAnswer.map(String)
                 : [];
               const isCorrectOpt = Boolean(opt.isCorrect || correctSet.includes(opt.id));
-              let cls = 'border-white/10 bg-[#161922] text-[#e7e9f0] hover:border-[#7aa2ff]/45';
+              let cls = 'border-white/10 bg-[#0A1226] text-[#F4F7FF] hover:border-[#2E7CF6]/45';
               if (showSolution && isCorrectOpt) {
-                cls = 'border-[#5fd4a0]/60 bg-[#5fd4a0]/12';
+                cls = 'border-[#34D399]/60 bg-[#34D399]/12';
               } else if (showSolution && selected && !isCorrectOpt) {
-                cls = 'border-[#ff7b7b]/60 bg-[#ff7b7b]/12';
+                cls = 'border-[#FB7185]/60 bg-[#FB7185]/12';
               } else if (selected) {
-                cls = 'border-[#7aa2ff] bg-[#7aa2ff]/15';
+                cls = 'border-[#2E7CF6] bg-[#2E7CF6]/15';
               }
               return (
                 <button
@@ -215,10 +215,10 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
                 >
                   <span
                     className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border ${
-                      selected ? 'border-[#7aa2ff] bg-[#7aa2ff] text-[#0b1020]' : 'border-white/25'
+                      selected ? 'border-[#2E7CF6] bg-[#2E7CF6] text-[#050A18]' : 'border-white/25'
                     }`}
                   >
-                    {selected && <span className="text-[10px] font-black">✓</span>}
+                    {selected && <span className="text-[12px] font-black">✓</span>}
                   </span>
                   <div className="min-w-0 flex-1">
                     <RichMathContent text={opt.text} omml={opt.omml} mediaUrl={opt.mediaUrl} />
@@ -239,7 +239,7 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
             value={String(value ?? '')}
             onChange={(e) => onChange?.(e.target.value)}
             placeholder={question.type === 'fill_blank' ? 'اكتب الكلمة أو العبارة الناقصة…' : 'اكتب إجابتك باختصار…'}
-            className="h-10 w-full rounded-xl border border-white/15 bg-[#161922] px-3.5 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none disabled:opacity-75"
+            className="h-10 w-full rounded-xl border border-white/15 bg-[#0A1226] px-3.5 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none disabled:opacity-75"
           />
         </div>
       )}
@@ -253,7 +253,7 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
             value={String(value ?? '')}
             onChange={(e) => onChange?.(e.target.value)}
             placeholder="اكتب إجابتك المقالية أو خطوات الحل بالتفصيل…"
-            className="w-full rounded-xl border border-white/15 bg-[#161922] p-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none disabled:opacity-75"
+            className="w-full rounded-xl border border-white/15 bg-[#0A1226] p-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none disabled:opacity-75"
           />
         </div>
       )}
@@ -268,10 +268,10 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
             value={value ?? ''}
             onChange={(e) => onChange?.(e.target.value)}
             placeholder="أدخل الناتج الرقمي…"
-            className="nb-tabular h-10 w-56 rounded-xl border border-white/15 bg-[#161922] px-3.5 font-mono text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none disabled:opacity-75"
+            className="nb-tabular h-10 w-56 rounded-xl border border-white/15 bg-[#0A1226] px-3.5 font-mono text-sm text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none disabled:opacity-75"
           />
           {question.correctAnswer?.unit && (
-            <span className="rounded-lg border border-white/10 bg-[#161922] px-3 py-2 font-mono text-xs text-[#c5cce0]">
+            <span className="rounded-lg border border-white/10 bg-[#0A1226] px-3 py-2 font-mono text-xs text-[#C9D6F5]">
               {question.correctAnswer.unit}
             </span>
           )}
@@ -280,15 +280,15 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
 
       {question.type === 'ordering' && (
         <div className="space-y-1.5">
-          <div className="text-[11px] text-[#8b93a7]">رتب العناصر التالية من الأعلى للأسفل باستخدام الأسهم:</div>
+          <div className="text-[12px] text-[#A8B6D8]">رتب العناصر التالية من الأعلى للأسفل باستخدام الأسهم:</div>
           <div className="space-y-1.5">
             {activeOrderIds.map((id, idx) => (
               <div
                 key={id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#161922] px-3 py-2 text-xs"
+                className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0A1226] px-3 py-2 text-xs"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="font-mono text-[#7aa2ff] nb-tabular">{idx + 1}.</span>
+                  <span className="font-mono text-[#2E7CF6] nb-tabular">{idx + 1}.</span>
                   <div className="min-w-0">
                     <RichMathContent text={orderItemMap.get(id) || id} />
                   </div>
@@ -299,7 +299,7 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
                       type="button"
                       disabled={idx === 0}
                       onClick={() => moveOrderItem(idx, -1)}
-                      className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 bg-[#0f1117] text-[#c5cce0] hover:border-[#7aa2ff] disabled:opacity-30 cursor-pointer"
+                      className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 bg-[#050A18] text-[#C9D6F5] hover:border-[#2E7CF6] disabled:opacity-30 cursor-pointer"
                       title="تحريك لأعلى"
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
@@ -308,7 +308,7 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
                       type="button"
                       disabled={idx === activeOrderIds.length - 1}
                       onClick={() => moveOrderItem(idx, 1)}
-                      className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 bg-[#0f1117] text-[#c5cce0] hover:border-[#7aa2ff] disabled:opacity-30 cursor-pointer"
+                      className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 bg-[#050A18] text-[#C9D6F5] hover:border-[#2E7CF6] disabled:opacity-30 cursor-pointer"
                       title="تحريك لأسفل"
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
@@ -329,9 +329,9 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
             return (
               <div
                 key={pair.id || pIdx}
-                className="grid gap-2 rounded-xl border border-white/10 bg-[#161922] p-2.5 sm:grid-cols-2 sm:items-center"
+                className="grid gap-2 rounded-xl border border-white/10 bg-[#0A1226] p-2.5 sm:grid-cols-2 sm:items-center"
               >
-                <div className="text-xs font-semibold text-[#e7e9f0]">
+                <div className="text-xs font-semibold text-[#F4F7FF]">
                   <RichMathContent text={pair.left} />
                 </div>
                 <select
@@ -341,7 +341,7 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
                     if (!onChange) return;
                     onChange({ ...valMap, [pair.id]: e.target.value });
                   }}
-                  className="h-9 rounded-lg border border-white/15 bg-[#0f1117] px-2.5 text-xs text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none disabled:opacity-75"
+                  className="h-9 rounded-lg border border-white/15 bg-[#050A18] px-2.5 text-xs text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none disabled:opacity-75"
                 >
                   <option value="">— اختر المطابق —</option>
                   {rightChoices.map((rc, rIdx) => (
@@ -358,11 +358,11 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
 
       {/* Solution & Explanation */}
       {showSolution && (
-        <div className="rounded-xl border border-[#5fd4a0]/25 bg-[#5fd4a0]/8 p-3 text-xs space-y-1.5">
+        <div className="rounded-xl border border-[#34D399]/25 bg-[#34D399]/8 p-3 text-xs space-y-1.5">
           {(question.type === 'fill_blank' || question.type === 'short_answer') && (
             <div>
-              <span className="font-bold text-[#5fd4a0]">الإجابة النموذجية: </span>
-              <span className="text-[#e7e9f0]">
+              <span className="font-bold text-[#34D399]">الإجابة النموذجية: </span>
+              <span className="text-[#F4F7FF]">
                 {Array.isArray(question.correctAnswer)
                   ? question.correctAnswer.join(' / ')
                   : String(question.correctAnswer || '')}
@@ -371,26 +371,26 @@ export const InteractiveQuestionRenderer: React.FC<InteractiveQuestionRendererPr
           )}
           {question.type === 'numeric' && (
             <div className="nb-tabular">
-              <span className="font-bold text-[#5fd4a0]">القيمة الصحيحة: </span>
-              <span dir="ltr" className="font-mono text-[#e7e9f0]">
+              <span className="font-bold text-[#34D399]">القيمة الصحيحة: </span>
+              <span dir="ltr" className="font-mono text-[#F4F7FF]">
                 {question.correctAnswer?.value} {question.correctAnswer?.unit || ''}
               </span>
             </div>
           )}
           {question.type === 'essay' && question.correctAnswer && (
             <div>
-              <span className="font-bold text-[#5fd4a0]">نموذج الإجابة: </span>
-              <RichMathContent text={String(question.correctAnswer)} className="mt-1 text-[#e7e9f0]" />
+              <span className="font-bold text-[#34D399]">نموذج الإجابة: </span>
+              <RichMathContent text={String(question.correctAnswer)} className="mt-1 text-[#F4F7FF]" />
             </div>
           )}
           {question.explanation && (
-            <div className="text-[#c5cce0]">
-              <span className="font-bold text-[#7aa2ff]">التفسير: </span>
+            <div className="text-[#C9D6F5]">
+              <span className="font-bold text-[#2E7CF6]">التفسير: </span>
               <RichMathContent text={question.explanation} className="inline" />
             </div>
           )}
           {grade?.comment && (
-            <div className="text-[#f2c25b]">
+            <div className="text-[#FBBF24]">
               <span className="font-bold">ملاحظة المعلم: </span>
               <span>{grade.comment}</span>
             </div>

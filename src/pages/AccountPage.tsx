@@ -79,8 +79,8 @@ export const AccountPage: React.FC = () => {
 
   if (loading || !user) {
     return (
-      <main dir="rtl" className="min-h-[calc(100vh-4rem)] bg-[#0f1117] px-4 py-12 text-[#e7e9f0]">
-        <div className="mx-auto max-w-3xl text-sm text-[#8b93a7]">جارٍ تحميل بيانات الحساب…</div>
+      <main dir="rtl" className="min-h-[calc(100vh-4rem)] bg-[#050A18] px-4 py-12 text-[#F4F7FF]">
+        <div className="mx-auto max-w-3xl text-sm text-[#A8B6D8]">لحظة، بنجهز بيانات حسابك…</div>
       </main>
     );
   }
@@ -110,9 +110,9 @@ export const AccountPage: React.FC = () => {
       setAvatarUrl(nextUrl);
       const res = await updateProfile({ fullName: fullName || profile?.full_name || 'مستخدم', avatarUrl: nextUrl });
       if (res.error) setProfileMsg({ type: 'err', text: res.error });
-      else setProfileMsg({ type: 'ok', text: 'تم تحديث الصورة الشخصية بنجاح.' });
+      else setProfileMsg({ type: 'ok', text: 'صورتك اتحدثت، شكلك جاهز للرحلة!' });
     } catch (err: any) {
-      setProfileMsg({ type: 'err', text: err?.message || 'تعذر رفع الصورة.' });
+      setProfileMsg({ type: 'err', text: 'مقدرناش نرفع الصورة. جرّب صورة تانية.' });
     } finally {
       setUploadingAvatar(false);
     }
@@ -122,7 +122,7 @@ export const AccountPage: React.FC = () => {
     e.preventDefault();
     setProfileMsg(null);
     if (whatsappPhone.trim() && !isValidWhatsAppPhone(whatsappPhone)) {
-      setProfileMsg({ type: 'err', text: 'يرجى إدخال رقم واتساب صحيح (10 إلى 15 رقماً) أو تركه فارغاً.' });
+      setProfileMsg({ type: 'err', text: 'اكتب رقم واتساب صحيح (من 10 إلى 15 رقمًا) أو سيبه فاضي.' });
       return;
     }
     setSavingProfile(true);
@@ -134,18 +134,18 @@ export const AccountPage: React.FC = () => {
     });
     setSavingProfile(false);
     if (res.error) setProfileMsg({ type: 'err', text: res.error });
-    else setProfileMsg({ type: 'ok', text: 'تم حفظ تعديلات الملف الشخصي.' });
+    else setProfileMsg({ type: 'ok', text: 'اتحفظت بياناتك!' });
   };
 
   const handleSavePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPassMsg(null);
     if (newPassword.length < 6) {
-      setPassMsg({ type: 'err', text: 'كلمة المرور يجب أن لا تقل عن 6 أحرف.' });
+      setPassMsg({ type: 'err', text: 'كلمة المرور لازم تكون 6 حروف على الأقل.' });
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPassMsg({ type: 'err', text: 'كلمتا المرور غير متطابقتين.' });
+      setPassMsg({ type: 'err', text: 'كلمتا المرور مش زي بعض، راجعهم وجرّب تاني.' });
       return;
     }
     setSavingPass(true);
@@ -156,7 +156,7 @@ export const AccountPage: React.FC = () => {
     } else {
       setNewPassword('');
       setConfirmPassword('');
-      setPassMsg({ type: 'ok', text: 'تم تحديث كلمة المرور بنجاح.' });
+      setPassMsg({ type: 'ok', text: 'كلمة المرور اتغيرت، خليك فاكرها.' });
     }
   };
 
@@ -165,29 +165,29 @@ export const AccountPage: React.FC = () => {
   const normalizedPhonePreview = normalizeWhatsApp(whatsappPhone);
 
   return (
-    <main dir="rtl" className="min-h-[calc(100vh-4rem)] bg-[#070B16] px-4 py-10 text-[#EEF2FF] sm:px-6">
+    <main dir="rtl" className="min-h-[calc(100vh-4rem)] nb-starfield bg-[#050A18] px-4 py-10 text-[#F4F7FF] sm:px-6">
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#EEF2FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-            الحساب الشخصي
+          <h1 className="text-2xl font-extrabold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+            أهلاً بيك في حسابك
           </h1>
-          <p className="mt-1 text-sm text-[#93A4C8]">
-            إدارة الاسم والصورة الشخصية وكلمة المرور المرتبطة بحسابك في منصة Nagy Space Classroom.
+          <p className="mt-1 text-sm leading-relaxed text-[#A8B6D8]">
+            اسمك وصورتك وكلمة مرورك في Nagy-Space — ظبطهم هنا في أي وقت.
           </p>
         </div>
 
         {/* Profile Card */}
-        <section className="rounded-2xl border border-[#94B3FF]/15 bg-[#0F172C] p-6">
+        <section className="nb-card p-6">
           <div className="mb-6 flex flex-wrap items-center gap-5 border-b border-white/[0.07] pb-6">
             <div className="relative">
               {avatarUrl ? (
                 <img
                   src={avatarUrl}
                   alt={fullName || 'Avatar'}
-                  className="h-20 w-20 rounded-2xl object-cover border border-white/15 bg-[#0f1117]"
+                  className="h-20 w-20 rounded-2xl object-cover border border-white/15 bg-[#050A18]"
                 />
               ) : (
-                <div className="grid h-20 w-20 place-items-center rounded-2xl border border-white/10 bg-[#1f2331] text-[#7aa2ff]">
+                <div className="grid h-20 w-20 place-items-center rounded-2xl border border-white/10 bg-[#101B36] text-[#2E7CF6]">
                   <UserIcon className="h-8 w-8" />
                 </div>
               )}
@@ -196,7 +196,7 @@ export const AccountPage: React.FC = () => {
                 disabled={uploadingAvatar}
                 onClick={() => fileRef.current?.click()}
                 title="تغيير الصورة"
-                className="absolute -bottom-2 -left-2 grid h-8 w-8 place-items-center rounded-xl border border-white/15 bg-[#1f2331] text-[#e7e9f0] hover:bg-[#7aa2ff] hover:text-[#0b1020] transition-colors cursor-pointer"
+                className="absolute -bottom-3 -left-3 grid h-11 w-11 place-items-center rounded-xl border border-white/15 bg-[#101B36] text-[#F4F7FF] hover:bg-[#2E7CF6] hover:text-white transition-colors cursor-pointer"
               >
                 <Camera className="h-4 w-4" />
               </button>
@@ -210,22 +210,22 @@ export const AccountPage: React.FC = () => {
             </div>
 
             <div className="space-y-1">
-              <div className="text-lg font-bold text-[#e7e9f0]">{profile?.full_name || fullName}</div>
-              <div className="text-sm text-[#8b93a7]" dir="ltr">
+              <div className="text-lg font-bold text-[#F4F7FF]">{profile?.full_name || fullName}</div>
+              <div className="text-sm text-[#A8B6D8]" dir="ltr">
                 {profile?.email || user.email}
               </div>
-              <div className="text-xs text-[#7aa2ff] font-semibold flex flex-wrap items-center gap-2">
+              <div className="text-xs text-[#2E7CF6] font-semibold flex flex-wrap items-center gap-2">
                 <span>الدور: {roleLabel}</span>
                 {profile?.account_status && profile.account_status !== 'approved' && (
                   <HashLink
                     to="/pending"
-                    className="rounded-md border border-[#f2c25b]/35 bg-[#f2c25b]/12 px-2 py-0.5 text-[11px] text-[#f2c25b] no-underline"
+                    className="inline-flex min-h-[44px] items-center rounded-lg border border-[#FBBF24]/35 bg-[#FBBF24]/12 px-2.5 text-xs font-bold text-[#FBBF24] no-underline"
                   >
-                    حالة الحساب: {profile.account_status === 'pending' ? 'قيد المراجعة' : profile.account_status === 'suspended' ? 'معلّق' : 'مرفوض'}
+                    حالة الحساب: {profile.account_status === 'pending' ? (profile.role === 'teacher' ? 'طلبك وصل للإدارة' : 'طلبك وصل للمستر') : profile.account_status === 'suspended' ? 'معلّق' : 'مرفوض'}
                   </HashLink>
                 )}
                 {profile?.created_at && (
-                  <span className="text-[#5b6378] font-normal nb-tabular">
+                  <span className="text-[#7286B3] font-normal nb-tabular">
                     · عضو منذ {new Date(profile.created_at).toLocaleDateString('ar-EG')}
                   </span>
                 )}
@@ -236,21 +236,21 @@ export const AccountPage: React.FC = () => {
           <form onSubmit={handleSaveProfile} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="acc-fullname" className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
-                  الاسم الكامل
+                <label htmlFor="acc-fullname" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
+                  اسمك الكامل
                 </label>
                 <input
                   id="acc-fullname"
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-12 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-base text-[#F4F7FF] focus:border-[#38BDF8] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label htmlFor="acc-avatar" className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
-                  رابط الصورة الشخصية (اختياري)
+                <label htmlFor="acc-avatar" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
+                  رابط صورتك (اختياري)
                 </label>
                 <input
                   id="acc-avatar"
@@ -259,16 +259,16 @@ export const AccountPage: React.FC = () => {
                   value={avatarUrl.startsWith('data:') ? '' : avatarUrl}
                   onChange={(e) => setAvatarUrl(e.target.value)}
                   placeholder="https://..."
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-12 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-base text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#38BDF8] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label htmlFor="acc-whatsapp" className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
-                  رقم الواتساب {profile?.role === 'teacher' ? '(تظهر للطلاب عند طلب الانضمام)' : '(اختياري)'}
+                <label htmlFor="acc-whatsapp" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
+                  رقم واتسابك {profile?.role === 'teacher' ? '(طلابك هيشوفوه وهم بيطلبوا الانضمام)' : '(اختياري)'}
                 </label>
                 <div className="relative">
-                  <Phone className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5b6378]" />
+                  <Phone className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7286B3]" />
                   <input
                     id="acc-whatsapp"
                     type="tel"
@@ -276,11 +276,11 @@ export const AccountPage: React.FC = () => {
                     value={whatsappPhone}
                     onChange={(e) => setWhatsappPhone(e.target.value)}
                     placeholder="01012345678 أو 201012345678"
-                    className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] pr-10 pl-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                    className="nb-tabular h-12 w-full rounded-xl border border-white/10 bg-[#050A18] pr-10 pl-3 text-base text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#38BDF8] focus:outline-none"
                   />
                 </div>
                 {normalizedPhonePreview && (
-                  <div className="mt-1 text-[11px] text-[#5fd4a0]" dir="ltr">
+                  <div className="mt-1 text-xs text-[#34D399]" dir="ltr">
                     wa.me/{normalizedPhonePreview}
                   </div>
                 )}
@@ -288,18 +288,18 @@ export const AccountPage: React.FC = () => {
 
               {profile?.role === 'teacher' && (
                 <div className="flex items-center">
-                  <label className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0f1117] px-3.5 py-2.5 cursor-pointer">
+                  <label className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#050A18] px-3.5 py-3 cursor-pointer">
                     <div>
-                      <div className="text-xs font-bold text-[#e7e9f0]">القبول التلقائي للطلاب الجدد</div>
-                      <div className="text-[11px] text-[#8b93a7]">
-                        عند التفعيل يدخل الطالب المسجل في مجموعتك مباشرة بدون انتظار مراجعة
+                      <div className="text-sm font-bold text-[#F4F7FF]">قبول طلابك الجدد على طول</div>
+                      <div className="text-xs leading-relaxed text-[#A8B6D8]">
+                        لما تفعّله، طالبك يدخل مجموعتك مباشرة من غير ما يستنى موافقتك
                       </div>
                     </div>
                     <input
                       type="checkbox"
                       checked={autoApproveStudents}
                       onChange={(e) => setAutoApproveStudents(e.target.checked)}
-                      className="h-4 w-4 accent-[#5fd4a0] shrink-0"
+                      className="h-5 w-5 accent-[#34D399] shrink-0"
                     />
                   </label>
                 </div>
@@ -308,10 +308,10 @@ export const AccountPage: React.FC = () => {
 
             {profileMsg && (
               <div
-                className={`rounded-xl border px-3.5 py-2.5 text-xs ${
+                className={`rounded-xl border px-3.5 py-3 text-sm leading-relaxed ${
                   profileMsg.type === 'ok'
-                    ? 'border-[#5fd4a0]/30 bg-[#5fd4a0]/10 text-[#5fd4a0]'
-                    : 'border-[#ff7b7b]/30 bg-[#ff7b7b]/10 text-[#ff7b7b]'
+                    ? 'border-[#34D399]/30 bg-[#34D399]/10 text-[#34D399]'
+                    : 'border-[#FB7185]/30 bg-[#FB7185]/10 text-[#FB7185]'
                 }`}
               >
                 {profileMsg.text}
@@ -322,28 +322,28 @@ export const AccountPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={savingProfile}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2D7DFF] px-5 text-xs font-bold text-white hover:bg-[#4D8DFF] disabled:opacity-50 transition-colors duration-150 cursor-pointer"
+                className="nb-btn-primary inline-flex min-h-[48px] items-center gap-2 px-5 text-sm disabled:opacity-50 cursor-pointer"
               >
                 <Save className="h-4 w-4" />
-                <span>{savingProfile ? 'جارٍ الحفظ…' : 'حفظ البيانات'}</span>
+                <span>{savingProfile ? 'لحظة، بنحفظ…' : 'احفظ بياناتي'}</span>
               </button>
             </div>
           </form>
         </section>
 
         {/* Password Card */}
-        <section className="rounded-2xl border border-[#94B3FF]/15 bg-[#0F172C] p-6">
+        <section className="nb-card p-6">
           <div className="mb-4 flex items-center gap-2.5">
-            <KeyRound className="h-4 w-4 text-[#f2c25b]" />
-            <h2 className="text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-              تغيير كلمة المرور
+            <KeyRound className="h-4 w-4 text-[#FBBF24]" />
+            <h2 className="text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+              كلمة المرور والأمان
             </h2>
           </div>
 
           <form onSubmit={handleSavePassword} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="acc-pass-new" className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
+                <label htmlFor="acc-pass-new" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
                   كلمة المرور الجديدة
                 </label>
                 <input
@@ -353,12 +353,12 @@ export const AccountPage: React.FC = () => {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-12 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-base text-[#F4F7FF] focus:border-[#38BDF8] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label htmlFor="acc-pass-conf" className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
+                <label htmlFor="acc-pass-conf" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
                   تأكيد كلمة المرور
                 </label>
                 <input
@@ -368,17 +368,17 @@ export const AccountPage: React.FC = () => {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-12 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-base text-[#F4F7FF] focus:border-[#38BDF8] focus:outline-none"
                 />
               </div>
             </div>
 
             {passMsg && (
               <div
-                className={`rounded-xl border px-3.5 py-2.5 text-xs ${
+                className={`rounded-xl border px-3.5 py-3 text-sm leading-relaxed ${
                   passMsg.type === 'ok'
-                    ? 'border-[#5fd4a0]/30 bg-[#5fd4a0]/10 text-[#5fd4a0]'
-                    : 'border-[#ff7b7b]/30 bg-[#ff7b7b]/10 text-[#ff7b7b]'
+                    ? 'border-[#34D399]/30 bg-[#34D399]/10 text-[#34D399]'
+                    : 'border-[#FB7185]/30 bg-[#FB7185]/10 text-[#FB7185]'
                 }`}
               >
                 {passMsg.text}
@@ -389,10 +389,10 @@ export const AccountPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={savingPass}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#1f2331] px-5 py-2.5 text-xs font-bold text-[#e7e9f0] hover:bg-[#282d3e] disabled:opacity-50 cursor-pointer"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-white/15 bg-[#101B36] px-5 text-sm font-bold text-[#F4F7FF] disabled:opacity-50 cursor-pointer"
               >
-                <Check className="h-4 w-4 text-[#5fd4a0]" />
-                <span>{savingPass ? 'جارٍ التحديث…' : 'تحديث كلمة المرور'}</span>
+                <Check className="h-4 w-4 text-[#34D399]" />
+                <span>{savingPass ? 'لحظة، بنحدّث…' : 'غيّر كلمة المرور'}</span>
               </button>
             </div>
           </form>

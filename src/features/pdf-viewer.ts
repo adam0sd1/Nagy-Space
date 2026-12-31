@@ -237,7 +237,7 @@ export async function createPdfViewerBlock(
     y: pos.y,
     width: W,
     height: H,
-    strokeColor: '#4D8DFF',
+    strokeColor: '#2E7CF6',
     roundness: { type: 3 },
     validated: true,
     customData: {

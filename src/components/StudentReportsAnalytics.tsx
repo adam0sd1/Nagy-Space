@@ -66,9 +66,9 @@ interface StudentAggregate {
 }
 
 const INTERACTION_COLORS = [
-  { key: 'hand', label: 'رفع اليد', color: '#7aa2ff' },
-  { key: 'chat', label: 'رسائل الدردشة', color: '#5fd4a0' },
-  { key: 'mic', label: 'الميكروفون', color: '#f2c25b' },
+  { key: 'hand', label: 'رفع اليد', color: '#2E7CF6' },
+  { key: 'chat', label: 'رسائل الدردشة', color: '#34D399' },
+  { key: 'mic', label: 'الميكروفون', color: '#FBBF24' },
   { key: 'draw', label: 'الرسم التفاعلي', color: '#a78bfa' },
   { key: 'poll', label: 'الاختبارات السريعة', color: '#38bdf8' }
 ] as const;
@@ -415,11 +415,11 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
       <div className="nb-card p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-[17px] font-bold text-[#e7e9ee]">
-              <BarChart3 className="h-5 w-5 text-[#7aa2ff]" />
+            <h2 className="flex items-center gap-2 text-[17px] font-bold text-[#F4F7FF]">
+              <BarChart3 className="h-5 w-5 text-[#2E7CF6]" />
               <span>تقارير وتحليلات أداء الطلاب</span>
             </h2>
-            <p className="mt-0.5 text-[12.5px] text-[#8d94a5]">
+            <p className="mt-0.5 text-[12.5px] text-[#A8B6D8]">
               مؤشرات حضور وتفاعل دقيقة مع رسوم بيانية تفاعلية قابلة للتصدير.
             </p>
           </div>
@@ -429,7 +429,7 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
               onClick={() => exportReportCsv(filteredRows, exportMeta)}
               className="nb-btn h-9 whitespace-nowrap shrink-0 px-3 text-[12.5px]"
             >
-              <Download className="h-3.5 w-3.5 text-[#5fd4a0]" />
+              <Download className="h-3.5 w-3.5 text-[#34D399]" />
               <span>CSV (Excel)</span>
             </button>
             <button
@@ -437,7 +437,7 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
               onClick={() => printReportPdf(filteredRows, summary, exportMeta)}
               className="nb-btn h-9 whitespace-nowrap shrink-0 px-3 text-[12.5px]"
             >
-              <Printer className="h-3.5 w-3.5 text-[#7aa2ff]" />
+              <Printer className="h-3.5 w-3.5 text-[#2E7CF6]" />
               <span>طباعة / PDF</span>
             </button>
             <button
@@ -445,7 +445,7 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
               onClick={() => copyReportMarkdown(filteredRows, summary, exportMeta)}
               className="nb-btn h-9 whitespace-nowrap shrink-0 px-3 text-[12.5px]"
             >
-              <FileText className="h-3.5 w-3.5 text-[#f2c25b]" />
+              <FileText className="h-3.5 w-3.5 text-[#FBBF24]" />
               <span>Markdown</span>
             </button>
           </div>
@@ -453,7 +453,7 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
           <div className="relative lg:col-span-2">
-            <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8d94a5]" />
+            <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A8B6D8]" />
             <input
               className="nb-input pr-9"
               placeholder="ابحث باسم الطالب أو الحصة أو المجموعة..."
@@ -544,42 +544,42 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
       {/* Executive KPI Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <div className="nb-card p-4">
-          <div className="flex items-center justify-between text-[12px] text-[#8d94a5]">
+          <div className="flex items-center justify-between text-[12px] text-[#A8B6D8]">
             <span>نسبة الحضور الفعلي</span>
-            <Users className="h-4 w-4 text-[#5fd4a0]" />
+            <Users className="h-4 w-4 text-[#34D399]" />
           </div>
-          <div className="nb-tabular mt-1.5 text-[24px] font-extrabold text-[#5fd4a0]">
+          <div className="nb-tabular mt-1.5 text-[24px] font-extrabold text-[#34D399]">
             {summary.attendanceRatePct ?? 0}%
           </div>
-          <div className="nb-tabular mt-0.5 text-[11.5px] text-[#8d94a5]">
+          <div className="nb-tabular mt-0.5 text-[11.5px] text-[#A8B6D8]">
             {summary.totalRecords} سجل في {summary.totalSessions} حصة
           </div>
         </div>
 
         <div className="nb-card p-4">
-          <div className="flex items-center justify-between text-[12px] text-[#8d94a5]">
+          <div className="flex items-center justify-between text-[12px] text-[#A8B6D8]">
             <span>متوسط مدة البقاء</span>
-            <Clock className="h-4 w-4 text-[#7aa2ff]" />
+            <Clock className="h-4 w-4 text-[#2E7CF6]" />
           </div>
-          <div className="nb-tabular mt-1.5 text-[24px] font-extrabold text-[#e7e9ee]">
-            {summary.avgDurationMinutes} <span className="text-[13px] font-semibold text-[#8d94a5]">دقيقة</span>
+          <div className="nb-tabular mt-1.5 text-[24px] font-extrabold text-[#F4F7FF]">
+            {summary.avgDurationMinutes} <span className="text-[13px] font-semibold text-[#A8B6D8]">دقيقة</span>
           </div>
-          <div className="mt-0.5 text-[11.5px] text-[#8d94a5]">لكل سجل حضور</div>
+          <div className="mt-0.5 text-[11.5px] text-[#A8B6D8]">لكل سجل حضور</div>
         </div>
 
         <div className="nb-card p-4">
-          <div className="flex items-center justify-between text-[12px] text-[#8d94a5]">
+          <div className="flex items-center justify-between text-[12px] text-[#A8B6D8]">
             <span>إجمالي التفاعلات</span>
-            <Activity className="h-4 w-4 text-[#f2c25b]" />
+            <Activity className="h-4 w-4 text-[#FBBF24]" />
           </div>
-          <div className="nb-tabular mt-1.5 text-[24px] font-extrabold text-[#f2c25b]">
+          <div className="nb-tabular mt-1.5 text-[24px] font-extrabold text-[#FBBF24]">
             {summary.totalInteractions}
           </div>
-          <div className="mt-0.5 text-[11.5px] text-[#8d94a5]">يد + رسائل + صوت + رسم</div>
+          <div className="mt-0.5 text-[11.5px] text-[#A8B6D8]">يد + رسائل + صوت + رسم</div>
         </div>
 
         <div className="nb-card p-4">
-          <div className="flex items-center justify-between text-[12px] text-[#8d94a5]">
+          <div className="flex items-center justify-between text-[12px] text-[#A8B6D8]">
             <span>الاختبارات السريعة</span>
             <Award className="h-4 w-4 text-[#38bdf8]" />
           </div>
@@ -588,7 +588,7 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
               ? `${summary.quizAccuracyPct}%`
               : summary.totalPollAnswers}
           </div>
-          <div className="nb-tabular mt-0.5 text-[11.5px] text-[#8d94a5]">
+          <div className="nb-tabular mt-0.5 text-[11.5px] text-[#A8B6D8]">
             {summary.quizAccuracyPct !== null && summary.quizAccuracyPct !== undefined
               ? `دقة الإجابات (${summary.totalPollAnswers} إجابة)`
               : 'إجمالي الإجابات المسجلة'}
@@ -596,14 +596,14 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
         </div>
 
         <div className="nb-card p-4 col-span-2 lg:col-span-1">
-          <div className="flex items-center justify-between text-[12px] text-[#8d94a5]">
+          <div className="flex items-center justify-between text-[12px] text-[#A8B6D8]">
             <span>الطلاب النشطون</span>
             <TrendingUp className="h-4 w-4 text-[#a78bfa]" />
           </div>
-          <div className="nb-tabular mt-1.5 text-[24px] font-extrabold text-[#e7e9ee]">
+          <div className="nb-tabular mt-1.5 text-[24px] font-extrabold text-[#F4F7FF]">
             {studentAggregates.length}
           </div>
-          <div className="mt-0.5 text-[11.5px] text-[#8d94a5]">ضمن التصفية الحالية</div>
+          <div className="mt-0.5 text-[11.5px] text-[#A8B6D8]">ضمن التصفية الحالية</div>
         </div>
       </div>
 
@@ -613,21 +613,21 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
         <div className="nb-card p-5 lg:col-span-8">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-[15px] font-bold text-[#e7e9ee]">تطور الحضور والتفاعل عبر الحصص</h3>
-              <p className="text-[11.5px] text-[#8d94a5]">مقارنة عدد الحاضرين بإجمالي التفاعلات لآخر {sessionTrend.length} حصص</p>
+              <h3 className="text-[15px] font-bold text-[#F4F7FF]">تطور الحضور والتفاعل عبر الحصص</h3>
+              <p className="text-[11.5px] text-[#A8B6D8]">مقارنة عدد الحاضرين بإجمالي التفاعلات لآخر {sessionTrend.length} حصص</p>
             </div>
             <div className="flex items-center gap-4 text-[11.5px]">
-              <span className="flex items-center gap-1.5 text-[#cdd6ea]">
-                <span className="h-2.5 w-2.5 rounded-sm bg-[#4d8dff]" /> الحاضرون
+              <span className="flex items-center gap-1.5 text-[#C9D6F5]">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#2E7CF6]" /> الحاضرون
               </span>
-              <span className="flex items-center gap-1.5 text-[#cdd6ea]">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#f2c25b]" /> التفاعلات
+              <span className="flex items-center gap-1.5 text-[#C9D6F5]">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#FBBF24]" /> التفاعلات
               </span>
             </div>
           </div>
 
           {sessionTrend.length === 0 ? (
-            <div className="flex h-[240px] items-center justify-center rounded-xl border border-dashed border-[#262b3d] text-[13px] text-[#8d94a5]">
+            <div className="flex h-[240px] items-center justify-center rounded-xl border border-dashed border-[#16244A] text-[13px] text-[#A8B6D8]">
               لا توجد بيانات حصص كافية لعرض الرسم البياني.
             </div>
           ) : (
@@ -644,14 +644,14 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                         x2={chartW - padR}
                         y1={y}
                         y2={y}
-                        stroke="#262b3d"
+                        stroke="#16244A"
                         strokeDasharray={i === 0 ? undefined : '3 3'}
                       />
                       <text
                         x={padL - 6}
                         y={y + 4}
                         textAnchor="end"
-                        fill="#8d94a5"
+                        fill="#A8B6D8"
                         fontSize="10"
                         className="nb-tabular"
                       >
@@ -682,14 +682,14 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                         width={barW}
                         height={Math.max(2, h)}
                         rx={5}
-                        fill={isHovered ? '#7aa2ff' : '#4d8dff'}
+                        fill={isHovered ? '#2E7CF6' : '#2E7CF6'}
                         opacity={isHovered ? 1 : 0.85}
                       />
                       <text
                         x={cx}
                         y={chartH - 18}
                         textAnchor="middle"
-                        fill="#9aa1b3"
+                        fill="#A8B6D8"
                         fontSize="10"
                       >
                         {d.dateLabel}
@@ -702,7 +702,7 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                 {sessionTrend.length > 1 && (
                   <polyline
                     fill="none"
-                    stroke="#f2c25b"
+                    stroke="#FBBF24"
                     strokeWidth="2.4"
                     strokeLinejoin="round"
                     strokeLinecap="round"
@@ -728,8 +728,8 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                       cx={cx}
                       cy={y}
                       r={isHovered ? 5.5 : 3.8}
-                      fill="#f2c25b"
-                      stroke="#0b0e18"
+                      fill="#FBBF24"
+                      stroke="#050A18"
                       strokeWidth="1.5"
                       onMouseEnter={() => setHoveredBarIdx(idx)}
                       onMouseLeave={() => setHoveredBarIdx(null)}
@@ -740,13 +740,13 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
               </svg>
 
               {hoveredBarIdx !== null && sessionTrend[hoveredBarIdx] && (
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#262b3d] bg-[#0b0e18] px-3 py-2 text-[12px] nb-tabular">
-                  <span className="font-bold text-[#e7e9ee]">{sessionTrend[hoveredBarIdx].title}</span>
-                  <div className="flex flex-wrap items-center gap-3 text-[#cdd6ea]">
-                    <span>الحضور: <strong className="text-[#7aa2ff]">{sessionTrend[hoveredBarIdx].attendees}</strong></span>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#16244A] bg-[#050A18] px-3 py-2 text-[12px] nb-tabular">
+                  <span className="font-bold text-[#F4F7FF]">{sessionTrend[hoveredBarIdx].title}</span>
+                  <div className="flex flex-wrap items-center gap-3 text-[#C9D6F5]">
+                    <span>الحضور: <strong className="text-[#2E7CF6]">{sessionTrend[hoveredBarIdx].attendees}</strong></span>
                     <span>متوسط البقاء: <strong>{sessionTrend[hoveredBarIdx].avgDuration}د</strong></span>
-                    <span>التفاعلات: <strong className="text-[#f2c25b]">{sessionTrend[hoveredBarIdx].interactions}</strong></span>
-                    <span>الاختبارات: <strong className="text-[#5fd4a0]">{sessionTrend[hoveredBarIdx].pollAnswers}</strong></span>
+                    <span>التفاعلات: <strong className="text-[#FBBF24]">{sessionTrend[hoveredBarIdx].interactions}</strong></span>
+                    <span>الاختبارات: <strong className="text-[#34D399]">{sessionTrend[hoveredBarIdx].pollAnswers}</strong></span>
                   </div>
                 </div>
               )}
@@ -756,8 +756,8 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
 
         {/* Chart 2: Interaction Types Donut */}
         <div className="nb-card p-5 lg:col-span-4">
-          <h3 className="text-[15px] font-bold text-[#e7e9ee]">توزيع أنواع التفاعل</h3>
-          <p className="mb-3 text-[11.5px] text-[#8d94a5]">نسبة كل نشاط ضمن التصفية الحالية</p>
+          <h3 className="text-[15px] font-bold text-[#F4F7FF]">توزيع أنواع التفاعل</h3>
+          <p className="mb-3 text-[11.5px] text-[#A8B6D8]">نسبة كل نشاط ضمن التصفية الحالية</p>
 
           <div className="flex flex-col items-center gap-4">
             <div className="relative flex items-center justify-center">
@@ -805,9 +805,9 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                     const hit = interactionBreakdown.items.find((i) => i.key === hoveredSliceKey);
                     return (
                       <>
-                        <span className="text-[11px] text-[#8d94a5]">{hit?.label}</span>
-                        <span className="nb-tabular text-[20px] font-extrabold text-[#e7e9ee]">{hit?.value}</span>
-                        <span className="nb-tabular text-[11px] font-bold" style={{ color: hit?.color }}>
+                        <span className="text-[12px] text-[#A8B6D8]">{hit?.label}</span>
+                        <span className="nb-tabular text-[20px] font-extrabold text-[#F4F7FF]">{hit?.value}</span>
+                        <span className="nb-tabular text-[12px] font-bold" style={{ color: hit?.color }}>
                           {hit?.pct}%
                         </span>
                       </>
@@ -815,8 +815,8 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                   })()
                 ) : (
                   <>
-                    <span className="text-[11px] text-[#8d94a5]">الإجمالي</span>
-                    <span className="nb-tabular text-[22px] font-extrabold text-[#e7e9ee]">
+                    <span className="text-[12px] text-[#A8B6D8]">الإجمالي</span>
+                    <span className="nb-tabular text-[22px] font-extrabold text-[#F4F7FF]">
                       {interactionBreakdown.grandTotal + summary.totalPollAnswers - (interactionBreakdown.items.find((i) => i.key === 'poll')?.value || 0)}
                     </span>
                   </>
@@ -830,14 +830,14 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                   key={item.key}
                   onMouseEnter={() => setHoveredSliceKey(item.key)}
                   onMouseLeave={() => setHoveredSliceKey(null)}
-                  className="flex cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-[12px] hover:bg-[#191d28]"
+                  className="flex cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-[12px] hover:bg-[#0A1226]"
                 >
-                  <span className="flex items-center gap-2 text-[#cdd6ea]">
+                  <span className="flex items-center gap-2 text-[#C9D6F5]">
                     <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
                     <span>{item.label}</span>
                   </span>
-                  <span className="nb-tabular font-bold text-[#e7e9ee]">
-                    {item.value} <span className="text-[11px] font-normal text-[#8d94a5]">({item.pct}%)</span>
+                  <span className="nb-tabular font-bold text-[#F4F7FF]">
+                    {item.value} <span className="text-[12px] font-normal text-[#A8B6D8]">({item.pct}%)</span>
                   </span>
                 </div>
               ))}
@@ -852,8 +852,8 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
           <div className="nb-card p-5 lg:col-span-7">
             <div className="mb-3 flex items-center justify-between">
               <div>
-                <h3 className="text-[15px] font-bold text-[#e7e9ee]">ترتيب ومؤشرات أداء الطلاب</h3>
-                <p className="text-[11.5px] text-[#8d94a5]">اضغط على أي طالب لعرض مخطط الرادار الفردي المقارن</p>
+                <h3 className="text-[15px] font-bold text-[#F4F7FF]">ترتيب ومؤشرات أداء الطلاب</h3>
+                <p className="text-[11.5px] text-[#A8B6D8]">اضغط على أي طالب لعرض مخطط الرادار الفردي المقارن</p>
               </div>
             </div>
             <div className="space-y-2 max-h-[340px] overflow-y-auto pl-1">
@@ -865,24 +865,24 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                     onClick={() => setSelectedStudentId(st.studentId)}
                     className={`cursor-pointer rounded-xl border p-3 transition ${
                       isSelected
-                        ? 'border-[#4d8dff] bg-[#4d8dff]/10'
-                        : 'border-[#262b3d] bg-[#0b0e18] hover:border-[#3b4462]'
+                        ? 'border-[#2E7CF6] bg-[#2E7CF6]/10'
+                        : 'border-[#16244A] bg-[#050A18] hover:border-[#3b4462]'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
-                        <span className="nb-tabular flex h-7 w-7 items-center justify-center rounded-lg bg-[#1c2131] text-[12px] font-extrabold text-[#7aa2ff]">
+                        <span className="nb-tabular flex h-7 w-7 items-center justify-center rounded-lg bg-[#1c2131] text-[12px] font-extrabold text-[#2E7CF6]">
                           #{idx + 1}
                         </span>
                         <div>
-                          <div className="text-[13.5px] font-bold text-[#e7e9ee]">{st.name}</div>
-                          <div className="nb-tabular text-[11px] text-[#8d94a5]">
+                          <div className="text-[13.5px] font-bold text-[#F4F7FF]">{st.name}</div>
+                          <div className="nb-tabular text-[12px] text-[#A8B6D8]">
                             حضر {st.attendedCount} حصة · {st.totalDuration} د إجمالي · {st.totalInteractions} تفاعل
                           </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="nb-tabular text-[13px] font-extrabold text-[#5fd4a0]">
+                        <span className="nb-tabular text-[13px] font-extrabold text-[#34D399]">
                           {st.scorePct}%
                         </span>
                         {onOpenStudentDetail && (
@@ -892,7 +892,7 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                               e.stopPropagation();
                               onOpenStudentDetail(st.studentId);
                             }}
-                            className="nb-btn h-7 px-2 text-[11px]"
+                            className="nb-btn h-7 px-2 text-[12px]"
                           >
                             ملف الطالب
                           </button>
@@ -901,7 +901,7 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                     </div>
                     <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#1c2131]">
                       <div
-                        className="h-full rounded-full bg-gradient-to-l from-[#5fd4a0] to-[#4d8dff]"
+                        className="h-full rounded-full bg-gradient-to-l from-[#34D399] to-[#2E7CF6]"
                         style={{ width: `${Math.min(100, st.scorePct)}%` }}
                       />
                     </div>
@@ -917,10 +917,10 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
               <>
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-[15px] font-bold text-[#e7e9ee]">التحليل الخماسي: {activeStudent.name}</h3>
-                    <p className="text-[11.5px] text-[#8d94a5]">مقارنة مستوى الطالب بمتوسط المجموعة</p>
+                    <h3 className="text-[15px] font-bold text-[#F4F7FF]">التحليل الخماسي: {activeStudent.name}</h3>
+                    <p className="text-[11.5px] text-[#A8B6D8]">مقارنة مستوى الطالب بمتوسط المجموعة</p>
                   </div>
-                  <span className="nb-tabular text-[18px] font-extrabold text-[#5fd4a0]">
+                  <span className="nb-tabular text-[18px] font-extrabold text-[#34D399]">
                     {activeStudent.scorePct}%
                   </span>
                 </div>
@@ -933,7 +933,7 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                         key={idx}
                         points={buildRadarPoints([lvl, lvl, lvl, lvl, lvl], 130, 118, 76)}
                         fill="none"
-                        stroke="#262b3d"
+                        stroke="#16244A"
                         strokeWidth="1"
                       />
                     ))}
@@ -946,12 +946,12 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                       const ly = 118 + Math.sin(angle) * 94;
                       return (
                         <g key={m.label}>
-                          <line x1="130" y1="118" x2={x2} y2={y2} stroke="#262b3d" strokeWidth="1" />
+                          <line x1="130" y1="118" x2={x2} y2={y2} stroke="#16244A" strokeWidth="1" />
                           <text
                             x={lx}
                             y={ly + 4}
                             textAnchor="middle"
-                            fill="#cdd6ea"
+                            fill="#C9D6F5"
                             fontSize="10.5"
                             fontWeight="600"
                           >
@@ -968,9 +968,9 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                         118,
                         76
                       )}
-                      fill="#f2c25b"
+                      fill="#FBBF24"
                       fillOpacity="0.14"
-                      stroke="#f2c25b"
+                      stroke="#FBBF24"
                       strokeWidth="1.5"
                       strokeDasharray="4 3"
                     />
@@ -982,20 +982,20 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                         118,
                         76
                       )}
-                      fill="#4d8dff"
+                      fill="#2E7CF6"
                       fillOpacity="0.28"
-                      stroke="#7aa2ff"
+                      stroke="#2E7CF6"
                       strokeWidth="2.2"
                     />
                   </svg>
                 </div>
 
                 <div className="mt-1 flex items-center justify-center gap-5 text-[11.5px]">
-                  <span className="flex items-center gap-1.5 text-[#cdd6ea]">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-[#7aa2ff]" /> أداء الطالب
+                  <span className="flex items-center gap-1.5 text-[#C9D6F5]">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-[#2E7CF6]" /> أداء الطالب
                   </span>
-                  <span className="flex items-center gap-1.5 text-[#cdd6ea]">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-[#f2c25b]" /> متوسط المجموعة
+                  <span className="flex items-center gap-1.5 text-[#C9D6F5]">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-[#FBBF24]" /> متوسط المجموعة
                   </span>
                 </div>
               </>
@@ -1007,19 +1007,19 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
       {/* Detailed Attendance & Assessment Table */}
       <div className="nb-card p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-[15px] font-bold text-[#e7e9ee]">السجل التفصيلي للحضور والتقييم</h3>
-          <span className="nb-tabular text-[12px] text-[#8d94a5]">{filteredRows.length} سجل</span>
+          <h3 className="text-[15px] font-bold text-[#F4F7FF]">السجل التفصيلي للحضور والتقييم</h3>
+          <span className="nb-tabular text-[12px] text-[#A8B6D8]">{filteredRows.length} سجل</span>
         </div>
 
         {filteredRows.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#262b3d] py-10 text-center text-[13.5px] text-[#8d94a5]">
+          <div className="rounded-xl border border-dashed border-[#16244A] py-10 text-center text-[13.5px] text-[#A8B6D8]">
             لا توجد سجلات حضور مطابقة للتصفية الحالية.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-right text-[12.5px] nb-tabular">
               <thead>
-                <tr className="border-b border-[#262b3d] text-[11.5px] text-[#8d94a5]">
+                <tr className="border-b border-[#16244A] text-[11.5px] text-[#A8B6D8]">
                   <th className="py-2.5 px-3 font-semibold">الطالب</th>
                   <th className="py-2.5 px-3 font-semibold">الحصة / المجموعة</th>
                   <th className="py-2.5 px-3 font-semibold">الحالة</th>
@@ -1029,39 +1029,39 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                   <th className="py-2.5 px-3 font-semibold">الاختبارات</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#262b3d]">
+              <tbody className="divide-y divide-[#16244A]">
                 {filteredRows.map((r) => (
-                  <tr key={r.id} className="hover:bg-[#191d28]/70">
+                  <tr key={r.id} className="hover:bg-[#0A1226]/70">
                     <td className="py-3 px-3">
-                      <div className="font-bold text-[#e7e9ee]">{r.studentName}</div>
-                      <div className="text-[11px] text-[#8d94a5]">{r.studentEmail}</div>
+                      <div className="font-bold text-[#F4F7FF]">{r.studentName}</div>
+                      <div className="text-[12px] text-[#A8B6D8]">{r.studentEmail}</div>
                     </td>
                     <td className="py-3 px-3">
-                      <div className="font-semibold text-[#e7e9ee]">{r.sessionTitle}</div>
-                      <div className="text-[11px] text-[#8d94a5]">{r.groupName}</div>
+                      <div className="font-semibold text-[#F4F7FF]">{r.sessionTitle}</div>
+                      <div className="text-[12px] text-[#A8B6D8]">{r.groupName}</div>
                     </td>
                     <td className="py-3 px-3">
                       <span
                         className={`font-semibold ${
                           r.participantStatus === 'admitted'
-                            ? 'text-[#5fd4a0]'
+                            ? 'text-[#34D399]'
                             : r.participantStatus === 'waiting'
-                              ? 'text-[#f2c25b]'
-                              : 'text-[#ff7b7b]'
+                              ? 'text-[#FBBF24]'
+                              : 'text-[#FB7185]'
                         }`}
                       >
                         {participantStatusLabel(r.participantStatus)}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-[11.5px] text-[#9aa1b3]">
+                    <td className="py-3 px-3 text-[11.5px] text-[#A8B6D8]">
                       <div>{formatArDateTime(r.joinedAt)}</div>
                       <div>{r.leftAt ? formatArDateTime(r.leftAt) : 'حتى نهاية الحصة'}</div>
                     </td>
-                    <td className="py-3 px-3 font-bold text-[#e7e9ee]">{r.durationMinutes} د</td>
-                    <td className="py-3 px-3 text-[11.5px] text-[#cdd6ea]">
+                    <td className="py-3 px-3 font-bold text-[#F4F7FF]">{r.durationMinutes} د</td>
+                    <td className="py-3 px-3 text-[11.5px] text-[#C9D6F5]">
                       يد: {r.handRaises} · رسائل: {r.messagesCount} · صوت: {r.micCount} · رسم: {r.drawCount}
                     </td>
-                    <td className="py-3 px-3 text-[11.5px] text-[#7aa2ff]">{r.pollSummaryText}</td>
+                    <td className="py-3 px-3 text-[11.5px] text-[#2E7CF6]">{r.pollSummaryText}</td>
                   </tr>
                 ))}
               </tbody>

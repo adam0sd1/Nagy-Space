@@ -175,7 +175,7 @@ body.nb-canvas-drawing .nb-panel.edge-expanded:not(#panel-main):not(#panel-toolb
 .nb-stepper button{width:30px;height:28px;border:0;border-radius:6px;background:transparent;color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex-shrink:0;transition:background .12s,color .12s}
 .nb-stepper button:hover{background:var(--raise2);color:var(--accent)}
 .nb-stepper button:active{transform:scale(.94)}
-.nb-stepper input{flex:1;min-width:0;height:28px;background:#0c0e14;border:1px solid var(--line);border-radius:6px;color:var(--text);
+.nb-stepper input{flex:1;min-width:0;height:28px;background:#050A18;border:1px solid var(--line);border-radius:6px;color:var(--text);
   text-align:center;font:600 13px system-ui;outline:none;padding:0 6px;-moz-appearance:textfield}
 .nb-stepper input:focus{border-color:var(--accent-line)}
 .nb-stepper input::-webkit-inner-spin-button,.nb-stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
@@ -348,7 +348,7 @@ body.nb-canvas-drawing .nb-panel.edge-expanded:not(#panel-main):not(#panel-toolb
 .nb-lyr-thumb .t-glyph{font:700 13px/1 'Tajawal',sans-serif}
 
 .nb-layer .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext;text-align:right}
-.nb-lyr-rename{flex:1;min-width:0;height:24px;background:#0c0e14;border:1px solid var(--accent-line);border-radius:5px;
+.nb-lyr-rename{flex:1;min-width:0;height:24px;background:#050A18;border:1px solid var(--accent-line);border-radius:5px;
   color:var(--text);padding:0 6px;font:500 12px var(--font);outline:none;direction:auto}
 .nb-lyr-cnt{font:600 10.5px/1 system-ui;font-variant-numeric:tabular-nums;color:var(--faint);padding:0 2px;flex-shrink:0}
 
@@ -454,7 +454,7 @@ body.nb-canvas-drawing .nb-panel.edge-expanded:not(#panel-main):not(#panel-toolb
 .nb-edge-bottom{border-bottom:0;border-radius:10px 10px 0 0}
 .nb-edge-btn .eb-ic{display:flex;color:var(--text);flex-shrink:0}
 .nb-edge-btn .eb-badge{position:absolute;top:-4px;left:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;
-  background:var(--accent);color:#0b1020;font:700 10px/16px system-ui;text-align:center}
+  background:var(--accent);color:#050A18;font:700 10px/16px system-ui;text-align:center}
 .nb-edge-left .eb-badge{left:auto;right:-4px}
 .nb-edge-btn:hover{background:var(--raise2);color:var(--text);border-color:var(--accent-line)}
 .nb-edge-btn.expanded{opacity:0;visibility:hidden;pointer-events:none;transform:scale(.85)}
@@ -478,7 +478,7 @@ body.nb-canvas-drawing .nb-panel.edge-expanded:not(#panel-main):not(#panel-toolb
 .nb-mobile-chip.active{background:var(--accent-soft);border-color:var(--accent-line);color:var(--text)}
 .nb-mobile-chip.open-dot::after{content:"";position:absolute;bottom:3px;left:3px;width:5px;height:5px;border-radius:50%;background:var(--ok)}
 .nb-mobile-chip .mc-badge{position:absolute;top:-3px;right:-3px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;
-  background:var(--accent);color:#0b1020;font:700 9.5px/15px system-ui;text-align:center}
+  background:var(--accent);color:#050A18;font:700 9.5px/15px system-ui;text-align:center}
 
 #nb-mobile-sheet-backdrop{position:fixed;inset:0;z-index:106;display:none;background:rgba(6,8,14,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #nb-mobile-sheet-backdrop.show{display:block;animation:fade .15s ease}

@@ -134,10 +134,10 @@ const RemoteAudioPlayer: React.FC<{
 };
 
 function qualityMeta(q: MediaConnectionQuality): { label: string; color: string } {
-  if (q === 'good') return { label: 'ممتاز', color: 'text-[#5fd4a0]' };
-  if (q === 'fair') return { label: 'متوسط', color: 'text-[#f2c25b]' };
-  if (q === 'poor') return { label: 'ضعيف', color: 'text-[#ff7b7b]' };
-  return { label: 'متصل', color: 'text-[#8b93a7]' };
+  if (q === 'good') return { label: 'ممتاز', color: 'text-[#34D399]' };
+  if (q === 'fair') return { label: 'متوسط', color: 'text-[#FBBF24]' };
+  if (q === 'poor') return { label: 'ضعيف', color: 'text-[#FB7185]' };
+  return { label: 'متصل', color: 'text-[#A8B6D8]' };
 }
 
 export const MediaPanel: React.FC<MediaPanelProps> = ({
@@ -510,18 +510,18 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
     return (
       <div
         ref={screenBoxRef}
-        className="relative flex flex-col overflow-hidden bg-[#0b0d12] h-full w-full"
+        className="relative flex flex-col overflow-hidden bg-[#050A18] h-full w-full"
       >
         {/* Multi-sharer selector strip when >1 screen share is active */}
         {screenSharers.length > 1 && (
-          <div className="flex items-center gap-1 overflow-x-auto border-b border-white/10 bg-[#161922] px-2 py-1 text-[10.5px] shrink-0">
+          <div className="flex items-center gap-1 overflow-x-auto border-b border-white/10 bg-[#0A1226] px-2 py-1 text-[10.5px] shrink-0">
             <button
               type="button"
               onClick={() => setFocusedScreenId('all')}
               className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 font-semibold cursor-pointer ${
                 focusedScreenId === 'all'
-                  ? 'bg-[#7aa2ff] text-[#0b1020]'
-                  : 'bg-[#1f2331] text-[#c5cce0] hover:bg-[#282d3e]'
+                  ? 'bg-[#2E7CF6] text-[#050A18]'
+                  : 'bg-[#101B36] text-[#C9D6F5] hover:bg-[#16244A]'
               }`}
             >
               <LayoutGrid className="h-3 w-3" />
@@ -534,8 +534,8 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                 onClick={() => setFocusedScreenId(s.userId)}
                 className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 font-semibold cursor-pointer ${
                   focusedScreenId === s.userId
-                    ? 'bg-[#5fd4a0] text-[#0b1020]'
-                    : 'bg-[#1f2331] text-[#c5cce0] hover:bg-[#282d3e]'
+                    ? 'bg-[#34D399] text-[#050A18]'
+                    : 'bg-[#101B36] text-[#C9D6F5] hover:bg-[#16244A]'
                 }`}
               >
                 <MonitorUp className="h-3 w-3" />
@@ -565,8 +565,8 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                 className="h-full w-full object-contain"
               />
               <div className="absolute inset-x-1.5 top-1.5 flex items-center justify-between gap-1 pointer-events-none">
-                <div className="flex items-center gap-1.5 rounded-lg bg-black/75 px-2 py-0.5 text-[10.5px] font-semibold text-[#e7e9f0] backdrop-blur">
-                  <MonitorUp className="h-3 w-3 text-[#7aa2ff]" />
+                <div className="flex items-center gap-1.5 rounded-lg bg-black/75 px-2 py-0.5 text-[10.5px] font-semibold text-[#F4F7FF] backdrop-blur">
+                  <MonitorUp className="h-3 w-3 text-[#2E7CF6]" />
                   <span className="truncate max-w-[140px]">
                     شاشة {sharer.name}
                     {sharer.isLocal ? ' (أنت)' : ''}
@@ -578,7 +578,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                       type="button"
                       onClick={() => setFocusedScreenId(sharer.userId)}
                       title="تكبير هذه الشاشة"
-                      className="grid h-6 w-6 place-items-center rounded bg-black/70 text-[#e7e9f0] hover:bg-[#7aa2ff] hover:text-[#0b1020] cursor-pointer"
+                      className="grid h-6 w-6 place-items-center rounded bg-black/70 text-[#F4F7FF] hover:bg-[#2E7CF6] hover:text-[#050A18] cursor-pointer"
                     >
                       <Maximize2 className="h-3 w-3" />
                     </button>
@@ -588,7 +588,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                       type="button"
                       onClick={() => void handleStopSharerScreen(sharer)}
                       title="إيقاف مشاركة هذه الشاشة"
-                      className="grid h-6 w-6 place-items-center rounded bg-black/70 text-[#ff7b7b] hover:bg-[#ff7b7b]/25 cursor-pointer"
+                      className="grid h-6 w-6 place-items-center rounded bg-black/70 text-[#FB7185] hover:bg-[#FB7185]/25 cursor-pointer"
                     >
                       <MonitorOff className="h-3 w-3" />
                     </button>
@@ -600,12 +600,12 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
         </div>
 
         {/* Footer Controls */}
-        <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-[#161922] px-2.5 py-1.5 text-[11px] shrink-0">
+        <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-[#0A1226] px-2.5 py-1.5 text-[12px] shrink-0">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setScreenDocked((v) => !v)}
-              className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#1f2331] px-2 font-semibold text-[#e7e9f0] hover:bg-[#282d3e] cursor-pointer"
+              className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#101B36] px-2 font-semibold text-[#F4F7FF] hover:bg-[#16244A] cursor-pointer"
               title={screenDocked ? 'فصل في نافذة عائمة' : 'دمج داخل لوحة الوسائط'}
             >
               {screenDocked ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
@@ -614,9 +614,9 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
             <button
               type="button"
               onClick={() => void handleFullscreenScreen()}
-              className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#1f2331] px-2 font-semibold text-[#e7e9f0] hover:bg-[#282d3e] cursor-pointer"
+              className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#101B36] px-2 font-semibold text-[#F4F7FF] hover:bg-[#16244A] cursor-pointer"
             >
-              <Maximize2 className="h-3 w-3 text-[#7aa2ff]" />
+              <Maximize2 className="h-3 w-3 text-[#2E7CF6]" />
               <span>ملء الشاشة</span>
             </button>
           </div>
@@ -624,7 +624,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
             <button
               type="button"
               onClick={() => void handleStopSharerScreen(visibleSharers[0])}
-              className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#ff7b7b]/15 px-2.5 font-semibold text-[#ff7b7b] hover:bg-[#ff7b7b]/25 cursor-pointer"
+              className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#FB7185]/15 px-2.5 font-semibold text-[#FB7185] hover:bg-[#FB7185]/25 cursor-pointer"
             >
               <MonitorOff className="h-3 w-3" />
               <span>إيقاف المشاركة</span>
@@ -681,7 +681,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
       <FloatingWindow
         id="media"
         title="الوسائط والبث"
-        icon={<Radio className="h-3.5 w-3.5 text-[#5fd4a0]" />}
+        icon={<Radio className="h-3.5 w-3.5 text-[#34D399]" />}
         open={open}
         onClose={() => onOpenChange(false)}
         defaultLayout={{ x: defaultMediaX, y: defaultMediaY, w: 375, h: 430 }}
@@ -692,7 +692,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
           <div className="flex items-center gap-1.5">
             {activeAudioParticipants.length > 0 && (
               <span
-                className="inline-flex items-center gap-1 rounded-md bg-[#5fd4a0]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#5fd4a0]"
+                className="inline-flex items-center gap-1 rounded-md bg-[#34D399]/15 px-1.5 py-0.5 text-[12px] font-bold text-[#34D399]"
                 title="قنوات الصوت النشطة"
               >
                 <Volume2 className="h-3 w-3" />
@@ -700,16 +700,16 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
               </span>
             )}
             <span
-              className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+              className={`rounded-md px-1.5 py-0.5 text-[12px] font-bold ${
                 adapter?.provider === 'daily'
-                  ? 'bg-[#7aa2ff]/15 text-[#7aa2ff]'
-                  : 'bg-[#5fd4a0]/15 text-[#5fd4a0]'
+                  ? 'bg-[#2E7CF6]/15 text-[#2E7CF6]'
+                  : 'bg-[#34D399]/15 text-[#34D399]'
               }`}
               title="مزود البث النشط تلقائياً"
             >
               {providerLabel}
             </span>
-            <span className={`inline-flex items-center gap-0.5 text-[10px] font-semibold ${qMeta.color}`}>
+            <span className={`inline-flex items-center gap-0.5 text-[12px] font-semibold ${qMeta.color}`}>
               <Signal className="h-3 w-3" />
             </span>
           </div>
@@ -720,7 +720,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
           <button
             type="button"
             onClick={handleUnlockAudio}
-            className="flex items-center justify-center gap-2 border-b border-[#f2c25b]/35 bg-[#f2c25b]/15 px-3 py-2 text-[11px] font-bold text-[#f2c25b] hover:bg-[#f2c25b]/25 cursor-pointer shrink-0"
+            className="flex items-center justify-center gap-2 border-b border-[#FBBF24]/35 bg-[#FBBF24]/15 px-3 py-2 text-[12px] font-bold text-[#FBBF24] hover:bg-[#FBBF24]/25 cursor-pointer shrink-0"
           >
             <Volume2 className="h-4 w-4 animate-pulse" />
             <span>اضغط هنا لتشغيل سماع صوت المشاركين</span>
@@ -737,7 +737,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
         {/* Scrollable Content: Cameras Grid + Active Audio Channels */}
         <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
           {participants.length === 0 ? (
-            <div className="flex h-40 flex-col items-center justify-center gap-2 text-center text-xs text-[#8b93a7]">
+            <div className="flex h-40 flex-col items-center justify-center gap-2 text-center text-xs text-[#A8B6D8]">
               <Users className="h-6 w-6 opacity-60" />
               <span>جارٍ ربط غرفة الصوت والفيديو…</span>
             </div>
@@ -756,9 +756,9 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                     key={p.userId}
                     className={`group relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-xl border bg-[#191c26] transition ${
                       p.isSpeaking
-                        ? 'border-[#5fd4a0] ring-2 ring-[#5fd4a0]/35'
+                        ? 'border-[#34D399] ring-2 ring-[#34D399]/35'
                         : p.pinned
-                        ? 'border-[#f2c25b] ring-1 ring-[#f2c25b]/40'
+                        ? 'border-[#FBBF24] ring-1 ring-[#FBBF24]/40'
                         : 'border-white/10'
                     }`}
                   >
@@ -773,8 +773,8 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                         <div
                           className={`grid h-11 w-11 place-items-center rounded-full text-sm font-bold ${
                             p.role === 'teacher'
-                              ? 'bg-[#f2c25b]/20 text-[#f2c25b]'
-                              : 'bg-[#7aa2ff]/20 text-[#7aa2ff]'
+                              ? 'bg-[#FBBF24]/20 text-[#FBBF24]'
+                              : 'bg-[#2E7CF6]/20 text-[#2E7CF6]'
                           }`}
                         >
                           {initials || 'م'}
@@ -787,8 +787,8 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                       <span
                         className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold backdrop-blur ${
                           p.role === 'teacher'
-                            ? 'bg-[#f2c25b]/25 text-[#f2c25b]'
-                            : 'bg-black/55 text-[#c5cce0]'
+                            ? 'bg-[#FBBF24]/25 text-[#FBBF24]'
+                            : 'bg-black/55 text-[#C9D6F5]'
                         }`}
                       >
                         {p.role === 'teacher' ? 'المعلم' : 'طالب'}
@@ -801,7 +801,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                             onClick={() => {
                               setFocusedScreenId(p.userId);
                             }}
-                            className="rounded bg-[#7aa2ff]/35 p-0.5 text-[#7aa2ff] hover:bg-[#7aa2ff] hover:text-[#0b1020] cursor-pointer"
+                            className="rounded bg-[#2E7CF6]/35 p-0.5 text-[#2E7CF6] hover:bg-[#2E7CF6] hover:text-[#050A18] cursor-pointer"
                             title="عرض شاشة هذا المشارك"
                           >
                             <MonitorUp className="h-3 w-3" />
@@ -814,8 +814,8 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                             title={mutedLocally ? 'تشغيل سماع صوته' : 'كتم صوته محلياً'}
                             className={`grid h-5 w-5 place-items-center rounded bg-black/65 transition cursor-pointer ${
                               mutedLocally
-                                ? 'text-[#ff7b7b]'
-                                : 'text-[#5fd4a0] opacity-0 group-hover:opacity-100'
+                                ? 'text-[#FB7185]'
+                                : 'text-[#34D399] opacity-0 group-hover:opacity-100'
                             }`}
                           >
                             {mutedLocally ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
@@ -827,8 +827,8 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                               type="button"
                               onClick={() => void adapter?.pinParticipant(p.pinned ? null : p.userId)}
                               title={p.pinned ? 'إلغاء التثبيت' : 'تثبيت للجميع'}
-                              className={`grid h-5 w-5 place-items-center rounded bg-black/65 text-[#e7e9f0] opacity-0 group-hover:opacity-100 transition cursor-pointer ${
-                                p.pinned ? '!opacity-100 text-[#f2c25b]' : ''
+                              className={`grid h-5 w-5 place-items-center rounded bg-black/65 text-[#F4F7FF] opacity-0 group-hover:opacity-100 transition cursor-pointer ${
+                                p.pinned ? '!opacity-100 text-[#FBBF24]' : ''
                               }`}
                             >
                               {p.pinned ? <PinOff className="h-3 w-3" /> : <Pin className="h-3 w-3" />}
@@ -838,7 +838,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                                 type="button"
                                 onClick={() => void adapter?.muteStudent(p.userId)}
                                 title="كتم الصوت عن الجميع"
-                                className="grid h-5 w-5 place-items-center rounded bg-black/65 text-[#ff7b7b] opacity-0 group-hover:opacity-100 transition cursor-pointer"
+                                className="grid h-5 w-5 place-items-center rounded bg-black/65 text-[#FB7185] opacity-0 group-hover:opacity-100 transition cursor-pointer"
                               >
                                 <MicOff className="h-3 w-3" />
                               </button>
@@ -851,7 +851,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                     {/* Bottom Name + Mic Status + Live Audio Level Bar */}
                     <div className="absolute inset-x-1.5 bottom-1.5 flex flex-col gap-0.5 rounded-lg bg-black/65 px-2 py-1 text-[10.5px] backdrop-blur">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="truncate font-semibold text-[#e7e9f0]">
+                        <span className="truncate font-semibold text-[#F4F7FF]">
                           {p.name}
                           {p.isLocal ? ' (أنت)' : ''}
                         </span>
@@ -859,11 +859,11 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                           {p.audioEnabled ? (
                             <Mic
                               className={`h-3 w-3 ${
-                                p.isSpeaking ? 'text-[#5fd4a0]' : 'text-[#c5cce0]'
+                                p.isSpeaking ? 'text-[#34D399]' : 'text-[#C9D6F5]'
                               }`}
                             />
                           ) : (
-                            <MicOff className="h-3 w-3 text-[#ff7b7b]/80" />
+                            <MicOff className="h-3 w-3 text-[#FB7185]/80" />
                           )}
                         </span>
                       </div>
@@ -871,7 +871,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                         <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
                           <div
                             className={`h-full rounded-full transition-all duration-150 ${
-                              p.isSpeaking ? 'bg-[#5fd4a0]' : 'bg-[#7aa2ff]/80'
+                              p.isSpeaking ? 'bg-[#34D399]' : 'bg-[#2E7CF6]/80'
                             }`}
                             style={{ width: `${Math.max(4, Math.min(100, p.audioLevel))}%` }}
                           />
@@ -885,10 +885,10 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
           )}
 
           {/* Live Audio Channels & Microphone Streams Section */}
-          <div className="rounded-xl border border-white/10 bg-[#161922]/85 p-2 space-y-1.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="flex items-center gap-1.5 font-bold text-[#e7e9f0]">
-                <Volume2 className="h-3.5 w-3.5 text-[#5fd4a0]" />
+          <div className="rounded-xl border border-white/10 bg-[#0A1226]/85 p-2 space-y-1.5">
+            <div className="flex items-center justify-between text-[12px]">
+              <span className="flex items-center gap-1.5 font-bold text-[#F4F7FF]">
+                <Volume2 className="h-3.5 w-3.5 text-[#34D399]" />
                 <span>الأصوات والبث الصوتي ({activeAudioParticipants.length})</span>
               </span>
               <div className="flex items-center gap-1.5">
@@ -904,21 +904,21 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                   title="مستوى صوت السماع من المشاركين (انقر لكتم/تشغيل)"
                   className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9.5px] font-bold cursor-pointer ${
                     participantsVolume01 <= 0
-                      ? 'bg-[#ff7b7b]/15 text-[#ff7b7b]'
-                      : 'bg-white/10 text-[#c5cce0] hover:bg-white/15'
+                      ? 'bg-[#FB7185]/15 text-[#FB7185]'
+                      : 'bg-white/10 text-[#C9D6F5] hover:bg-white/15'
                   }`}
                 >
                   {participantsVolume01 <= 0 ? (
                     <VolumeX className="h-3 w-3" />
                   ) : (
-                    <Volume2 className="h-3 w-3 text-[#5fd4a0]" />
+                    <Volume2 className="h-3 w-3 text-[#34D399]" />
                   )}
                   <span className="font-mono nb-tabular">
                     {participantsVolume01 <= 0 ? 'مكتوم' : `${participantsVolume}%`}
                   </span>
                 </button>
                 {activeAudioParticipants.some((p) => p.isSpeaking) && (
-                  <span className="rounded bg-[#5fd4a0]/15 px-1.5 py-0.5 text-[9.5px] font-bold text-[#5fd4a0]">
+                  <span className="rounded bg-[#34D399]/15 px-1.5 py-0.5 text-[9.5px] font-bold text-[#34D399]">
                     بث صوتي نشط
                   </span>
                 )}
@@ -926,7 +926,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
             </div>
 
             {activeAudioParticipants.length === 0 ? (
-              <div className="text-[10.5px] text-[#5b6378] px-1 py-0.5">
+              <div className="text-[10.5px] text-[#7286B3] px-1 py-0.5">
                 لا يوجد ميكروفون مفعّل حالياً. شغّل الميكروفون ليسمعك جميع المشاركين.
               </div>
             ) : (
@@ -936,17 +936,17 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                   return (
                     <div
                       key={`voice-${p.userId}`}
-                      className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-[11px] ${
+                      className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-[12px] ${
                         p.isSpeaking
-                          ? 'border-[#5fd4a0]/45 bg-[#5fd4a0]/10'
-                          : 'border-white/5 bg-[#0f1117]/80'
+                          ? 'border-[#34D399]/45 bg-[#34D399]/10'
+                          : 'border-white/5 bg-[#050A18]/80'
                       }`}
                     >
                       <span
                         className={`grid h-6 w-6 shrink-0 place-items-center rounded-md ${
                           p.isSpeaking
-                            ? 'bg-[#5fd4a0]/25 text-[#5fd4a0]'
-                            : 'bg-white/5 text-[#8b93a7]'
+                            ? 'bg-[#34D399]/25 text-[#34D399]'
+                            : 'bg-white/5 text-[#A8B6D8]'
                         }`}
                       >
                         <Mic className="h-3.5 w-3.5" />
@@ -954,7 +954,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
 
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center justify-between gap-1.5">
-                          <span className="truncate font-semibold text-[#e7e9f0]">
+                          <span className="truncate font-semibold text-[#F4F7FF]">
                             {p.name}
                             {p.isLocal ? ' (أنت)' : ''}
                           </span>
@@ -962,31 +962,31 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                             <span
                               className={`rounded px-1 py-0.2 font-bold ${
                                 p.role === 'teacher'
-                                  ? 'bg-[#f2c25b]/15 text-[#f2c25b]'
-                                  : 'bg-white/10 text-[#8b93a7]'
+                                  ? 'bg-[#FBBF24]/15 text-[#FBBF24]'
+                                  : 'bg-white/10 text-[#A8B6D8]'
                               }`}
                             >
                               {p.role === 'teacher' ? 'المعلم' : 'طالب'}
                             </span>
                             {p.screenEnabled && p.screenAudioTrack && (
-                              <span className="rounded bg-[#7aa2ff]/15 px-1 text-[#7aa2ff]">
+                              <span className="rounded bg-[#2E7CF6]/15 px-1 text-[#2E7CF6]">
                                 صوت الشاشة
                               </span>
                             )}
-                            <span className="font-mono text-[#8b93a7] nb-tabular">
+                            <span className="font-mono text-[#A8B6D8] nb-tabular">
                               {p.audioLevel}%
                             </span>
                           </div>
                         </div>
 
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1f2331]">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#101B36]">
                           <div
                             className={`h-full rounded-full transition-all duration-150 ${
                               mutedLocally
-                                ? 'bg-[#5b6378]'
+                                ? 'bg-[#7286B3]'
                                 : p.isSpeaking
-                                ? 'bg-[#5fd4a0]'
-                                : 'bg-[#7aa2ff]'
+                                ? 'bg-[#34D399]'
+                                : 'bg-[#2E7CF6]'
                             }`}
                             style={{ width: `${Math.max(4, Math.min(100, p.audioLevel))}%` }}
                           />
@@ -1000,8 +1000,8 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                           title={mutedLocally ? 'تشغيل الاستماع' : 'كتم محلي'}
                           className={`grid h-6 w-6 shrink-0 place-items-center rounded-md cursor-pointer ${
                             mutedLocally
-                              ? 'bg-[#ff7b7b]/15 text-[#ff7b7b]'
-                              : 'bg-white/5 text-[#5fd4a0] hover:bg-white/15'
+                              ? 'bg-[#FB7185]/15 text-[#FB7185]'
+                              : 'bg-white/5 text-[#34D399] hover:bg-white/15'
                           }`}
                         >
                           {mutedLocally ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
@@ -1012,7 +1012,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                           type="button"
                           onClick={() => void adapter?.muteStudent(p.userId)}
                           title="كتم الطالب عن الجميع"
-                          className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-white/5 text-[#ff7b7b] hover:bg-[#ff7b7b]/20 cursor-pointer"
+                          className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-white/5 text-[#FB7185] hover:bg-[#FB7185]/20 cursor-pointer"
                         >
                           <MicOff className="h-3.5 w-3.5" />
                         </button>
@@ -1027,14 +1027,14 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
 
         {/* Device Selection Drawer */}
         {showDevices && (
-          <div className="border-t border-white/10 bg-[#161922] p-2.5 text-[11px] space-y-2 shrink-0">
+          <div className="border-t border-white/10 bg-[#0A1226] p-2.5 text-[12px] space-y-2 shrink-0">
             <div className="grid grid-cols-1 gap-1.5">
               <label className="flex items-center justify-between gap-2">
-                <span className="text-[#8b93a7] shrink-0">الميكروفون</span>
+                <span className="text-[#A8B6D8] shrink-0">الميكروفون</span>
                 <select
                   value={selectedMicId}
                   onChange={(e) => void handleDeviceChange('mic', e.target.value)}
-                  className="h-7 flex-1 rounded-lg border border-white/10 bg-[#0f1117] px-2 text-[#e7e9f0] outline-none"
+                  className="h-7 flex-1 rounded-lg border border-white/10 bg-[#050A18] px-2 text-[#F4F7FF] outline-none"
                 >
                   <option value="">الافتراضي</option>
                   {devices.mics.map((d, idx) => (
@@ -1046,11 +1046,11 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
               </label>
 
               <label className="flex items-center justify-between gap-2">
-                <span className="text-[#8b93a7] shrink-0">الكاميرا</span>
+                <span className="text-[#A8B6D8] shrink-0">الكاميرا</span>
                 <select
                   value={selectedCamId}
                   onChange={(e) => void handleDeviceChange('cam', e.target.value)}
-                  className="h-7 flex-1 rounded-lg border border-white/10 bg-[#0f1117] px-2 text-[#e7e9f0] outline-none"
+                  className="h-7 flex-1 rounded-lg border border-white/10 bg-[#050A18] px-2 text-[#F4F7FF] outline-none"
                 >
                   <option value="">الافتراضي</option>
                   {devices.cams.map((d, idx) => (
@@ -1063,11 +1063,11 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
 
               {devices.speakers.length > 0 && (
                 <label className="flex items-center justify-between gap-2">
-                  <span className="text-[#8b93a7] shrink-0">السماعة</span>
+                  <span className="text-[#A8B6D8] shrink-0">السماعة</span>
                   <select
                     value={selectedSpeakerId}
                     onChange={(e) => void handleDeviceChange('speaker', e.target.value)}
-                    className="h-7 flex-1 rounded-lg border border-white/10 bg-[#0f1117] px-2 text-[#e7e9f0] outline-none"
+                    className="h-7 flex-1 rounded-lg border border-white/10 bg-[#050A18] px-2 text-[#F4F7FF] outline-none"
                   >
                     <option value="">الافتراضي</option>
                     {devices.speakers.map((d, idx) => (
@@ -1080,23 +1080,23 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
               )}
             </div>
 
-            <label className="flex items-center justify-between pt-0.5 text-[#c5cce0] cursor-pointer">
+            <label className="flex items-center justify-between pt-0.5 text-[#C9D6F5] cursor-pointer">
               <span className="flex items-center gap-1.5">
-                <Volume2 className="h-3.5 w-3.5 text-[#7aa2ff]" />
+                <Volume2 className="h-3.5 w-3.5 text-[#2E7CF6]" />
                 <span>تضمين صوت النظام عند مشاركة الشاشة</span>
               </span>
               <input
                 type="checkbox"
                 checked={withSystemAudio}
                 onChange={(e) => setWithSystemAudio(e.target.checked)}
-                className="accent-[#7aa2ff]"
+                className="accent-[#2E7CF6]"
               />
             </label>
           </div>
         )}
 
         {/* Bottom Controls Bar */}
-        <div className="flex items-center justify-between gap-1.5 border-t border-white/10 bg-[#161922] px-2.5 py-2 text-[11px] shrink-0">
+        <div className="flex items-center justify-between gap-1.5 border-t border-white/10 bg-[#0A1226] px-2.5 py-2 text-[12px] shrink-0">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -1105,8 +1105,8 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
               title={!isTeacher && !canUseAudio ? 'غير مصرح من المعلم' : 'الميكروفون'}
               className={`inline-flex h-8 items-center gap-1 rounded-lg px-2.5 font-semibold transition cursor-pointer disabled:opacity-40 ${
                 micActive
-                  ? 'bg-[#5fd4a0]/20 text-[#5fd4a0]'
-                  : 'bg-[#1f2331] text-[#c5cce0] hover:bg-[#282d3e]'
+                  ? 'bg-[#34D399]/20 text-[#34D399]'
+                  : 'bg-[#101B36] text-[#C9D6F5] hover:bg-[#16244A]'
               }`}
             >
               {micActive ? <Mic className="h-3.5 w-3.5" /> : <MicOff className="h-3.5 w-3.5" />}
@@ -1120,8 +1120,8 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
               title={!isTeacher && !canUseCamera ? 'غير مصرح من المعلم' : 'الكاميرا'}
               className={`inline-flex h-8 items-center gap-1 rounded-lg px-2.5 font-semibold transition cursor-pointer disabled:opacity-40 ${
                 camActive
-                  ? 'bg-[#5fd4a0]/20 text-[#5fd4a0]'
-                  : 'bg-[#1f2331] text-[#c5cce0] hover:bg-[#282d3e]'
+                  ? 'bg-[#34D399]/20 text-[#34D399]'
+                  : 'bg-[#101B36] text-[#C9D6F5] hover:bg-[#16244A]'
               }`}
             >
               {camActive ? <Video className="h-3.5 w-3.5" /> : <VideoOff className="h-3.5 w-3.5" />}
@@ -1135,8 +1135,8 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
               title={!isTeacher && !canShareScreen ? 'غير مصرح من المعلم' : 'مشاركة الشاشة'}
               className={`inline-flex h-8 items-center gap-1 rounded-lg px-2.5 font-semibold transition cursor-pointer disabled:opacity-40 ${
                 screenActive
-                  ? 'bg-[#7aa2ff] text-[#0b1020]'
-                  : 'bg-[#1f2331] text-[#c5cce0] hover:bg-[#282d3e]'
+                  ? 'bg-[#2E7CF6] text-[#050A18]'
+                  : 'bg-[#101B36] text-[#C9D6F5] hover:bg-[#16244A]'
               }`}
             >
               {screenActive ? <MonitorOff className="h-3.5 w-3.5" /> : <MonitorUp className="h-3.5 w-3.5" />}
@@ -1150,8 +1150,8 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
             title="إعدادات الأجهزة والصوت"
             className={`grid h-8 w-8 place-items-center rounded-lg transition cursor-pointer ${
               showDevices
-                ? 'bg-[#7aa2ff]/20 text-[#7aa2ff]'
-                : 'bg-[#1f2331] text-[#8b93a7] hover:text-[#e7e9f0]'
+                ? 'bg-[#2E7CF6]/20 text-[#2E7CF6]'
+                : 'bg-[#101B36] text-[#A8B6D8] hover:text-[#F4F7FF]'
             }`}
           >
             <Settings2 className="h-4 w-4" />
@@ -1168,7 +1168,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
               ? `الشاشات المشاركة (${screenSharers.length})`
               : `عرض شاشة: ${screenSharers[0]?.name || ''}`
           }
-          icon={<MonitorUp className="h-3.5 w-3.5 text-[#7aa2ff]" />}
+          icon={<MonitorUp className="h-3.5 w-3.5 text-[#2E7CF6]" />}
           open={true}
           onClose={() => {
             const ownShare = screenSharers.find((s) => s.isLocal);
@@ -1186,13 +1186,13 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
           }}
           minW={280}
           minH={210}
-          bodyClassName="!p-0 !flex !flex-col !overflow-hidden bg-[#0b0d12]"
+          bodyClassName="!p-0 !flex !flex-col !overflow-hidden bg-[#050A18]"
           headerExtra={
             <button
               type="button"
               onClick={() => setScreenExpanded((v) => !v)}
               title={screenExpanded ? 'تصغير' : 'تكبير'}
-              className="grid h-6 w-6 place-items-center rounded text-[#8b93a7] hover:bg-white/10 hover:text-[#e7e9f0] cursor-pointer"
+              className="grid h-6 w-6 place-items-center rounded text-[#A8B6D8] hover:bg-white/10 hover:text-[#F4F7FF] cursor-pointer"
             >
               {screenExpanded ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
             </button>
@@ -1210,11 +1210,11 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
           onClick={() => setPermModal(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-white/10 bg-[#181b24] p-5 text-[#e7e9f0] shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-white/10 bg-[#181b24] p-5 text-[#F4F7FF] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center gap-2.5">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#ff7b7b]/15 text-[#ff7b7b]">
+              <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#FB7185]/15 text-[#FB7185]">
                 <AlertCircle className="h-5 w-5" />
               </div>
               <div>
@@ -1225,17 +1225,17 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                     ? 'إذن استخدام الكاميرا'
                     : 'صلاحية مشاركة الشاشة'}
                 </h3>
-                <p className="text-[11px] text-[#8b93a7]">يتطلب المتصفح السماح بالوصول للمتابعة</p>
+                <p className="text-[12px] text-[#A8B6D8]">يتطلب المتصفح السماح بالوصول للمتابعة</p>
               </div>
             </div>
 
-            <p className="rounded-xl border border-white/5 bg-[#0f1117] p-3 text-xs leading-6 text-[#c5cce0]">
+            <p className="rounded-xl border border-white/5 bg-[#050A18] p-3 text-xs leading-6 text-[#C9D6F5]">
               {permModal.message}
             </p>
 
             {permModal.kind === 'screen' && permModal.policyBlocked && (
-              <div className="mt-3 rounded-xl border border-[#7aa2ff]/25 bg-[#7aa2ff]/10 p-3 text-xs leading-6 text-[#d6e0f5]">
-                تم تقييد <code className="font-mono text-[#7aa2ff]">getDisplayMedia</code> داخل هذا
+              <div className="mt-3 rounded-xl border border-[#2E7CF6]/25 bg-[#2E7CF6]/10 p-3 text-xs leading-6 text-[#d6e0f5]">
+                تم تقييد <code className="font-mono text-[#2E7CF6]">getDisplayMedia</code> داخل هذا
                 الإطار المضمّن. يمكنك مشاركة مساحة السبورة مباشرة أو فتح الغرفة في تبويب مستقل.
               </div>
             )}
@@ -1244,7 +1244,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setPermModal(null)}
-                className="h-9 rounded-lg border border-white/10 px-4 font-semibold text-[#c5cce0] hover:bg-white/5 cursor-pointer"
+                className="h-9 rounded-lg border border-white/10 px-4 font-semibold text-[#C9D6F5] hover:bg-white/5 cursor-pointer"
               >
                 إغلاق
               </button>
@@ -1254,7 +1254,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                     href={window.location.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-[#1f2331] px-3.5 font-semibold text-[#e7e9f0] hover:bg-[#282d3e]"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-[#101B36] px-3.5 font-semibold text-[#F4F7FF] hover:bg-[#16244A]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     <span>فتح في تبويب جديد</span>
@@ -1262,7 +1262,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleStartBoardFallbackScreen()}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#7aa2ff] px-4 font-bold text-[#0b1020] cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2E7CF6] px-4 font-bold text-[#050A18] cursor-pointer"
                   >
                     <MonitorUp className="h-3.5 w-3.5" />
                     <span>بث السبورة بدلاً منها</span>
@@ -1278,7 +1278,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                     else if (kind === 'camera') void handleToggleCam();
                     else void handleToggleScreen();
                   }}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#7aa2ff] px-4 font-bold text-[#0b1020] cursor-pointer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2E7CF6] px-4 font-bold text-[#050A18] cursor-pointer"
                 >
                   <span>إعادة المحاولة</span>
                 </button>

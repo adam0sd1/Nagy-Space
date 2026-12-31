@@ -697,14 +697,14 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
       const wrap = el('div', { class: 'nb-poll-modal', style: 'display:flex;flex-direction:column;gap:10px' });
       const qEl = el(
         'div',
-        { style: 'font-size:15px;font-weight:700;color:#e7e9f0;line-height:1.6' },
+        { style: 'font-size:15px;font-weight:700;color:#F4F7FF;line-height:1.6' },
         esc(poll.question)
       );
       wrap.appendChild(qEl);
 
       if (poll.allow_multiple) {
         wrap.appendChild(
-          el('div', { style: 'font-size:11px;color:#8b93a7' }, 'يمكنك اختيار أكثر من إجابة')
+          el('div', { style: 'font-size:11px;color:#A8B6D8' }, 'يمكنك اختيار أكثر من إجابة')
         );
       }
 
@@ -713,12 +713,12 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
         const label = formatPollOptionLabel(opt, idx);
         const row = el('label', {
           style:
-            'display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#161922;cursor:pointer;color:#e7e9f0;font-size:13px'
+            'display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#0A1226;cursor:pointer;color:#F4F7FF;font-size:13px'
         });
         const inp = el('input', {
           type: poll.allow_multiple ? 'checkbox' : 'radio',
           name: `poll_${poll.id}`,
-          style: 'accent-color:#7aa2ff;width:16px;height:16px'
+          style: 'accent-color:#2E7CF6;width:16px;height:16px'
         }) as HTMLInputElement;
         inp.onchange = () => {
           if (!poll.allow_multiple) selected.clear();
@@ -1636,13 +1636,13 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
       {/* Live Floating Synced Timer Pill (visible whenever timer is running/paused) */}
       {timerState.status !== 'idle' && (
         <div
-          className="fixed left-1/2 top-16 z-[58] flex -translate-x-1/2 items-center gap-2 rounded-xl border border-[#f2c25b]/45 bg-[#161922]/95 px-3.5 py-1.5 text-xs font-bold text-[#e7e9f0] shadow-lg backdrop-blur"
+          className="fixed left-1/2 top-16 z-[58] flex -translate-x-1/2 items-center gap-2 rounded-xl border border-[#FBBF24]/45 bg-[#0A1226]/95 px-3.5 py-1.5 text-xs font-bold text-[#F4F7FF] shadow-lg backdrop-blur"
           dir="rtl"
         >
-          <Timer className={`h-4 w-4 ${displaySeconds <= 15 ? 'animate-pulse text-[#ff7b7b]' : 'text-[#f2c25b]'}`} />
+          <Timer className={`h-4 w-4 ${displaySeconds <= 15 ? 'animate-pulse text-[#FB7185]' : 'text-[#FBBF24]'}`} />
           <span className="font-mono text-sm nb-tabular">{formatTimerClock(displaySeconds)}</span>
           {timerState.status === 'paused' && (
-            <span className="text-[10px] text-[#8b93a7]">(متوقف مؤقتاً)</span>
+            <span className="text-[12px] text-[#A8B6D8]">(متوقف مؤقتاً)</span>
           )}
         </div>
       )}
@@ -1650,7 +1650,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
       <FloatingWindow
         id="classroom"
         title={isTeacher ? 'إدارة الحصة التفاعلية' : 'الحصة والأنشطة'}
-        icon={<Shield className="h-3.5 w-3.5 text-[#7aa2ff]" />}
+        icon={<Shield className="h-3.5 w-3.5 text-[#2E7CF6]" />}
         open={open}
         onClose={() => onOpenChange(false)}
         defaultLayout={{
@@ -1669,22 +1669,22 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
               type="button"
               onClick={onToggleMediaPanel}
               title={mediaPanelOpen ? 'إخفاء نافذة الوسائط' : 'إظهار نافذة الوسائط'}
-              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold cursor-pointer ${
+              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] font-bold cursor-pointer ${
                 mediaPanelOpen
-                  ? 'bg-[#5fd4a0]/20 text-[#5fd4a0]'
-                  : 'bg-white/10 text-[#8b93a7] hover:text-white'
+                  ? 'bg-[#34D399]/20 text-[#34D399]'
+                  : 'bg-white/10 text-[#A8B6D8] hover:text-white'
               }`}
             >
               <Radio className="h-3 w-3" />
               <span>الوسائط</span>
             </button>
             <span
-              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] font-bold ${
                 syncStatus === 'connected'
-                  ? 'bg-[#5fd4a0]/15 text-[#5fd4a0]'
+                  ? 'bg-[#34D399]/15 text-[#34D399]'
                   : syncStatus === 'offline'
-                  ? 'bg-[#ff7b7b]/15 text-[#ff7b7b]'
-                  : 'bg-[#f2c25b]/15 text-[#f2c25b]'
+                  ? 'bg-[#FB7185]/15 text-[#FB7185]'
+                  : 'bg-[#FBBF24]/15 text-[#FBBF24]'
               }`}
               title={`غرفة: ${session.room_code}`}
             >
@@ -1695,22 +1695,22 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
         }
       >
         {/* 4 Inner Tabs */}
-        <div className="grid grid-cols-4 gap-1 border-b border-white/10 bg-[#161922]/90 p-1.5 text-[11px] shrink-0">
+        <div className="grid grid-cols-4 gap-1 border-b border-white/10 bg-[#0A1226]/90 p-1.5 text-[12px] shrink-0">
           <button
             type="button"
             onClick={() => onActiveTabChange('participants')}
             className={`flex h-7 items-center justify-center gap-1 rounded-lg font-semibold transition cursor-pointer ${
               activeTab === 'participants'
-                ? 'bg-[#1f2331] text-[#7aa2ff] ring-1 ring-[#7aa2ff]/35'
+                ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35'
                 : waitingParticipants.length > 0 && isTeacher
-                ? 'text-[#f2c25b]'
-                : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                ? 'text-[#FBBF24]'
+                : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
             }`}
           >
             <Users className="h-3 w-3" />
             <span>المشاركون</span>
             {isTeacher && waitingParticipants.length > 0 && (
-              <span className="rounded bg-[#f2c25b] px-1 text-[9.5px] font-bold text-[#0b1020]">
+              <span className="rounded bg-[#FBBF24] px-1 text-[9.5px] font-bold text-[#050A18]">
                 {waitingParticipants.length}
               </span>
             )}
@@ -1721,8 +1721,8 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             onClick={() => onActiveTabChange('tools')}
             className={`flex h-7 items-center justify-center gap-1 rounded-lg font-semibold transition cursor-pointer ${
               activeTab === 'tools'
-                ? 'bg-[#1f2331] text-[#7aa2ff] ring-1 ring-[#7aa2ff]/35'
-                : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35'
+                : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
             }`}
           >
             <SlidersHorizontal className="h-3 w-3" />
@@ -1734,16 +1734,16 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             onClick={() => onActiveTabChange('activities')}
             className={`flex h-7 items-center justify-center gap-1 rounded-lg font-semibold transition cursor-pointer ${
               activeTab === 'activities'
-                ? 'bg-[#1f2331] text-[#7aa2ff] ring-1 ring-[#7aa2ff]/35'
+                ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35'
                 : raisedHands.length > 0 && isTeacher
-                ? 'text-[#f2c25b]'
-                : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                ? 'text-[#FBBF24]'
+                : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
             }`}
           >
             <BarChart3 className="h-3 w-3" />
             <span>الأنشطة</span>
             {isTeacher && raisedHands.length > 0 && (
-              <span className="rounded bg-[#f2c25b] px-1 text-[9.5px] font-bold text-[#0b1020]">
+              <span className="rounded bg-[#FBBF24] px-1 text-[9.5px] font-bold text-[#050A18]">
                 {raisedHands.length}
               </span>
             )}
@@ -1754,14 +1754,14 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             onClick={() => onActiveTabChange('chat')}
             className={`flex h-7 items-center justify-center gap-1 rounded-lg font-semibold transition cursor-pointer ${
               activeTab === 'chat'
-                ? 'bg-[#1f2331] text-[#7aa2ff] ring-1 ring-[#7aa2ff]/35'
-                : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35'
+                : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
             }`}
           >
             <MessageSquare className="h-3 w-3" />
             <span>الدردشة</span>
             {unreadChat > 0 && activeTab !== 'chat' && (
-              <span className="rounded bg-[#7aa2ff] px-1 text-[9.5px] font-bold text-[#0b1020]">
+              <span className="rounded bg-[#2E7CF6] px-1 text-[9.5px] font-bold text-[#050A18]">
                 {unreadChat}
               </span>
             )}
@@ -1774,16 +1774,16 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             {isTeacher ? (
               <>
                 {/* Room Status & Teacher Policies */}
-                <div className="rounded-xl border border-white/10 bg-[#0f1117]/75 p-2.5 space-y-2">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-[#8b93a7]">
-                      غرفة: <b className="font-mono text-[#e7e9f0]">{session.room_code}</b>
+                <div className="rounded-xl border border-white/10 bg-[#050A18]/75 p-2.5 space-y-2">
+                  <div className="flex items-center justify-between text-[12px]">
+                    <span className="text-[#A8B6D8]">
+                      غرفة: <b className="font-mono text-[#F4F7FF]">{session.room_code}</b>
                     </span>
                     <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                      className={`rounded px-1.5 py-0.5 text-[12px] font-bold ${
                         session.media_provider === 'daily'
-                          ? 'bg-[#7aa2ff]/15 text-[#7aa2ff]'
-                          : 'bg-[#5fd4a0]/15 text-[#5fd4a0]'
+                          ? 'bg-[#2E7CF6]/15 text-[#2E7CF6]'
+                          : 'bg-[#34D399]/15 text-[#34D399]'
                       }`}
                     >
                       {session.media_provider === 'daily' ? 'Daily.co SFU' : 'WebRTC P2P'}
@@ -1798,28 +1798,28 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                         void mediaAdapter?.muteAllStudents();
                         toast('تم كتم جميع الطلاب', 'ok');
                       }}
-                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-white/10 bg-[#1f2331] px-2 text-[11px] font-semibold text-[#e7e9f0] hover:border-[#ff7b7b]/50 cursor-pointer"
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-white/10 bg-[#101B36] px-2 text-[12px] font-semibold text-[#F4F7FF] hover:border-[#FB7185]/50 cursor-pointer"
                     >
-                      <VolumeX className="h-3.5 w-3.5 text-[#ff7b7b]" />
+                      <VolumeX className="h-3.5 w-3.5 text-[#FB7185]" />
                       <span>كتم الجميع</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => void handleDisableDrawForAll()}
-                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-white/10 bg-[#1f2331] px-2 text-[11px] font-semibold text-[#e7e9f0] hover:border-[#f2c25b]/50 cursor-pointer"
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-white/10 bg-[#101B36] px-2 text-[12px] font-semibold text-[#F4F7FF] hover:border-[#FBBF24]/50 cursor-pointer"
                     >
-                      <Lock className="h-3.5 w-3.5 text-[#f2c25b]" />
+                      <Lock className="h-3.5 w-3.5 text-[#FBBF24]" />
                       <span>منع الرسم</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => void handleToggleLockRoom()}
-                      className={`inline-flex h-8 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-semibold cursor-pointer ${
+                      className={`inline-flex h-8 items-center justify-center gap-1 rounded-lg border px-2 text-[12px] font-semibold cursor-pointer ${
                         session.waiting_room_enabled
-                          ? 'border-[#f2c25b]/45 bg-[#f2c25b]/15 text-[#f2c25b]'
-                          : 'border-white/10 bg-[#1f2331] text-[#c5cce0]'
+                          ? 'border-[#FBBF24]/45 bg-[#FBBF24]/15 text-[#FBBF24]'
+                          : 'border-white/10 bg-[#101B36] text-[#C9D6F5]'
                       }`}
                     >
                       <Shield className="h-3.5 w-3.5" />
@@ -1834,14 +1834,14 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                       onClick={() =>
                         void permHandle?.updateSessionPolicy({ follow_teacher: !session.follow_teacher })
                       }
-                      className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer ${
+                      className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-[12px] font-semibold cursor-pointer ${
                         session.follow_teacher
-                          ? 'border-[#7aa2ff]/45 bg-[#7aa2ff]/15 text-[#e7e9f0]'
-                          : 'border-white/10 bg-[#1f2331]/60 text-[#8b93a7]'
+                          ? 'border-[#2E7CF6]/45 bg-[#2E7CF6]/15 text-[#F4F7FF]'
+                          : 'border-white/10 bg-[#101B36]/60 text-[#A8B6D8]'
                       }`}
                     >
                       <span className="flex items-center gap-1">
-                        <Compass className="h-3.5 w-3.5 text-[#7aa2ff]" />
+                        <Compass className="h-3.5 w-3.5 text-[#2E7CF6]" />
                         <span>متابعة شاشتي</span>
                       </span>
                       <span>{session.follow_teacher ? 'نعم' : 'لا'}</span>
@@ -1854,14 +1854,14 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                         permHandle?.setLocalLockTeacherElements(next);
                         boardSync?.broadcastPolicyPatch({ lockTeacherElements: next });
                       }}
-                      className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer ${
+                      className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-[12px] font-semibold cursor-pointer ${
                         perms.lockTeacherElements
-                          ? 'border-[#f2c25b]/45 bg-[#f2c25b]/15 text-[#e7e9f0]'
-                          : 'border-white/10 bg-[#1f2331]/60 text-[#8b93a7]'
+                          ? 'border-[#FBBF24]/45 bg-[#FBBF24]/15 text-[#F4F7FF]'
+                          : 'border-white/10 bg-[#101B36]/60 text-[#A8B6D8]'
                       }`}
                     >
                       <span className="flex items-center gap-1">
-                        <Lock className="h-3.5 w-3.5 text-[#f2c25b]" />
+                        <Lock className="h-3.5 w-3.5 text-[#FBBF24]" />
                         <span>حماية عناصري</span>
                       </span>
                       <span>{perms.lockTeacherElements ? 'نعم' : 'لا'}</span>
@@ -1874,14 +1874,14 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                       onClick={() => void handleCopyRoomCode()}
                       className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2 font-semibold transition cursor-pointer ${
                         copiedRoomCode
-                          ? 'border-[#5fd4a0]/50 bg-[#5fd4a0]/15 text-[#5fd4a0]'
-                          : 'border-white/10 bg-[#1f2331] text-[#e7e9f0] hover:border-[#7aa2ff]/50 hover:bg-[#282d3e]'
+                          ? 'border-[#34D399]/50 bg-[#34D399]/15 text-[#34D399]'
+                          : 'border-white/10 bg-[#101B36] text-[#F4F7FF] hover:border-[#2E7CF6]/50 hover:bg-[#16244A]'
                       }`}
                     >
                       {copiedRoomCode ? (
-                        <Check className="h-3.5 w-3.5 text-[#5fd4a0]" />
+                        <Check className="h-3.5 w-3.5 text-[#34D399]" />
                       ) : (
-                        <Copy className="h-3.5 w-3.5 text-[#7aa2ff]" />
+                        <Copy className="h-3.5 w-3.5 text-[#2E7CF6]" />
                       )}
                       <span>{copiedRoomCode ? 'تم النسخ!' : 'نسخ كود الغرفة'}</span>
                     </button>
@@ -1890,7 +1890,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                       type="button"
                       onClick={() => void onEndSession()}
                       disabled={endingSession}
-                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-[#ff7b7b]/40 bg-[#ff7b7b]/15 px-2 font-semibold text-[#ff7b7b] hover:bg-[#ff7b7b]/25 disabled:opacity-50 cursor-pointer"
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-[#FB7185]/40 bg-[#FB7185]/15 px-2 font-semibold text-[#FB7185] hover:bg-[#FB7185]/25 disabled:opacity-50 cursor-pointer"
                     >
                       <Power className="h-3.5 w-3.5" />
                       <span>{endingSession ? 'إنهاء…' : 'إنهاء الحصة'}</span>
@@ -1902,13 +1902,13 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                 {waitingParticipants.length > 0 && (
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-[#f2c25b]">
+                      <span className="text-[12px] font-bold text-[#FBBF24]">
                         غرفة الانتظار ({waitingParticipants.length})
                       </span>
                       <button
                         type="button"
                         onClick={() => void handleAdmitAll()}
-                        className="inline-flex items-center gap-1 rounded-md bg-[#5fd4a0]/20 px-2 py-0.5 text-[10.5px] font-bold text-[#5fd4a0] hover:bg-[#5fd4a0]/30 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-md bg-[#34D399]/20 px-2 py-0.5 text-[10.5px] font-bold text-[#34D399] hover:bg-[#34D399]/30 cursor-pointer"
                       >
                         <CheckCheck className="h-3 w-3" />
                         <span>قبول الكل</span>
@@ -1919,17 +1919,17 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                       return (
                         <div
                           key={p.id}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-[#f2c25b]/30 bg-[#f2c25b]/10 px-2.5 py-2"
+                          className="flex items-center justify-between gap-2 rounded-xl border border-[#FBBF24]/30 bg-[#FBBF24]/10 px-2.5 py-2"
                         >
                           <div className="min-w-0">
                             <div className="truncate font-semibold">{info?.full_name || 'طالب'}</div>
-                            {info?.email && <div className="truncate text-[10px] text-[#8b93a7]">{info.email}</div>}
+                            {info?.email && <div className="truncate text-[12px] text-[#A8B6D8]">{info.email}</div>}
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"
                               onClick={() => void handleParticipantAction(p, { status: 'admitted' })}
-                              className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#5fd4a0] px-2 text-[11px] font-bold text-[#0b1020] cursor-pointer"
+                              className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#34D399] px-2 text-[12px] font-bold text-[#050A18] cursor-pointer"
                             >
                               <UserCheck className="h-3.5 w-3.5" />
                               <span>قبول</span>
@@ -1937,7 +1937,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                             <button
                               type="button"
                               onClick={() => void handleParticipantAction(p, { status: 'rejected' })}
-                              className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#ff7b7b]/20 px-2 text-[11px] font-bold text-[#ff7b7b] cursor-pointer"
+                              className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#FB7185]/20 px-2 text-[12px] font-bold text-[#FB7185] cursor-pointer"
                             >
                               <UserX className="h-3.5 w-3.5" />
                               <span>رفض</span>
@@ -1951,11 +1951,11 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
 
                 {/* Admitted Students Single-Row Unified Controls */}
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-bold text-[#8b93a7]">
+                  <div className="text-[12px] font-bold text-[#A8B6D8]">
                     الحاضرون ({admittedStudents.length})
                   </div>
                   {!admittedStudents.length ? (
-                    <div className="rounded-xl bg-[#1f2331]/50 py-6 text-center text-[#8b93a7]">
+                    <div className="rounded-xl bg-[#101B36]/50 py-6 text-center text-[#A8B6D8]">
                       لا يوجد طلاب منضمون بعد
                     </div>
                   ) : (
@@ -1971,17 +1971,17 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                       return (
                         <div
                           key={p.id}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#1f2331]/80 px-2.5 py-2"
+                          className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#101B36]/80 px-2.5 py-2"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
                               <span
                                 className={`h-2 w-2 rounded-full shrink-0 ${
                                   mediaState?.isSpeaking
-                                    ? 'bg-[#5fd4a0] ring-2 ring-[#5fd4a0]/40'
+                                    ? 'bg-[#34D399] ring-2 ring-[#34D399]/40'
                                     : peers.some((pr) => pr.userId === p.user_id)
-                                    ? 'bg-[#5fd4a0]'
-                                    : 'bg-[#5b6378]'
+                                    ? 'bg-[#34D399]'
+                                    : 'bg-[#7286B3]'
                                 }`}
                               />
                               <span className="truncate font-semibold">{info?.full_name || 'طالب'}</span>
@@ -1994,7 +1994,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                               type="button"
                               title="كتم الصوت الفوري"
                               onClick={() => void mediaAdapter?.muteStudent(p.user_id)}
-                              className="grid h-7 w-7 place-items-center rounded-md bg-black/30 text-[#c5cce0] hover:bg-[#ff7b7b]/20 hover:text-[#ff7b7b] cursor-pointer"
+                              className="grid h-7 w-7 place-items-center rounded-md bg-black/30 text-[#C9D6F5] hover:bg-[#FB7185]/20 hover:text-[#FB7185] cursor-pointer"
                             >
                               <MicOff className="h-3.5 w-3.5" />
                             </button>
@@ -2009,8 +2009,8 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                               }
                               className={`grid h-7 w-7 place-items-center rounded-md cursor-pointer ${
                                 p.mic_allowed
-                                  ? 'bg-[#5fd4a0]/20 text-[#5fd4a0]'
-                                  : 'bg-black/30 text-[#5b6378] hover:text-[#c5cce0]'
+                                  ? 'bg-[#34D399]/20 text-[#34D399]'
+                                  : 'bg-black/30 text-[#7286B3] hover:text-[#C9D6F5]'
                               }`}
                             >
                               <Mic className="h-3.5 w-3.5" />
@@ -2026,8 +2026,8 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                               }
                               className={`grid h-7 w-7 place-items-center rounded-md cursor-pointer ${
                                 p.cam_allowed
-                                  ? 'bg-[#5fd4a0]/20 text-[#5fd4a0]'
-                                  : 'bg-black/30 text-[#5b6378] hover:text-[#c5cce0]'
+                                  ? 'bg-[#34D399]/20 text-[#34D399]'
+                                  : 'bg-black/30 text-[#7286B3] hover:text-[#C9D6F5]'
                               }`}
                             >
                               <Video className="h-3.5 w-3.5" />
@@ -2043,8 +2043,8 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                               }
                               className={`grid h-7 w-7 place-items-center rounded-md cursor-pointer ${
                                 p.screen_allowed
-                                  ? 'bg-[#7aa2ff]/20 text-[#7aa2ff]'
-                                  : 'bg-black/30 text-[#5b6378] hover:text-[#c5cce0]'
+                                  ? 'bg-[#2E7CF6]/20 text-[#2E7CF6]'
+                                  : 'bg-black/30 text-[#7286B3] hover:text-[#C9D6F5]'
                               }`}
                             >
                               <MonitorUp className="h-3.5 w-3.5" />
@@ -2060,8 +2060,8 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                               }
                               className={`grid h-7 w-7 place-items-center rounded-md cursor-pointer ${
                                 effectiveCanDraw
-                                  ? 'bg-[#5fd4a0]/20 text-[#5fd4a0]'
-                                  : 'bg-black/30 text-[#5b6378] hover:text-[#c5cce0]'
+                                  ? 'bg-[#34D399]/20 text-[#34D399]'
+                                  : 'bg-black/30 text-[#7286B3] hover:text-[#C9D6F5]'
                               }`}
                             >
                               <PenTool className="h-3.5 w-3.5" />
@@ -2075,8 +2075,8 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                               }
                               className={`grid h-7 w-7 place-items-center rounded-md cursor-pointer ${
                                 isPinned
-                                  ? 'bg-[#f2c25b]/25 text-[#f2c25b]'
-                                  : 'bg-black/30 text-[#8b93a7] hover:text-white'
+                                  ? 'bg-[#FBBF24]/25 text-[#FBBF24]'
+                                  : 'bg-black/30 text-[#A8B6D8] hover:text-white'
                               }`}
                             >
                               {isPinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
@@ -2089,7 +2089,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                                 void mediaAdapter?.ejectStudent(p.user_id);
                                 toast(`تم إخراج ${info?.full_name || 'الطالب'} من الحصة`);
                               }}
-                              className="grid h-7 w-7 place-items-center rounded-md bg-black/30 text-[#ff7b7b]/80 hover:bg-[#ff7b7b]/25 hover:text-[#ff7b7b] cursor-pointer"
+                              className="grid h-7 w-7 place-items-center rounded-md bg-black/30 text-[#FB7185]/80 hover:bg-[#FB7185]/25 hover:text-[#FB7185] cursor-pointer"
                             >
                               <UserX className="h-3.5 w-3.5" />
                             </button>
@@ -2103,53 +2103,53 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             ) : (
               /* Student Session Info & Media Permissions Summary */
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between rounded-xl border border-white/5 bg-[#0f1117]/70 px-3 py-2">
-                  <span className="text-[#8b93a7]">الحصة</span>
-                  <span className="font-bold text-[#e7e9f0] truncate max-w-[160px]">{session.title}</span>
+                <div className="flex items-center justify-between rounded-xl border border-white/5 bg-[#050A18]/70 px-3 py-2">
+                  <span className="text-[#A8B6D8]">الحصة</span>
+                  <span className="font-bold text-[#F4F7FF] truncate max-w-[160px]">{session.title}</span>
                 </div>
-                <div className="flex items-center justify-between rounded-xl border border-white/5 bg-[#0f1117]/70 px-3 py-2">
-                  <span className="text-[#8b93a7]">كود الغرفة</span>
+                <div className="flex items-center justify-between rounded-xl border border-white/5 bg-[#050A18]/70 px-3 py-2">
+                  <span className="text-[#A8B6D8]">كود الغرفة</span>
                   <button
                     type="button"
                     onClick={() => void handleCopyRoomCode()}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-white/5 px-2 py-0.5 font-mono text-[11px] font-bold text-[#7aa2ff] hover:bg-white/10 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-white/5 px-2 py-0.5 font-mono text-[12px] font-bold text-[#2E7CF6] hover:bg-white/10 cursor-pointer"
                   >
                     <span>{session.room_code}</span>
-                    {copiedRoomCode ? <Check className="h-3 w-3 text-[#5fd4a0]" /> : <Copy className="h-3 w-3" />}
+                    {copiedRoomCode ? <Check className="h-3 w-3 text-[#34D399]" /> : <Copy className="h-3 w-3" />}
                   </button>
                 </div>
-                <div className="flex items-center justify-between rounded-xl border border-white/5 bg-[#0f1117]/70 px-3 py-2">
-                  <span className="text-[#8b93a7]">صلاحية الرسم</span>
-                  <span className={`font-bold ${perms.canDraw ? 'text-[#5fd4a0]' : 'text-[#f2c25b]'}`}>
+                <div className="flex items-center justify-between rounded-xl border border-white/5 bg-[#050A18]/70 px-3 py-2">
+                  <span className="text-[#A8B6D8]">صلاحية الرسم</span>
+                  <span className={`font-bold ${perms.canDraw ? 'text-[#34D399]' : 'text-[#FBBF24]'}`}>
                     {perms.canDraw ? 'مسموح لك بالرسم' : 'وضع المشاهدة فقط'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between rounded-xl border border-white/5 bg-[#0f1117]/70 px-3 py-2">
-                  <span className="text-[#8b93a7]">متابعة شاشة المعلم</span>
-                  <span className={`font-bold ${perms.followTeacher ? 'text-[#7aa2ff]' : 'text-[#8b93a7]'}`}>
+                <div className="flex items-center justify-between rounded-xl border border-white/5 bg-[#050A18]/70 px-3 py-2">
+                  <span className="text-[#A8B6D8]">متابعة شاشة المعلم</span>
+                  <span className={`font-bold ${perms.followTeacher ? 'text-[#2E7CF6]' : 'text-[#A8B6D8]'}`}>
                     {perms.followTeacher ? 'مفعلة' : 'حرة'}
                   </span>
                 </div>
-                <div className="rounded-xl border border-white/5 bg-[#0f1117]/70 p-2.5 space-y-1.5">
-                  <div className="text-[11px] font-semibold text-[#8b93a7]">صلاحيات الوسائط:</div>
+                <div className="rounded-xl border border-white/5 bg-[#050A18]/70 p-2.5 space-y-1.5">
+                  <div className="text-[12px] font-semibold text-[#A8B6D8]">صلاحيات الوسائط:</div>
                   <div className="flex flex-wrap gap-1.5">
                     <span
                       className={`rounded-md px-2 py-0.5 text-[10.5px] font-semibold ${
-                        perms.micAllowed ? 'bg-[#5fd4a0]/15 text-[#5fd4a0]' : 'bg-white/5 text-[#5b6378]'
+                        perms.micAllowed ? 'bg-[#34D399]/15 text-[#34D399]' : 'bg-white/5 text-[#7286B3]'
                       }`}
                     >
                       الميكروفون: {perms.micAllowed ? 'مسموح' : 'مقفل'}
                     </span>
                     <span
                       className={`rounded-md px-2 py-0.5 text-[10.5px] font-semibold ${
-                        perms.camAllowed ? 'bg-[#5fd4a0]/15 text-[#5fd4a0]' : 'bg-white/5 text-[#5b6378]'
+                        perms.camAllowed ? 'bg-[#34D399]/15 text-[#34D399]' : 'bg-white/5 text-[#7286B3]'
                       }`}
                     >
                       الكاميرا: {perms.camAllowed ? 'مسموح' : 'مقفل'}
                     </span>
                     <span
                       className={`rounded-md px-2 py-0.5 text-[10.5px] font-semibold ${
-                        perms.screenAllowed ? 'bg-[#7aa2ff]/15 text-[#7aa2ff]' : 'bg-white/5 text-[#5b6378]'
+                        perms.screenAllowed ? 'bg-[#2E7CF6]/15 text-[#2E7CF6]' : 'bg-white/5 text-[#7286B3]'
                       }`}
                     >
                       مشاركة الشاشة: {perms.screenAllowed ? 'مسموح' : 'مقفل'}
@@ -2171,7 +2171,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                       key={preset.label}
                       type="button"
                       onClick={() => void handleApplyToolPreset(preset)}
-                      className="rounded-lg border border-white/10 bg-[#1f2331] px-2.5 py-1.5 text-[11px] font-semibold text-[#e7e9f0] hover:border-[#7aa2ff]/50 cursor-pointer"
+                      className="rounded-lg border border-white/10 bg-[#101B36] px-2.5 py-1.5 text-[12px] font-semibold text-[#F4F7FF] hover:border-[#2E7CF6]/50 cursor-pointer"
                     >
                       {preset.label}
                     </button>
@@ -2184,9 +2184,9 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                     return (
                       <label
                         key={t.id}
-                        className="flex items-center justify-between rounded-xl border border-white/10 bg-[#1f2331]/70 px-3 py-2 cursor-pointer hover:bg-[#1f2331]"
+                        className="flex items-center justify-between rounded-xl border border-white/10 bg-[#101B36]/70 px-3 py-2 cursor-pointer hover:bg-[#101B36]"
                       >
-                        <span className="font-semibold text-[#e7e9f0]">{t.name}</span>
+                        <span className="font-semibold text-[#F4F7FF]">{t.name}</span>
                         <span className="relative inline-flex items-center">
                           <input
                             type="checkbox"
@@ -2194,7 +2194,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                             onChange={() => void handleToggleAllowedTool(t.id)}
                             className="peer sr-only"
                           />
-                          <span className="h-5 w-9 rounded-full bg-[#0f1117] border border-white/15 transition peer-checked:bg-[#7aa2ff] after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition peer-checked:after:-translate-x-4" />
+                          <span className="h-5 w-9 rounded-full bg-[#050A18] border border-white/15 transition peer-checked:bg-[#2E7CF6] after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition peer-checked:after:-translate-x-4" />
                         </span>
                       </label>
                     );
@@ -2203,7 +2203,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
               </>
             ) : (
               <div className="space-y-2">
-                <div className="text-[11px] font-semibold text-[#8b93a7]">
+                <div className="text-[12px] font-semibold text-[#A8B6D8]">
                   الأدوات المصرح لك باستخدامها حالياً:
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -2212,9 +2212,9 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                     return (
                       <span
                         key={tid}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#7aa2ff]/35 bg-[#7aa2ff]/12 px-2.5 py-1 text-[11px] font-semibold text-[#e7e9f0]"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#2E7CF6]/35 bg-[#2E7CF6]/12 px-2.5 py-1 text-[12px] font-semibold text-[#F4F7FF]"
                       >
-                        <Check className="h-3 w-3 text-[#7aa2ff]" />
+                        <Check className="h-3 w-3 text-[#2E7CF6]" />
                         <span>{def?.name || tid}</span>
                       </span>
                     );
@@ -2228,17 +2228,17 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
         {activeTab === 'activities' && (
           <div className="flex-1 min-h-0 overflow-y-auto p-3 text-xs space-y-3.5">
             {/* 0. Live Motivational Effects for Students */}
-            <div className="rounded-xl border border-white/10 bg-[#0f1117]/75 p-2.5 space-y-2.5">
+            <div className="rounded-xl border border-white/10 bg-[#050A18]/75 p-2.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 font-bold text-[#e7e9f0]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#f2c25b]" />
+                <span className="flex items-center gap-1.5 font-bold text-[#F4F7FF]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#FBBF24]" />
                   <span>التأثيرات التحفيزية للطلاب</span>
                 </span>
                 {isTeacher && studentOptions.length > 0 && (
                   <select
                     value={reactionTargetStudentId}
                     onChange={(e) => setReactionTargetStudentId(e.target.value)}
-                    className="h-7 max-w-[140px] rounded-lg border border-white/10 bg-[#161922] px-2 text-[11px] text-[#e7e9f0] outline-none"
+                    className="h-7 max-w-[140px] rounded-lg border border-white/10 bg-[#0A1226] px-2 text-[12px] text-[#F4F7FF] outline-none"
                     title="توجيه التفاعل إلى"
                   >
                     <option value="">للجميع</option>
@@ -2260,7 +2260,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                       type="button"
                       onClick={() => handleTriggerReaction(eff.id)}
                       title={`إطلاق تأثير: ${eff.label}`}
-                      className="group relative flex flex-col items-center justify-center gap-1 rounded-xl border border-white/10 bg-[#161922] px-1 py-2 text-center transition hover:-translate-y-0.5 hover:border-[#7aa2ff]/45 hover:bg-[#1f2331] active:scale-95 cursor-pointer"
+                      className="group relative flex flex-col items-center justify-center gap-1 rounded-xl border border-white/10 bg-[#0A1226] px-1 py-2 text-center transition hover:-translate-y-0.5 hover:border-[#2E7CF6]/45 hover:bg-[#101B36] active:scale-95 cursor-pointer"
                     >
                       {thumb ? (
                         <img
@@ -2272,7 +2272,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                       ) : (
                         <span className="text-xl leading-none">{eff.fallbackEmoji}</span>
                       )}
-                      <span className="w-full truncate text-[10px] font-semibold text-[#c5cce0] group-hover:text-white">
+                      <span className="w-full truncate text-[12px] font-semibold text-[#C9D6F5] group-hover:text-white">
                         {eff.label}
                       </span>
                     </button>
@@ -2282,20 +2282,20 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             </div>
 
             {/* 1. Hand Raise Queue */}
-            <div className="rounded-xl border border-white/10 bg-[#0f1117]/75 p-2.5 space-y-2">
+            <div className="rounded-xl border border-white/10 bg-[#050A18]/75 p-2.5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 font-bold text-[#e7e9f0]">
-                  <Hand className="h-3.5 w-3.5 text-[#f2c25b]" />
+                <span className="flex items-center gap-1.5 font-bold text-[#F4F7FF]">
+                  <Hand className="h-3.5 w-3.5 text-[#FBBF24]" />
                   <span>طابور رفع اليد ({raisedHands.length})</span>
                 </span>
                 {!isTeacher && (
                   <button
                     type="button"
                     onClick={() => void handleToggleHandRaise()}
-                    className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold cursor-pointer ${
+                    className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-bold cursor-pointer ${
                       myHandRaised
-                        ? 'bg-[#f2c25b] text-[#0b1020]'
-                        : 'bg-[#1f2331] text-[#e7e9f0] hover:bg-[#282d3e]'
+                        ? 'bg-[#FBBF24] text-[#050A18]'
+                        : 'bg-[#101B36] text-[#F4F7FF] hover:bg-[#16244A]'
                     }`}
                   >
                     <Hand className="h-3.5 w-3.5" />
@@ -2305,33 +2305,33 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
               </div>
 
               {raisedHands.length === 0 ? (
-                <div className="text-[11px] text-[#5b6378]">لا توجد أيادٍ مرفوعة حالياً</div>
+                <div className="text-[12px] text-[#7286B3]">لا توجد أيادٍ مرفوعة حالياً</div>
               ) : (
                 <div className="space-y-1.5">
                   {raisedHands.map((entry, idx) => (
                     <div
                       key={entry.userId}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-[#f2c25b]/25 bg-[#f2c25b]/10 px-2.5 py-1.5"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-[#FBBF24]/25 bg-[#FBBF24]/10 px-2.5 py-1.5"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="grid h-5 w-5 place-items-center rounded-full bg-[#f2c25b] text-[10px] font-bold text-[#0b1020] shrink-0">
+                        <span className="grid h-5 w-5 place-items-center rounded-full bg-[#FBBF24] text-[12px] font-bold text-[#050A18] shrink-0">
                           {idx + 1}
                         </span>
-                        <span className="truncate font-semibold text-[#e7e9f0]">{entry.name}</span>
+                        <span className="truncate font-semibold text-[#F4F7FF]">{entry.name}</span>
                       </div>
                       {isTeacher && (
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
                             onClick={() => void handleGrantStudentTurn(entry)}
-                            className="rounded-md bg-[#5fd4a0] px-2 py-1 text-[10px] font-bold text-[#0b1020] cursor-pointer"
+                            className="rounded-md bg-[#34D399] px-2 py-1 text-[12px] font-bold text-[#050A18] cursor-pointer"
                           >
                             السماح بالتحدث والكتابة
                           </button>
                           <button
                             type="button"
                             onClick={() => void handleDismissHand(entry)}
-                            className="rounded-md bg-white/10 px-2 py-1 text-[10px] font-semibold text-[#c5cce0] hover:bg-white/20 cursor-pointer"
+                            className="rounded-md bg-white/10 px-2 py-1 text-[12px] font-semibold text-[#C9D6F5] hover:bg-white/20 cursor-pointer"
                           >
                             خفض اليد
                           </button>
@@ -2344,13 +2344,13 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             </div>
 
             {/* 2. Synced Countdown Timer */}
-            <div className="rounded-xl border border-white/10 bg-[#0f1117]/75 p-2.5 space-y-2">
+            <div className="rounded-xl border border-white/10 bg-[#050A18]/75 p-2.5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 font-bold text-[#e7e9f0]">
-                  <Timer className="h-3.5 w-3.5 text-[#7aa2ff]" />
+                <span className="flex items-center gap-1.5 font-bold text-[#F4F7FF]">
+                  <Timer className="h-3.5 w-3.5 text-[#2E7CF6]" />
                   <span>مؤقت الحصة التنازلي</span>
                 </span>
-                <span className="font-mono text-sm font-bold text-[#f2c25b] nb-tabular">
+                <span className="font-mono text-sm font-bold text-[#FBBF24] nb-tabular">
                   {formatTimerClock(displaySeconds)}
                 </span>
               </div>
@@ -2363,26 +2363,26 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                     max={90}
                     value={timerMinInput}
                     onChange={(e) => setTimerMinInput(Math.max(0, Number(e.target.value) || 0))}
-                    className="h-7 w-14 rounded-lg border border-white/10 bg-[#161922] px-2 text-center font-mono text-[#e7e9f0] outline-none"
+                    className="h-7 w-14 rounded-lg border border-white/10 bg-[#0A1226] px-2 text-center font-mono text-[#F4F7FF] outline-none"
                     title="الدقائق"
                   />
-                  <span className="text-[#8b93a7]">د</span>
+                  <span className="text-[#A8B6D8]">د</span>
                   <input
                     type="number"
                     min={0}
                     max={59}
                     value={timerSecInput}
                     onChange={(e) => setTimerSecInput(Math.min(59, Math.max(0, Number(e.target.value) || 0)))}
-                    className="h-7 w-14 rounded-lg border border-white/10 bg-[#161922] px-2 text-center font-mono text-[#e7e9f0] outline-none"
+                    className="h-7 w-14 rounded-lg border border-white/10 bg-[#0A1226] px-2 text-center font-mono text-[#F4F7FF] outline-none"
                     title="الثواني"
                   />
-                  <span className="text-[#8b93a7]">ث</span>
+                  <span className="text-[#A8B6D8]">ث</span>
 
                   {timerState.status === 'running' ? (
                     <button
                       type="button"
                       onClick={() => void handlePauseTimer()}
-                      className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#f2c25b] px-2.5 text-[11px] font-bold text-[#0b1020] cursor-pointer"
+                      className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#FBBF24] px-2.5 text-[12px] font-bold text-[#050A18] cursor-pointer"
                     >
                       <Pause className="h-3 w-3" />
                       <span>إيقاف مؤقت</span>
@@ -2391,7 +2391,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => void handleStartTimer()}
-                      className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#5fd4a0] px-2.5 text-[11px] font-bold text-[#0b1020] cursor-pointer"
+                      className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#34D399] px-2.5 text-[12px] font-bold text-[#050A18] cursor-pointer"
                     >
                       <Play className="h-3 w-3" />
                       <span>تشغيل</span>
@@ -2401,7 +2401,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleResetTimer()}
-                    className="grid h-7 w-7 place-items-center rounded-lg bg-[#1f2331] text-[#8b93a7] hover:text-white cursor-pointer"
+                    className="grid h-7 w-7 place-items-center rounded-lg bg-[#101B36] text-[#A8B6D8] hover:text-white cursor-pointer"
                     title="إعادة ضبط"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
@@ -2411,9 +2411,9 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             </div>
 
             {/* 3. Polls / Quick Quizzes */}
-            <div className="rounded-xl border border-white/10 bg-[#0f1117]/75 p-2.5 space-y-2.5">
-              <div className="flex items-center gap-1.5 font-bold text-[#e7e9f0]">
-                <BarChart3 className="h-3.5 w-3.5 text-[#5fd4a0]" />
+            <div className="rounded-xl border border-white/10 bg-[#050A18]/75 p-2.5 space-y-2.5">
+              <div className="flex items-center gap-1.5 font-bold text-[#F4F7FF]">
+                <BarChart3 className="h-3.5 w-3.5 text-[#34D399]" />
                 <span>الاستطلاعات والاختبارات السريعة ({polls.length})</span>
               </div>
 
@@ -2424,7 +2424,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                     value={pollQuestion}
                     onChange={(e) => setPollQuestion(e.target.value)}
                     placeholder="اكتب سؤالاً سريعاً للطلاب…"
-                    className="h-8 w-full rounded-lg border border-white/10 bg-[#161922] px-2.5 text-[#e7e9f0] placeholder:text-[#5b6378] outline-none focus:border-[#7aa2ff]"
+                    className="h-8 w-full rounded-lg border border-white/10 bg-[#0A1226] px-2.5 text-[#F4F7FF] placeholder:text-[#7286B3] outline-none focus:border-[#2E7CF6]"
                   />
 
                   <div className="space-y-1.5">
@@ -2439,7 +2439,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                             )
                           }
                           placeholder={`الخيار ${idx + 1}`}
-                          className="h-7 flex-1 rounded-lg border border-white/10 bg-[#161922] px-2 text-[#e7e9f0] placeholder:text-[#5b6378] outline-none"
+                          className="h-7 flex-1 rounded-lg border border-white/10 bg-[#0A1226] px-2 text-[#F4F7FF] placeholder:text-[#7286B3] outline-none"
                         />
                         <button
                           type="button"
@@ -2451,8 +2451,8 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                           }
                           className={`grid h-7 w-7 place-items-center rounded-lg border cursor-pointer ${
                             opt.isCorrect
-                              ? 'border-[#5fd4a0]/50 bg-[#5fd4a0]/20 text-[#5fd4a0]'
-                              : 'border-white/10 bg-[#161922] text-[#5b6378]'
+                              ? 'border-[#34D399]/50 bg-[#34D399]/20 text-[#34D399]'
+                              : 'border-white/10 bg-[#0A1226] text-[#7286B3]'
                           }`}
                         >
                           <Check className="h-3.5 w-3.5" />
@@ -2461,7 +2461,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => setPollOptions((prev) => prev.filter((_, i) => i !== idx))}
-                            className="grid h-7 w-7 place-items-center rounded-lg bg-[#161922] text-[#8b93a7] hover:text-[#ff7b7b] cursor-pointer"
+                            className="grid h-7 w-7 place-items-center rounded-lg bg-[#0A1226] text-[#A8B6D8] hover:text-[#FB7185] cursor-pointer"
                           >
                             <Trash2 className="h-3 w-3" />
                           </button>
@@ -2478,18 +2478,18 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                           onClick={() =>
                             setPollOptions((prev) => [...prev, { label: '', isCorrect: false }])
                           }
-                          className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#1f2331] px-2 text-[10.5px] font-semibold text-[#c5cce0] hover:bg-[#282d3e] cursor-pointer"
+                          className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#101B36] px-2 text-[10.5px] font-semibold text-[#C9D6F5] hover:bg-[#16244A] cursor-pointer"
                         >
                           <Plus className="h-3 w-3" />
                           <span>خيار</span>
                         </button>
                       )}
-                      <label className="flex items-center gap-1 text-[10.5px] text-[#8b93a7] cursor-pointer">
+                      <label className="flex items-center gap-1 text-[10.5px] text-[#A8B6D8] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={pollAllowMulti}
                           onChange={(e) => setPollAllowMulti(e.target.checked)}
-                          className="accent-[#7aa2ff]"
+                          className="accent-[#2E7CF6]"
                         />
                         <span>متعدد</span>
                       </label>
@@ -2498,7 +2498,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                     <button
                       type="submit"
                       disabled={creatingPoll}
-                      className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#7aa2ff] px-3 text-[11px] font-bold text-[#0b1020] disabled:opacity-50 cursor-pointer"
+                      className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#2E7CF6] px-3 text-[12px] font-bold text-[#050A18] disabled:opacity-50 cursor-pointer"
                     >
                       <span>{creatingPoll ? 'نشر…' : 'نشر الاستطلاع'}</span>
                     </button>
@@ -2508,7 +2508,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
 
               {/* Polls Results / Student Voting List */}
               {polls.length === 0 ? (
-                <div className="text-[11px] text-[#5b6378]">لم تُنشأ استطلاعات في هذه الحصة بعد</div>
+                <div className="text-[12px] text-[#7286B3]">لم تُنشأ استطلاعات في هذه الحصة بعد</div>
               ) : (
                 <div className="space-y-2">
                   {polls.map((poll) => {
@@ -2520,15 +2520,15 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                     return (
                       <div
                         key={poll.id}
-                        className="rounded-lg border border-white/10 bg-[#161922] p-2.5 space-y-2"
+                        className="rounded-lg border border-white/10 bg-[#0A1226] p-2.5 space-y-2"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <div className="font-bold text-[#e7e9f0] leading-5">{poll.question}</div>
+                          <div className="font-bold text-[#F4F7FF] leading-5">{poll.question}</div>
                           <span
                             className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold shrink-0 ${
                               poll.is_active
-                                ? 'bg-[#5fd4a0]/15 text-[#5fd4a0]'
-                                : 'bg-white/10 text-[#8b93a7]'
+                                ? 'bg-[#34D399]/15 text-[#34D399]'
+                                : 'bg-white/10 text-[#A8B6D8]'
                             }`}
                           >
                             {poll.is_active ? 'نشط' : 'مغلق'}
@@ -2546,17 +2546,17 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                               return (
                                 <div key={idx} className="space-y-0.5">
                                   <div className="flex items-center justify-between text-[10.5px]">
-                                    <span className="text-[#c5cce0]">{label}</span>
+                                    <span className="text-[#C9D6F5]">{label}</span>
                                     {isTeacher && (
-                                      <span className="font-mono text-[#8b93a7] nb-tabular">
+                                      <span className="font-mono text-[#A8B6D8] nb-tabular">
                                         {pct}% ({count})
                                       </span>
                                     )}
                                   </div>
                                   {isTeacher && (
-                                    <div className="h-1.5 overflow-hidden rounded-full bg-[#0f1117]">
+                                    <div className="h-1.5 overflow-hidden rounded-full bg-[#050A18]">
                                       <div
-                                        className="h-full rounded-full bg-[#7aa2ff]"
+                                        className="h-full rounded-full bg-[#2E7CF6]"
                                         style={{ width: `${pct}%` }}
                                       />
                                     </div>
@@ -2571,7 +2571,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => openStudentPollModal(poll)}
-                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#7aa2ff] px-3 text-[11px] font-bold text-[#0b1020] cursor-pointer"
+                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#2E7CF6] px-3 text-[12px] font-bold text-[#050A18] cursor-pointer"
                           >
                             <span>فتح نافذة التصويت</span>
                           </button>
@@ -2579,13 +2579,13 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
 
                         {isTeacher && (
                           <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
-                            <span className="text-[10px] text-[#8b93a7]">{totalVotes} مشارك</span>
+                            <span className="text-[12px] text-[#A8B6D8]">{totalVotes} مشارك</span>
                             <div className="flex items-center gap-1.5">
                               {poll.is_active && (
                                 <button
                                   type="button"
                                   onClick={() => void handleClosePoll(poll.id)}
-                                  className="rounded-md bg-[#ff7b7b]/15 px-2 py-1 text-[10px] font-semibold text-[#ff7b7b] hover:bg-[#ff7b7b]/25 cursor-pointer"
+                                  className="rounded-md bg-[#FB7185]/15 px-2 py-1 text-[12px] font-semibold text-[#FB7185] hover:bg-[#FB7185]/25 cursor-pointer"
                                 >
                                   إغلاق الاستطلاع
                                 </button>
@@ -2593,7 +2593,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleInsertPollMarkdown(poll)}
-                                className="inline-flex items-center gap-1 rounded-md bg-[#7aa2ff]/15 px-2 py-1 text-[10px] font-semibold text-[#7aa2ff] hover:bg-[#7aa2ff]/25 cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded-md bg-[#2E7CF6]/15 px-2 py-1 text-[12px] font-semibold text-[#2E7CF6] hover:bg-[#2E7CF6]/25 cursor-pointer"
                               >
                                 <FileText className="h-3 w-3" />
                                 <span>إدراج النتائج في السبورة</span>
@@ -2613,8 +2613,8 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
         {activeTab === 'chat' && (
           <div className="flex flex-1 min-h-0 flex-col">
             {/* Teacher Chat Enable/Disable Switch */}
-            <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#161922]/80 px-3 py-2 text-[11px] shrink-0">
-              <span className={session.chat_enabled ? 'text-[#5fd4a0] font-semibold' : 'text-[#ff7b7b] font-semibold'}>
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#0A1226]/80 px-3 py-2 text-[12px] shrink-0">
+              <span className={session.chat_enabled ? 'text-[#34D399] font-semibold' : 'text-[#FB7185] font-semibold'}>
                 {session.chat_enabled ? 'الدردشة مفتوحة للجميع' : 'الدردشة مغلقة للطلاب'}
               </span>
               {isTeacher && (
@@ -2625,8 +2625,8 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                   }
                   className={`inline-flex h-6 items-center gap-1 rounded-md px-2 text-[10.5px] font-bold cursor-pointer ${
                     session.chat_enabled
-                      ? 'bg-[#ff7b7b]/15 text-[#ff7b7b]'
-                      : 'bg-[#5fd4a0]/20 text-[#5fd4a0]'
+                      ? 'bg-[#FB7185]/15 text-[#FB7185]'
+                      : 'bg-[#34D399]/20 text-[#34D399]'
                   }`}
                 >
                   {session.chat_enabled ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />}
@@ -2638,7 +2638,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             {/* Messages Timeline */}
             <div ref={chatScrollRef} className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 select-text">
               {mergedMessages.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center gap-1.5 text-center text-xs text-[#5b6378]">
+                <div className="flex h-full flex-col items-center justify-center gap-1.5 text-center text-xs text-[#7286B3]">
                   <MessageSquare className="h-6 w-6 opacity-60" />
                   <span>لا توجد رسائل بعد في هذه الحصة</span>
                 </div>
@@ -2650,31 +2650,31 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                       key={m.id}
                       className={`rounded-xl border p-2.5 text-xs ${
                         mine
-                          ? 'border-[#7aa2ff]/35 bg-[#7aa2ff]/10'
-                          : 'border-white/10 bg-[#0f1117]/80'
+                          ? 'border-[#2E7CF6]/35 bg-[#2E7CF6]/10'
+                          : 'border-white/10 bg-[#050A18]/80'
                       }`}
                     >
                       <div className="mb-1 flex items-center justify-between gap-2 text-[10.5px]">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="truncate font-bold text-[#e7e9f0]">{m.senderName}</span>
+                          <span className="truncate font-bold text-[#F4F7FF]">{m.senderName}</span>
                           {m.isTeacherSender && (
-                            <span className="rounded bg-[#f2c25b]/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-[#f2c25b]">
+                            <span className="rounded bg-[#FBBF24]/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-[#FBBF24]">
                               معلم
                             </span>
                           )}
                           {m.isPrivate && (
-                            <span className="rounded bg-[#f2c25b]/20 px-1.5 py-0.5 text-[9.5px] font-semibold text-[#f2c25b]">
+                            <span className="rounded bg-[#FBBF24]/20 px-1.5 py-0.5 text-[9.5px] font-semibold text-[#FBBF24]">
                               {mine || isTeacher ? `خاص ← ${m.recipientName}` : 'خاص لك من المعلم'}
                             </span>
                           )}
                         </div>
-                        <span className="font-mono text-[10px] text-[#5b6378] nb-tabular shrink-0">
+                        <span className="font-mono text-[12px] text-[#7286B3] nb-tabular shrink-0">
                           {formatMsgTime(m.createdAt)}
                         </span>
                       </div>
 
                       {m.content && (
-                        <p className="whitespace-pre-wrap break-words leading-5 text-[#e7e9f0]">{m.content}</p>
+                        <p className="whitespace-pre-wrap break-words leading-5 text-[#F4F7FF]">{m.content}</p>
                       )}
 
                       {m.attachments.length > 0 && (
@@ -2691,13 +2691,13 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                             return (
                               <div
                                 key={att.id}
-                                className="rounded-lg border border-white/10 bg-[#161922]/90 p-2 space-y-1.5"
+                                className="rounded-lg border border-white/10 bg-[#0A1226]/90 p-2 space-y-1.5"
                               >
                                 {isImg && (
                                   <img
                                     src={safeUrl}
                                     alt={att.name}
-                                    className="max-h-40 w-full rounded-md object-contain bg-[#0b0d12]"
+                                    className="max-h-40 w-full rounded-md object-contain bg-[#050A18]"
                                   />
                                 )}
                                 {isVid && (
@@ -2709,13 +2709,13 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                                       e.currentTarget.volume = boardVolume01;
                                       e.currentTarget.muted = boardVolume01 <= 0;
                                     }}
-                                    className="max-h-44 w-full rounded-md bg-[#0b0d12]"
+                                    className="max-h-44 w-full rounded-md bg-[#050A18]"
                                   />
                                 )}
                                 {isAud && (
                                   <div className="space-y-1">
                                     {att.kind === 'voice' && (
-                                      <div className="flex items-center justify-between text-[10px] text-[#5fd4a0] font-semibold">
+                                      <div className="flex items-center justify-between text-[12px] text-[#34D399] font-semibold">
                                         <span className="flex items-center gap-1">
                                           <Mic className="h-3 w-3" />
                                           <span>رسالة صوتية</span>
@@ -2740,7 +2740,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                                   </div>
                                 )}
                                 {att.kind === 'voice' && !safeUrl && (
-                                  <div className="flex items-center justify-between text-[10px] text-[#5fd4a0] font-semibold">
+                                  <div className="flex items-center justify-between text-[12px] text-[#34D399] font-semibold">
                                     <span className="flex items-center gap-1">
                                       <Mic className="h-3 w-3" />
                                       <span>
@@ -2754,7 +2754,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                                         <button
                                           type="button"
                                           onClick={() => void resolveAttachmentPath(att.storagePath!, true)}
-                                          className="inline-flex items-center gap-1 rounded bg-white/10 px-1.5 py-0.5 text-[9.5px] text-[#e7e9f0] hover:bg-white/20 cursor-pointer"
+                                          className="inline-flex items-center gap-1 rounded bg-white/10 px-1.5 py-0.5 text-[9.5px] text-[#F4F7FF] hover:bg-white/20 cursor-pointer"
                                         >
                                           <RotateCcw className="h-2.5 w-2.5" />
                                           <span>إعادة</span>
@@ -2769,13 +2769,13 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                                   </div>
                                 )}
                                 {(!isAud || att.kind !== 'voice') && !(att.kind === 'voice' && !safeUrl) && (
-                                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                                  <div className="flex items-center justify-between gap-2 text-[12px]">
                                     <div className="flex items-center gap-1.5 min-w-0">
-                                      <AttIcon className="h-3.5 w-3.5 shrink-0 text-[#7aa2ff]" />
-                                      <span className="truncate font-semibold text-[#e7e9f0]" title={att.name}>
+                                      <AttIcon className="h-3.5 w-3.5 shrink-0 text-[#2E7CF6]" />
+                                      <span className="truncate font-semibold text-[#F4F7FF]" title={att.name}>
                                         {att.name}
                                       </span>
-                                      <span className="font-mono text-[10px] text-[#8b93a7] nb-tabular shrink-0">
+                                      <span className="font-mono text-[12px] text-[#A8B6D8] nb-tabular shrink-0">
                                         {formatFileSize(att.size)}
                                       </span>
                                     </div>
@@ -2786,7 +2786,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         title="تنزيل الملف"
-                                        className="inline-flex h-6 items-center gap-1 rounded-md bg-white/10 px-2 text-[10px] font-semibold text-[#e7e9f0] hover:bg-[#7aa2ff] hover:text-[#0b1020] shrink-0"
+                                        className="inline-flex h-6 items-center gap-1 rounded-md bg-white/10 px-2 text-[12px] font-semibold text-[#F4F7FF] hover:bg-[#2E7CF6] hover:text-[#050A18] shrink-0"
                                       >
                                         <Download className="h-3 w-3" />
                                         <span>تنزيل</span>
@@ -2795,13 +2795,13 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                                       <button
                                         type="button"
                                         onClick={() => void resolveAttachmentPath(att.storagePath!, true)}
-                                        className="inline-flex h-6 items-center gap-1 rounded-md bg-white/10 px-2 text-[10px] font-semibold text-[#e7e9f0] hover:bg-white/20 shrink-0 cursor-pointer"
+                                        className="inline-flex h-6 items-center gap-1 rounded-md bg-white/10 px-2 text-[12px] font-semibold text-[#F4F7FF] hover:bg-white/20 shrink-0 cursor-pointer"
                                       >
                                         <RotateCcw className="h-3 w-3" />
                                         <span>إعادة</span>
                                       </button>
                                     ) : (
-                                      <span className="text-[10px] text-[#8b93a7] shrink-0">جارٍ التحميل…</span>
+                                      <span className="text-[12px] text-[#A8B6D8] shrink-0">جارٍ التحميل…</span>
                                     )}
                                   </div>
                                 )}
@@ -2819,16 +2819,16 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             {/* Chat Input & Teacher Audience Selector + Any-File + Voice Note */}
             <form
               onSubmit={(e) => void handleSendChat(e)}
-              className="border-t border-white/10 bg-[#161922] p-2.5 space-y-2 shrink-0"
+              className="border-t border-white/10 bg-[#0A1226] p-2.5 space-y-2 shrink-0"
             >
               {isTeacher && (
-                <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                  <div className="flex items-center gap-1 rounded-lg bg-[#0f1117] p-0.5">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 text-[12px]">
+                  <div className="flex items-center gap-1 rounded-lg bg-[#050A18] p-0.5">
                     <button
                       type="button"
                       onClick={() => setChatTarget('group')}
                       className={`rounded-md px-2 py-0.5 font-semibold cursor-pointer ${
-                        chatTarget === 'group' ? 'bg-[#7aa2ff] text-[#0b1020]' : 'text-[#8b93a7]'
+                        chatTarget === 'group' ? 'bg-[#2E7CF6] text-[#050A18]' : 'text-[#A8B6D8]'
                       }`}
                     >
                       المجموعة
@@ -2837,7 +2837,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                       type="button"
                       onClick={() => setChatTarget('student')}
                       className={`rounded-md px-2 py-0.5 font-semibold cursor-pointer ${
-                        chatTarget === 'student' ? 'bg-[#f2c25b] text-[#0b1020]' : 'text-[#8b93a7]'
+                        chatTarget === 'student' ? 'bg-[#FBBF24] text-[#050A18]' : 'text-[#A8B6D8]'
                       }`}
                     >
                       طالب محدد
@@ -2847,7 +2847,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                     <select
                       value={selectedStudentId}
                       onChange={(e) => setSelectedStudentId(e.target.value)}
-                      className="h-7 max-w-[170px] rounded-lg border border-[#f2c25b]/35 bg-[#0f1117] px-2 text-[#e7e9f0] outline-none"
+                      className="h-7 max-w-[170px] rounded-lg border border-[#FBBF24]/35 bg-[#050A18] px-2 text-[#F4F7FF] outline-none"
                     >
                       {!studentOptions.length ? (
                         <option value="">لا يوجد طلاب</option>
@@ -2869,23 +2869,23 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                   {pendingAttachments.map((item) => (
                     <div
                       key={item.id}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10.5px] text-[#e7e9f0] max-w-full ${
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10.5px] text-[#F4F7FF] max-w-full ${
                         item.kind === 'voice'
-                          ? 'border-[#5fd4a0]/40 bg-[#5fd4a0]/12'
-                          : 'border-[#7aa2ff]/35 bg-[#7aa2ff]/10'
+                          ? 'border-[#34D399]/40 bg-[#34D399]/12'
+                          : 'border-[#2E7CF6]/35 bg-[#2E7CF6]/10'
                       }`}
                     >
                       {item.kind === 'voice' ? (
-                        <Mic className="h-3 w-3 shrink-0 text-[#5fd4a0]" />
+                        <Mic className="h-3 w-3 shrink-0 text-[#34D399]" />
                       ) : (
-                        <Paperclip className="h-3 w-3 shrink-0 text-[#7aa2ff]" />
+                        <Paperclip className="h-3 w-3 shrink-0 text-[#2E7CF6]" />
                       )}
                       <span className="truncate max-w-[140px]" title={item.file.name}>
                         {item.kind === 'voice'
                           ? `رسالة صوتية (${formatTimerClock(item.durationSec || 1)})`
                           : item.file.name}
                       </span>
-                      <span className="font-mono text-[9.5px] text-[#8b93a7] nb-tabular shrink-0">
+                      <span className="font-mono text-[9.5px] text-[#A8B6D8] nb-tabular shrink-0">
                         {formatFileSize(item.file.size)}
                       </span>
                       <button
@@ -2895,7 +2895,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                           setPendingAttachments((prev) => prev.filter((x) => x.id !== item.id));
                         }}
                         title="إزالة المرفق"
-                        className="text-[#8b93a7] hover:text-[#ff7b7b] cursor-pointer"
+                        className="text-[#A8B6D8] hover:text-[#FB7185] cursor-pointer"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -2906,9 +2906,9 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
 
               {/* Live Voice Note Recording Banner */}
               {isRecordingVoice && (
-                <div className="flex items-center justify-between gap-2 rounded-lg border border-[#ff7b7b]/40 bg-[#ff7b7b]/12 px-2.5 py-1.5 text-[11px]">
-                  <div className="flex items-center gap-2 text-[#ff7b7b] font-semibold">
-                    <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#ff7b7b]" />
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-[#FB7185]/40 bg-[#FB7185]/12 px-2.5 py-1.5 text-[12px]">
+                  <div className="flex items-center gap-2 text-[#FB7185] font-semibold">
+                    <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#FB7185]" />
                     <span>جارٍ تسجيل رسالة صوتية…</span>
                     <span className="font-mono nb-tabular">{formatTimerClock(voiceRecordSec)}</span>
                   </div>
@@ -2917,7 +2917,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                       type="button"
                       onClick={() => void handleAttachRecordedVoice()}
                       title="إيقاف وإرفاق للمعاينة"
-                      className="inline-flex h-6 items-center gap-1 rounded bg-[#1f2331] px-2 text-[10px] font-semibold text-[#e7e9f0] hover:bg-[#282d3e] cursor-pointer"
+                      className="inline-flex h-6 items-center gap-1 rounded bg-[#101B36] px-2 text-[12px] font-semibold text-[#F4F7FF] hover:bg-[#16244A] cursor-pointer"
                     >
                       <Square className="h-2.5 w-2.5 fill-current" />
                       <span>إيقاف</span>
@@ -2926,7 +2926,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                       type="button"
                       onClick={handleCancelVoiceRecording}
                       title="إلغاء التسجيل"
-                      className="grid h-6 w-6 place-items-center rounded bg-black/30 text-[#ff7b7b] hover:bg-[#ff7b7b]/25 cursor-pointer"
+                      className="grid h-6 w-6 place-items-center rounded bg-black/30 text-[#FB7185] hover:bg-[#FB7185]/25 cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -2961,7 +2961,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                   disabled={!isTeacher && !session.chat_enabled}
                   onClick={() => chatFileInputRef.current?.click()}
                   title="إرفاق أي نوع من الملفات"
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-[#0f1117] text-[#c5cce0] hover:border-[#7aa2ff]/50 hover:text-[#7aa2ff] disabled:opacity-40 cursor-pointer"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-[#050A18] text-[#C9D6F5] hover:border-[#2E7CF6]/50 hover:text-[#2E7CF6] disabled:opacity-40 cursor-pointer"
                 >
                   <Paperclip className="h-3.5 w-3.5" />
                 </button>
@@ -2975,8 +2975,8 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                   title={isRecordingVoice ? 'إيقاف التسجيل' : 'تسجيل رسالة صوتية (Voice Note)'}
                   className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border transition disabled:opacity-40 cursor-pointer ${
                     isRecordingVoice
-                      ? 'border-[#ff7b7b]/60 bg-[#ff7b7b]/20 text-[#ff7b7b]'
-                      : 'border-white/10 bg-[#0f1117] text-[#c5cce0] hover:border-[#5fd4a0]/50 hover:text-[#5fd4a0]'
+                      ? 'border-[#FB7185]/60 bg-[#FB7185]/20 text-[#FB7185]'
+                      : 'border-white/10 bg-[#050A18] text-[#C9D6F5] hover:border-[#34D399]/50 hover:text-[#34D399]'
                   }`}
                 >
                   {isRecordingVoice ? <Square className="h-3.5 w-3.5 fill-current" /> : <Mic className="h-3.5 w-3.5" />}
@@ -2996,7 +2996,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                         }…`
                       : 'اكتب رسالتك هنا…'
                   }
-                  className="h-8 w-0 min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0f1117] px-2.5 text-xs text-[#e7e9f0] placeholder:text-[#5b6378] outline-none focus:border-[#7aa2ff] disabled:opacity-50"
+                  className="h-8 w-0 min-w-0 flex-1 rounded-lg border border-white/10 bg-[#050A18] px-2.5 text-xs text-[#F4F7FF] placeholder:text-[#7286B3] outline-none focus:border-[#2E7CF6] disabled:opacity-50"
                 />
 
                 <button
@@ -3007,7 +3007,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                     (!isTeacher && !session.chat_enabled) ||
                     (isTeacher && chatTarget === 'student' && !selectedStudentId)
                   }
-                  className="grid h-8 w-9 shrink-0 place-items-center rounded-lg bg-[#7aa2ff] text-[#0b1020] disabled:opacity-40 cursor-pointer"
+                  className="grid h-8 w-9 shrink-0 place-items-center rounded-lg bg-[#2E7CF6] text-[#050A18] disabled:opacity-40 cursor-pointer"
                 >
                   <Send className="h-3.5 w-3.5" />
                 </button>

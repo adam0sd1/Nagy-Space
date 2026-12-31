@@ -17,7 +17,7 @@ export const RichMathContent: React.FC<RichMathContentProps> = ({
   omml,
   mediaUrl,
   className = '',
-  imageClassName = 'mt-2 max-h-64 max-w-full rounded-xl border border-white/10 bg-[#0b1020] object-contain p-1'
+  imageClassName = 'mt-2 max-h-64 max-w-full rounded-xl border border-white/10 bg-[#050A18] object-contain p-1'
 }) => {
   const segments = useMemo(() => extractMixedMathSegments(text || '', omml), [text, omml]);
   const safeImg = isSafeMediaUrl(mediaUrl) ? mediaUrl!.trim() : '';
@@ -52,7 +52,7 @@ export const RichMathContent: React.FC<RichMathContentProps> = ({
               <div
                 key={idx}
                 dir="ltr"
-                className="my-2 overflow-x-auto rounded-lg bg-[#0b1020]/60 px-3 py-2 text-center"
+                className="my-2 overflow-x-auto rounded-lg bg-[#050A18]/60 px-3 py-2 text-center"
                 dangerouslySetInnerHTML={{ __html: renderedHtml }}
               />
             ) : (
@@ -107,19 +107,19 @@ export const MathEquationHelperBar: React.FC<{
   const convertedPreview = useMemo(() => convertOmmlToLatex(ommlDraft), [ommlDraft]);
 
   return (
-    <div className="rounded-xl border border-white/10 bg-[#0b1020]/70 p-2.5 space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <span className="inline-flex items-center gap-1.5 font-bold text-[#7aa2ff]">
+    <div className="rounded-xl border border-white/10 bg-[#050A18]/70 p-2.5 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+        <span className="inline-flex items-center gap-1.5 font-bold text-[#2E7CF6]">
           <Sigma className="h-3.5 w-3.5" />
           <span>إدراج رموز ومعادلات الفيزياء والرياضيات (LaTeX & OMML)</span>
         </span>
         <button
           type="button"
           onClick={() => setShowOmmlBox((v) => !v)}
-          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold cursor-pointer ${
+          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[12px] font-semibold cursor-pointer ${
             showOmmlBox
-              ? 'border-[#5fd4a0]/50 bg-[#5fd4a0]/15 text-[#5fd4a0]'
-              : 'border-white/10 bg-[#161922] text-[#c5cce0] hover:border-[#7aa2ff]/40'
+              ? 'border-[#34D399]/50 bg-[#34D399]/15 text-[#34D399]'
+              : 'border-white/10 bg-[#0A1226] text-[#C9D6F5] hover:border-[#2E7CF6]/40'
           }`}
         >
           <Code2 className="h-3 w-3" />
@@ -133,7 +133,7 @@ export const MathEquationHelperBar: React.FC<{
             key={s.label}
             type="button"
             onClick={() => onInsertLatex(s.tex)}
-            className="rounded-lg border border-white/10 bg-[#161922] px-2 py-1 text-[11px] text-[#e7e9f0] hover:border-[#7aa2ff]/50 hover:text-[#7aa2ff] cursor-pointer"
+            className="rounded-lg border border-white/10 bg-[#0A1226] px-2 py-1 text-[12px] text-[#F4F7FF] hover:border-[#2E7CF6]/50 hover:text-[#2E7CF6] cursor-pointer"
             title={s.tex}
           >
             {s.label}
@@ -142,13 +142,13 @@ export const MathEquationHelperBar: React.FC<{
       </div>
 
       {showOmmlBox && (
-        <div className="rounded-xl border border-[#5fd4a0]/30 bg-[#121725] p-3 space-y-2">
-          <div className="flex items-center justify-between text-[11px] text-[#8b93a7]">
+        <div className="rounded-xl border border-[#34D399]/30 bg-[#121725] p-3 space-y-2">
+          <div className="flex items-center justify-between text-[12px] text-[#A8B6D8]">
             <span>الصق كود OMML (مثل &lt;m:oMath&gt;...&lt;/m:oMath&gt;) لتحويله فوراً أو إرفاقه بالسؤال:</span>
             <button
               type="button"
               onClick={() => setShowOmmlBox(false)}
-              className="text-[#8b93a7] hover:text-white cursor-pointer"
+              className="text-[#A8B6D8] hover:text-white cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -162,13 +162,13 @@ export const MathEquationHelperBar: React.FC<{
               onChangeOmml?.(e.target.value);
             }}
             placeholder='<m:oMath><m:f><m:num><m:r><m:t>F</m:t></m:r></m:num><m:den><m:r><m:t>m</m:t></m:r></m:den></m:f></m:oMath>'
-            className="w-full rounded-lg border border-white/10 bg-[#0b1020] p-2 font-mono text-[11px] text-[#e7e9f0] focus:border-[#5fd4a0] focus:outline-none"
+            className="w-full rounded-lg border border-white/10 bg-[#050A18] p-2 font-mono text-[12px] text-[#F4F7FF] focus:border-[#34D399] focus:outline-none"
           />
           {convertedPreview && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#0b1020] px-3 py-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#050A18] px-3 py-2 text-xs">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-3.5 w-3.5 text-[#5fd4a0]" />
-                <span className="text-[#8b93a7]">معاينة:</span>
+                <Sparkles className="h-3.5 w-3.5 text-[#34D399]" />
+                <span className="text-[#A8B6D8]">معاينة:</span>
                 <RichMathContent text={`$${convertedPreview}$`} />
               </div>
               <button
@@ -178,7 +178,7 @@ export const MathEquationHelperBar: React.FC<{
                   if (!onChangeOmml) setOmmlDraft('');
                   setShowOmmlBox(false);
                 }}
-                className="rounded-lg bg-[#5fd4a0] px-2.5 py-1 text-[11px] font-bold text-[#071a12] cursor-pointer"
+                className="rounded-lg bg-[#34D399] px-2.5 py-1 text-[12px] font-bold text-[#06231A] cursor-pointer"
               >
                 إدراج في نص السؤال
               </button>

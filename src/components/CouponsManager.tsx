@@ -545,11 +545,11 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
 
   if (tablesUnavailable) {
     return (
-      <div className="nb-card border-[#f2c25b]/35 bg-[#f2c25b]/8 p-6 text-center space-y-3">
-        <Ticket className="mx-auto h-8 w-8 text-[#f2c25b]" />
-        <h3 className="text-[16px] font-bold text-[#e7e9ee]">جداول الكوبونات غير مفعّلة بعد في قاعدة البيانات</h3>
-        <p className="mx-auto max-w-xl text-[13px] text-[#9aa1b3]">
-          يرجى تشغيل ملف الترحيل <code className="text-[#7aa2ff]" dir="ltr">supabase/migration_admin_schedule_coupons.sql</code> في Supabase SQL Editor لتفعيل نظام الكوبونات والمدفوعات بالكامل.
+      <div className="nb-card border-[#FBBF24]/35 bg-[#FBBF24]/8 p-6 text-center space-y-3">
+        <Ticket className="mx-auto h-8 w-8 text-[#FBBF24]" />
+        <h3 className="text-[16px] font-bold text-[#F4F7FF]">الميزة دي بتتجهز وهتفتح قريب</h3>
+        <p className="mx-auto max-w-xl text-[13px] text-[#A8B6D8]">
+          بنجهّز لك اشتراكي وباقتي وأكواد الدخول دلوقتي. ارجع بعد شوية واضغط إعادة التحقق، وهتلاقيها جاهزة.
         </p>
         <div>
           <button type="button" onClick={() => void onReload()} className="nb-btn h-9 px-4 text-xs">
@@ -564,12 +564,12 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
   return (
     <div className="space-y-5">
       {tablesError && (
-        <div className="nb-card border-[#ff7b7b]/40 bg-[#ff7b7b]/10 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="nb-card border-[#FB7185]/40 bg-[#FB7185]/10 p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
-            <AlertTriangle className="h-5 w-5 text-[#ff7b7b] shrink-0 mt-0.5" />
+            <AlertTriangle className="h-5 w-5 text-[#FB7185] shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <div className="text-[13.5px] font-bold text-[#ffd2d2]">تنبيه قاعدة البيانات — الكوبونات</div>
-              <div className="text-[12.5px] text-[#f4b6b6] mt-0.5 break-words">{tablesError}</div>
+              <div className="text-[13.5px] font-bold text-[#ffd2d2]">حصلت مشكلة صغيرة في تحميل الأكواد</div>
+              <div className="text-[12.5px] text-[#f4b6b6] mt-0.5 break-words">معلش، جرّب إعادة المحاولة بعد شوية — أكوادك محفوظة ومفيش حاجة ضاعت.</div>
             </div>
           </div>
           <button type="button" onClick={() => void onReload()} className="nb-btn h-9 px-3 text-xs shrink-0">
@@ -581,20 +581,20 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="nb-card p-4">
-          <div className="text-[12px] text-[#8d94a5]">إجمالي الكوبونات</div>
-          <div className="nb-tabular mt-1 text-[24px] font-extrabold text-[#e7e9ee]">{stats.total}</div>
+          <div className="text-[12px] text-[#A8B6D8]">إجمالي الكوبونات</div>
+          <div className="nb-tabular mt-1 text-[24px] font-extrabold text-[#F4F7FF]">{stats.total}</div>
         </div>
         <div className="nb-card p-4">
-          <div className="text-[12px] text-[#8d94a5]">الكوبونات النشطة المتاحة</div>
-          <div className="nb-tabular mt-1 text-[24px] font-extrabold text-[#5fd4a0]">{stats.active}</div>
+          <div className="text-[12px] text-[#A8B6D8]">الكوبونات النشطة المتاحة</div>
+          <div className="nb-tabular mt-1 text-[24px] font-extrabold text-[#34D399]">{stats.active}</div>
         </div>
         <div className="nb-card p-4">
-          <div className="text-[12px] text-[#8d94a5]">مرات الاستخدام المنفذة</div>
-          <div className="nb-tabular mt-1 text-[24px] font-extrabold text-[#7aa2ff]">{stats.used}</div>
+          <div className="text-[12px] text-[#A8B6D8]">مرات الاستخدام المنفذة</div>
+          <div className="nb-tabular mt-1 text-[24px] font-extrabold text-[#2E7CF6]">{stats.used}</div>
         </div>
         <div className="nb-card p-4">
-          <div className="text-[12px] text-[#8d94a5]">إجمالي قيمة الخصومات</div>
-          <div className="nb-tabular mt-1 text-[24px] font-extrabold text-[#f2c25b]">{stats.discountTotal}</div>
+          <div className="text-[12px] text-[#A8B6D8]">إجمالي قيمة الخصومات</div>
+          <div className="nb-tabular mt-1 text-[24px] font-extrabold text-[#FBBF24]">{stats.discountTotal}</div>
         </div>
       </div>
 
@@ -602,12 +602,12 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
       <div className="nb-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-[17px] font-bold text-[#e7e9ee]">
-              <Ticket className="h-5 w-5 text-[#f2c25b]" />
-              <span>إدارة كوبونات الدفع والاشتراك</span>
+            <h2 className="flex items-center gap-2 text-[17px] font-bold text-[#F4F7FF]">
+              <Ticket className="h-5 w-5 text-[#FBBF24]" />
+              <span>اشتراكي وباقتي — أكواد الدخول</span>
             </h2>
-            <p className="mt-0.5 text-[12.5px] text-[#8d94a5]">
-              أنشئ كوبونات فردية أو دفعات كاملة وتصديرها/استيرادها عبر ملفات إكسيل، مع تحديد نطاق العمل وعدد الاستخدامات.
+            <p className="mt-0.5 text-[12.5px] text-[#A8B6D8]">
+              اعمل أكواد دخول لطالب واحد أو دفعة كاملة لمجموعتك، وحدّد كل كود يفتح إيه ويتستخدم كام مرة.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -620,7 +620,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                 }}
                 className="nb-btn h-10 whitespace-nowrap shrink-0 px-3.5 text-xs"
               >
-                <Download className="h-4 w-4 text-[#5fd4a0]" />
+                <Download className="h-4 w-4 text-[#34D399]" />
                 <span>تصدير إكسيل (.xlsx)</span>
               </button>
             )}
@@ -631,10 +631,10 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                 setShowCreateForm(false);
               }}
               className={`nb-btn h-10 whitespace-nowrap shrink-0 px-3.5 text-xs ${
-                showBatchPanel ? 'border-[#5fd4a0]/50 bg-[#5fd4a0]/15 text-[#5fd4a0]' : ''
+                showBatchPanel ? 'border-[#34D399]/50 bg-[#34D399]/15 text-[#34D399]' : ''
               }`}
             >
-              <FileSpreadsheet className="h-4 w-4 text-[#5fd4a0]" />
+              <FileSpreadsheet className="h-4 w-4 text-[#34D399]" />
               <span>{showBatchPanel ? 'إغلاق الدفعة والإكسيل' : 'دفعة كوبونات / إكسيل'}</span>
             </button>
             <button
@@ -652,7 +652,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
         </div>
 
         {lastBatchDownload && lastBatchDownload.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#5fd4a0]/35 bg-[#5fd4a0]/10 px-4 py-3 text-xs">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#34D399]/35 bg-[#34D399]/10 px-4 py-3 text-xs">
             <span className="font-semibold text-[#d7f9ea]">
               آخر دفعة تم إنشاؤها: <strong className="nb-tabular">{lastBatchDownload.length}</strong> كوبون جاهز للاستخدام.
             </span>
@@ -660,7 +660,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
               <button
                 type="button"
                 onClick={() => exportCouponsToExcel(lastBatchDownload, excelMaps, 'nagy-space-coupons-batch')}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#5fd4a0] px-3 font-bold text-[#071a12] whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#34D399] px-3 font-bold text-[#06231A] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>تنزيل ملف إكسيل الدفعة (.xlsx)</span>
@@ -668,7 +668,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
               <button
                 type="button"
                 onClick={() => setLastBatchDownload(null)}
-                className="text-[#8d94a5] hover:text-[#e7e9ee] p-1 cursor-pointer"
+                className="text-[#A8B6D8] hover:text-[#F4F7FF] p-1 cursor-pointer"
                 title="إخفاء"
               >
                 <X className="h-4 w-4" />
@@ -678,16 +678,16 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
         )}
 
         {showBatchPanel && (
-          <div className="mt-5 space-y-5 border-t border-[#262b3d] pt-5">
+          <div className="mt-5 space-y-5 border-t border-[#16244A] pt-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-1 rounded-xl border border-[#262b3d] bg-[#0f1117] p-1 text-xs">
+              <div className="flex items-center gap-1 rounded-xl border border-[#16244A] bg-[#050A18] p-1 text-xs">
                 <button
                   type="button"
                   onClick={() => setBatchTab('generate')}
                   className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 font-bold whitespace-nowrap shrink-0 cursor-pointer ${
                     batchTab === 'generate'
-                      ? 'bg-[#5fd4a0] text-[#071a12]'
-                      : 'text-[#8d94a5] hover:text-[#e7e9ee]'
+                      ? 'bg-[#34D399] text-[#06231A]'
+                      : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
                   }`}
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5" />
@@ -698,8 +698,8 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                   onClick={() => setBatchTab('import')}
                   className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 font-bold whitespace-nowrap shrink-0 cursor-pointer ${
                     batchTab === 'import'
-                      ? 'bg-[#7aa2ff] text-[#0b1020]'
-                      : 'text-[#8d94a5] hover:text-[#e7e9ee]'
+                      ? 'bg-[#2E7CF6] text-[#050A18]'
+                      : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
                   }`}
                 >
                   <Upload className="h-3.5 w-3.5" />
@@ -951,12 +951,12 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                       value={batchNotes}
                       onChange={(e) => setBatchNotes(e.target.value)}
                     />
-                    <label className="inline-flex items-center gap-2 text-xs text-[#c5cce0] cursor-pointer">
+                    <label className="inline-flex items-center gap-2 text-xs text-[#C9D6F5] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={batchAutoDownloadExcel}
                         onChange={(e) => setBatchAutoDownloadExcel(e.target.checked)}
-                        className="h-4 w-4 accent-[#5fd4a0]"
+                        className="h-4 w-4 accent-[#34D399]"
                       />
                       <span>تنزيل ملف إكسيل (.xlsx) تلقائياً بعد الإنشاء</span>
                     </label>
@@ -978,12 +978,12 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
               </form>
             ) : (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0f1117] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#050A18] p-4">
                   <div className="space-y-1">
-                    <div className="text-sm font-bold text-[#e7e9ee]">
+                    <div className="text-sm font-bold text-[#F4F7FF]">
                       رفع ملف إكسيل لإنشاء كوبونات دفعة واحدة
                     </div>
-                    <p className="text-xs text-[#8d94a5]">
+                    <p className="text-xs text-[#A8B6D8]">
                       نزّل القالب الجاهز (يحتوي على ورقة دليل بأسماء مجموعاتك وحصصك وطلابك)، املأ الصفوف، ثم ارفعه هنا للمعاينة والحفظ دفعة واحدة.
                     </p>
                   </div>
@@ -1001,7 +1001,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                       }
                       className="nb-btn h-9 px-3.5 text-xs whitespace-nowrap shrink-0"
                     >
-                      <Download className="h-3.5 w-3.5 text-[#7aa2ff]" />
+                      <Download className="h-3.5 w-3.5 text-[#2E7CF6]" />
                       <span>تحميل قالب إكسيل (.xlsx)</span>
                     </button>
 
@@ -1023,19 +1023,19 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <label className="inline-flex items-center gap-2 text-[#c5cce0] cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-[#C9D6F5] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={excelAutoGenerateCodes}
                       onChange={(e) => setExcelAutoGenerateCodes(e.target.checked)}
-                      className="h-4 w-4 accent-[#7aa2ff]"
+                      className="h-4 w-4 accent-[#2E7CF6]"
                     />
                     <span>توليد كود عشوائي تلقائياً للصفوف التي يكون عمود الكود فيها فارغاً</span>
                   </label>
 
                   {isAdmin && (
                     <div className="flex items-center gap-2">
-                      <span className="text-[#8d94a5]">المعلم الافتراضي للكوبونات العامة:</span>
+                      <span className="text-[#A8B6D8]">المعلم الافتراضي للكوبونات العامة:</span>
                       <select
                         className="nb-input h-8 w-auto min-w-[180px] text-xs"
                         value={excelDefaultTeacherId}
@@ -1055,14 +1055,14 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                 </div>
 
                 {excelParsedRows.length > 0 && (
-                  <div className="space-y-3 rounded-xl border border-[#262b3d] bg-[#0f1117] p-4">
+                  <div className="space-y-3 rounded-xl border border-[#16244A] bg-[#050A18] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="text-xs text-[#c5cce0] nb-tabular">
-                        الملف: <strong className="text-[#e7e9ee]">{excelFileName}</strong> · الإجمالي:{' '}
+                      <div className="text-xs text-[#C9D6F5] nb-tabular">
+                        الملف: <strong className="text-[#F4F7FF]">{excelFileName}</strong> · الإجمالي:{' '}
                         <strong>{excelParsedRows.length}</strong> صف · جاهز للحفظ:{' '}
-                        <strong className="text-[#5fd4a0]">{validExcelRows.length}</strong>
+                        <strong className="text-[#34D399]">{validExcelRows.length}</strong>
                         {excelParsedRows.length - validExcelRows.length > 0 && (
-                          <span className="text-[#ff7b7b]">
+                          <span className="text-[#FB7185]">
                             {' '}
                             · أخطاء: {excelParsedRows.length - validExcelRows.length}
                           </span>
@@ -1098,7 +1098,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                     <div className="max-h-72 overflow-auto">
                       <table className="w-full border-collapse text-right text-xs nb-tabular">
                         <thead>
-                          <tr className="border-b border-[#262b3d] text-[11px] text-[#8d94a5]">
+                          <tr className="border-b border-[#16244A] text-[12px] text-[#A8B6D8]">
                             <th className="py-2 px-2.5">#</th>
                             <th className="py-2 px-2.5">الكود</th>
                             <th className="py-2 px-2.5">العنوان</th>
@@ -1109,34 +1109,34 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                             <th className="py-2 px-2.5">الحالة</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#262b3d]">
+                        <tbody className="divide-y divide-[#16244A]">
                           {excelParsedRows.map((row) => (
                             <tr key={`${row.rowNumber}-${row.code}`}>
-                              <td className="py-2 px-2.5 text-[#8d94a5]">{row.rowNumber}</td>
-                              <td className="py-2 px-2.5 font-mono font-bold text-[#f2c25b]" dir="ltr">
+                              <td className="py-2 px-2.5 text-[#A8B6D8]">{row.rowNumber}</td>
+                              <td className="py-2 px-2.5 font-mono font-bold text-[#FBBF24]" dir="ltr">
                                 {row.code || '—'}
                                 {row.autoGeneratedCode && (
-                                  <span className="mr-1.5 font-sans text-[10px] font-normal text-[#7aa2ff]">
+                                  <span className="mr-1.5 font-sans text-[12px] font-normal text-[#2E7CF6]">
                                     (تلقائي)
                                   </span>
                                 )}
                               </td>
-                              <td className="py-2 px-2.5 text-[#e7e9ee]">{row.title}</td>
-                              <td className="py-2 px-2.5 text-[#c5cce0]">{row.scopeLabel}</td>
-                              <td className="py-2 px-2.5 text-[#8d94a5]">{row.studentLabel}</td>
-                              <td className="py-2 px-2.5 text-[#e7e9ee]">
+                              <td className="py-2 px-2.5 text-[#F4F7FF]">{row.title}</td>
+                              <td className="py-2 px-2.5 text-[#C9D6F5]">{row.scopeLabel}</td>
+                              <td className="py-2 px-2.5 text-[#A8B6D8]">{row.studentLabel}</td>
+                              <td className="py-2 px-2.5 text-[#F4F7FF]">
                                 {row.discount_type === 'full'
                                   ? '100%'
                                   : row.discount_type === 'percent'
                                     ? `${row.discount_value}%`
                                     : `${row.discount_value}`}
                               </td>
-                              <td className="py-2 px-2.5 text-[#c5cce0]">{row.max_uses}</td>
+                              <td className="py-2 px-2.5 text-[#C9D6F5]">{row.max_uses}</td>
                               <td className="py-2 px-2.5">
                                 {row.errors.length === 0 ? (
-                                  <span className="font-semibold text-[#5fd4a0]">جاهز</span>
+                                  <span className="font-semibold text-[#34D399]">جاهز</span>
                                 ) : (
-                                  <span className="font-semibold text-[#ff7b7b]">{row.errors.join(' · ')}</span>
+                                  <span className="font-semibold text-[#FB7185]">{row.errors.join(' · ')}</span>
                                 )}
                               </td>
                             </tr>
@@ -1152,7 +1152,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
         )}
 
         {showCreateForm && (
-          <form onSubmit={handleCreateCoupon} className="mt-5 space-y-4 border-t border-[#262b3d] pt-5">
+          <form onSubmit={handleCreateCoupon} className="mt-5 space-y-4 border-t border-[#16244A] pt-5">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               <div>
                 <label className="nb-label">كود الكوبون *</label>
@@ -1406,7 +1406,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
       <div className="nb-card p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="relative min-w-[220px] flex-1">
-            <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8d94a5]" />
+            <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A8B6D8]" />
             <input
               className="nb-input pr-9"
               placeholder="ابحث بالكود، الاسم، المجموعة، الحصة، أو الطالب..."
@@ -1428,7 +1428,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                 type="button"
                 onClick={() => setStatusFilter(btn.id)}
                 className={`nb-btn h-9 whitespace-nowrap shrink-0 px-3 text-[12.5px] ${
-                  statusFilter === btn.id ? 'border-[#4d8dff] bg-[#4d8dff]/18 text-[#e7e9ee]' : ''
+                  statusFilter === btn.id ? 'border-[#2E7CF6] bg-[#2E7CF6]/18 text-[#F4F7FF]' : ''
                 }`}
               >
                 {btn.label}
@@ -1449,14 +1449,14 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
         </div>
 
         {filteredCoupons.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#262b3d] py-10 text-center text-[13.5px] text-[#8d94a5]">
-            لا توجد كوبونات مطابقة للتصفية الحالية.
+          <div className="rounded-xl border border-dashed border-[#16244A] py-10 text-center text-[13.5px] text-[#A8B6D8]">
+            مفيش أكواد مطابقة للفلتر ده — جرّب تغيّره، أو اعمل أول كود من الزر اللي فوق.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-right text-[13px] nb-tabular">
               <thead>
-                <tr className="border-b border-[#262b3d] text-[12px] text-[#8d94a5]">
+                <tr className="border-b border-[#16244A] text-[12px] text-[#A8B6D8]">
                   <th className="py-2.5 px-3 font-semibold">الكود</th>
                   <th className="py-2.5 px-3 font-semibold">النطاق والتخصيص</th>
                   <th className="py-2.5 px-3 font-semibold">الخصم</th>
@@ -1465,7 +1465,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                   <th className="py-2.5 px-3 font-semibold text-left">إجراءات</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#262b3d]">
+              <tbody className="divide-y divide-[#16244A]">
                 {filteredCoupons.map((c) => {
                   const targetGroup = c.group_id ? groupMap.get(c.group_id) : null;
                   const targetSession = c.session_id ? sessionMap.get(c.session_id) : null;
@@ -1476,36 +1476,36 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                   const pct = Math.min(100, Math.round((c.used_count / Math.max(1, c.max_uses)) * 100));
 
                   return (
-                    <tr key={c.id} className="hover:bg-[#191d28]/70">
+                    <tr key={c.id} className="hover:bg-[#0A1226]/70">
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2">
-                          <code className="font-mono text-[13.5px] font-bold tracking-wider text-[#f2c25b]" dir="ltr">
+                          <code className="font-mono text-[13.5px] font-bold tracking-wider text-[#FBBF24]" dir="ltr">
                             {c.code}
                           </code>
                           <button
                             type="button"
                             onClick={() => copyToClipboard(c.code, `تم نسخ الكود ${c.code}`)}
-                            className="text-[#8d94a5] hover:text-[#e7e9ee]"
+                            className="text-[#A8B6D8] hover:text-[#F4F7FF]"
                             title="نسخ الكود"
                           >
                             <Copy className="h-3.5 w-3.5" />
                           </button>
                         </div>
-                        {c.title && <div className="mt-0.5 text-[11.5px] text-[#9aa1b3]">{c.title}</div>}
+                        {c.title && <div className="mt-0.5 text-[11.5px] text-[#A8B6D8]">{c.title}</div>}
                       </td>
                       <td className="py-3 px-3">
-                        <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-[#e7e9ee]">
-                          <Layers className="h-3.5 w-3.5 text-[#7aa2ff]" />
+                        <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-[#F4F7FF]">
+                          <Layers className="h-3.5 w-3.5 text-[#2E7CF6]" />
                           {c.scope_type === 'all' && <span>اشتراك عام</span>}
                           {c.scope_type === 'group' && <span>مجموعة: {targetGroup?.name || 'محددة'}</span>}
                           {c.scope_type === 'session' && <span>حصة: {targetSession?.title || 'محددة'}</span>}
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11.5px] text-[#8d94a5]">
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11.5px] text-[#A8B6D8]">
                           <span className="inline-flex items-center gap-1">
                             {targetStudent ? (
                               <>
-                                <UserCheck className="h-3 w-3 text-[#5fd4a0]" />
-                                <span className="text-[#5fd4a0]">لطالب: {targetStudent.full_name}</span>
+                                <UserCheck className="h-3 w-3 text-[#34D399]" />
+                                <span className="text-[#34D399]">لطالب: {targetStudent.full_name}</span>
                               </>
                             ) : (
                               <>
@@ -1519,46 +1519,46 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                           )}
                         </div>
                       </td>
-                      <td className="py-3 px-3 font-semibold text-[#e7e9ee]">
+                      <td className="py-3 px-3 font-semibold text-[#F4F7FF]">
                         {c.discount_type === 'full'
                           ? 'تغطية 100%'
                           : c.discount_type === 'percent'
                             ? `${c.discount_value}% خصم`
                             : `${c.discount_value} خصم ثابت`}
                         {c.granted_sessions_count != null && c.scope_type !== 'session' && (
-                          <div className="mt-0.5 text-[11px] font-normal text-[#7aa2ff]">
+                          <div className="mt-0.5 text-[12px] font-normal text-[#2E7CF6]">
                             {c.granted_sessions_count} حصص للباقة
                           </div>
                         )}
                       </td>
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-[#e7e9ee]">
+                          <span className="font-bold text-[#F4F7FF]">
                             {c.used_count} / {c.max_uses}
                           </span>
-                          <span className="text-[11px] text-[#8d94a5]">
+                          <span className="text-[12px] text-[#A8B6D8]">
                             ({c.max_uses === 1 ? 'مرة واحدة' : 'متعدد'})
                           </span>
                         </div>
-                        <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-[#262b3d]">
+                        <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-[#16244A]">
                           <div
-                            className={`h-full ${exhausted ? 'bg-[#ff7b7b]' : 'bg-[#4d8dff]'}`}
+                            className={`h-full ${exhausted ? 'bg-[#FB7185]' : 'bg-[#2E7CF6]'}`}
                             style={{ width: `${pct}%` }}
                           />
                         </div>
                       </td>
                       <td className="py-3 px-3">
                         {!c.is_active ? (
-                          <span className="text-[12px] font-semibold text-[#8d94a5]">معطل</span>
+                          <span className="text-[12px] font-semibold text-[#A8B6D8]">معطل</span>
                         ) : expired ? (
-                          <span className="text-[12px] font-semibold text-[#ff7b7b]">منتهي الصلاحية</span>
+                          <span className="text-[12px] font-semibold text-[#FB7185]">منتهي الصلاحية</span>
                         ) : exhausted ? (
-                          <span className="text-[12px] font-semibold text-[#f2c25b]">مكتمل الاستخدام</span>
+                          <span className="text-[12px] font-semibold text-[#FBBF24]">مكتمل الاستخدام</span>
                         ) : (
-                          <span className="text-[12px] font-semibold text-[#5fd4a0]">نشط وجاهز</span>
+                          <span className="text-[12px] font-semibold text-[#34D399]">نشط وجاهز</span>
                         )}
                         {c.expires_at && (
-                          <div className="mt-0.5 text-[11px] text-[#8d94a5]">
+                          <div className="mt-0.5 text-[12px] text-[#A8B6D8]">
                             حتى {formatArDateTime(c.expires_at)}
                           </div>
                         )}
@@ -1573,9 +1573,9 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                             title={c.is_active ? 'تعطيل الكوبون' : 'تفعيل الكوبون'}
                           >
                             {c.is_active ? (
-                              <ToggleRight className="h-4 w-4 text-[#5fd4a0]" />
+                              <ToggleRight className="h-4 w-4 text-[#34D399]" />
                             ) : (
-                              <ToggleLeft className="h-4 w-4 text-[#8d94a5]" />
+                              <ToggleLeft className="h-4 w-4 text-[#A8B6D8]" />
                             )}
                             <span>{c.is_active ? 'تعطيل' : 'تفعيل'}</span>
                           </button>
@@ -1583,7 +1583,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                             type="button"
                             disabled={busyId === c.id}
                             onClick={() => setDeleteTarget(c)}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#ff7b7b]/35 bg-[#ff7b7b]/10 text-[#ff7b7b] hover:bg-[#ff7b7b]/20"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#FB7185]/35 bg-[#FB7185]/10 text-[#FB7185] hover:bg-[#FB7185]/20"
                             title="حذف الكوبون"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -1602,18 +1602,18 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
       {/* Redemptions History */}
       <div className="nb-card p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-[15px] font-bold text-[#e7e9ee]">سجل عمليات الدفع وتفعيل الكوبونات</h3>
-          <span className="nb-tabular text-[12px] text-[#8d94a5]">{redemptions.length} عملية</span>
+          <h3 className="text-[15px] font-bold text-[#F4F7FF]">مين فعّل باقته؟</h3>
+          <span className="nb-tabular text-[12px] text-[#A8B6D8]">{redemptions.length} عملية</span>
         </div>
         {redemptions.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#262b3d] py-7 text-center text-[13px] text-[#8d94a5]">
-            لم يتم استخدام أي كوبون دفع بعد.
+          <div className="rounded-xl border border-dashed border-[#16244A] py-7 text-center text-[13px] text-[#A8B6D8]">
+            لسه محدش فعّل كود — أول طالب يفعّل باقته هيظهر هنا.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-right text-[12.5px] nb-tabular">
               <thead>
-                <tr className="border-b border-[#262b3d] text-[11.5px] text-[#8d94a5]">
+                <tr className="border-b border-[#16244A] text-[11.5px] text-[#A8B6D8]">
                   <th className="py-2 px-3 font-semibold">الطالب</th>
                   <th className="py-2 px-3 font-semibold">الكود</th>
                   <th className="py-2 px-3 font-semibold">العنصر المفتوح</th>
@@ -1621,7 +1621,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                   <th className="py-2 px-3 font-semibold">التاريخ</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#262b3d]">
+              <tbody className="divide-y divide-[#16244A]">
                 {redemptions.slice(0, 40).map((r) => {
                   const st = studentMap.get(r.student_id);
                   const cp = couponMap.get(r.coupon_id);
@@ -1632,17 +1632,17 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                   return (
                     <tr key={r.id}>
                       <td className="py-2.5 px-3">
-                        <div className="font-semibold text-[#e7e9ee]">{st?.full_name || 'طالب'}</div>
-                        {st?.email && <div className="text-[11px] text-[#8d94a5]">{st.email}</div>}
+                        <div className="font-semibold text-[#F4F7FF]">{st?.full_name || 'طالب'}</div>
+                        {st?.email && <div className="text-[12px] text-[#A8B6D8]">{st.email}</div>}
                       </td>
-                      <td className="py-2.5 px-3 font-mono font-bold text-[#f2c25b]" dir="ltr">
+                      <td className="py-2.5 px-3 font-mono font-bold text-[#FBBF24]" dir="ltr">
                         {cp?.code || '—'}
                       </td>
-                      <td className="py-2.5 px-3 text-[#cdd6ea]">{targetLabel}</td>
-                      <td className="py-2.5 px-3 text-[#5fd4a0] font-semibold">
+                      <td className="py-2.5 px-3 text-[#C9D6F5]">{targetLabel}</td>
+                      <td className="py-2.5 px-3 text-[#34D399] font-semibold">
                         {r.discount_applied} (الصافي {r.final_price})
                       </td>
-                      <td className="py-2.5 px-3 text-[#8d94a5]">{formatArDateTime(r.redeemed_at)}</td>
+                      <td className="py-2.5 px-3 text-[#A8B6D8]">{formatArDateTime(r.redeemed_at)}</td>
                     </tr>
                   );
                 })}
@@ -1655,10 +1655,10 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
       {/* Delete Confirmation Modal */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060913]/80 p-4 backdrop-blur-sm">
-          <div className="nb-card w-full max-w-md border-[#ff7b7b]/40 p-6">
-            <h3 className="text-[16px] font-bold text-[#e7e9ee]">تأكيد حذف الكوبون</h3>
-            <p className="mt-2 text-[13px] text-[#9aa1b3]">
-              هل أنت متأكد من حذف الكوبون <code className="font-mono text-[#f2c25b]">{deleteTarget.code}</code>؟ لن يتمكن الطلاب من استخدامه بعد الحذف.
+          <div className="nb-card w-full max-w-md border-[#FB7185]/40 p-6">
+            <h3 className="text-[16px] font-bold text-[#F4F7FF]">تأكيد حذف الكوبون</h3>
+            <p className="mt-2 text-[13px] text-[#A8B6D8]">
+              هل أنت متأكد من حذف الكوبون <code className="font-mono text-[#FBBF24]">{deleteTarget.code}</code>؟ لن يتمكن الطلاب من استخدامه بعد الحذف.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setDeleteTarget(null)} className="nb-btn">

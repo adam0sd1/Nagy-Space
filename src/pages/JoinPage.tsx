@@ -11,7 +11,7 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
   const cleanCode = (code || '').trim().toUpperCase();
 
   const [manualCode, setManualCode] = useState(cleanCode);
-  const [statusMsg, setStatusMsg] = useState('جارٍ التحقق من كود الدعوة والانضمام…');
+  const [statusMsg, setStatusMsg] = useState('بنجهز دخولك يا بطل…');
   const [errorMsg, setErrorMsg] = useState('');
   const [processing, setProcessing] = useState(Boolean(cleanCode));
 
@@ -48,7 +48,7 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
 
     if (!isConfigured || !supabase) {
       setProcessing(false);
-      setErrorMsg('لم يتم ضبط مفاتيح الاتصال بـ Supabase بعد.');
+      setErrorMsg('الخدمة بتتجهز، جرّب تاني بعد شوية.');
       return;
     }
 
@@ -61,7 +61,7 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
 
     if (profile.role === 'admin') {
       setProcessing(false);
-      setErrorMsg('أنت مسجل الدخول بحساب مدير المنصة. روابط الدعوة مخصصة للطلاب والمعلمين.');
+      setErrorMsg('أنت داخل بحساب الإدارة، وروابط الدعوة دي معمولة للطلاب والمسترين.');
       return;
     }
 
@@ -70,7 +70,7 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
       setProcessing(true);
       setErrorMsg('');
       setCouponGate(null);
-      setStatusMsg('جارٍ التحقق من الكود وتجهيز دخولك…');
+      setStatusMsg('بنتأكد من الكود ونجهز مكانك…');
 
       try {
         if (profile.role === 'teacher') {
@@ -81,7 +81,7 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
             .maybeSingle();
           if (cancelled) return;
           if (sess?.room_code) {
-            toast('تم فتح غرفة الحصة', 'ok');
+            toast('حصتك اتفتحت، يلا بينا!', 'ok');
             navigate(`/room/${encodeURIComponent(sess.room_code)}`, true);
             return;
           }
@@ -99,7 +99,7 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
 
           setProcessing(false);
           setErrorMsg(
-            'أنت مسجل الدخول بحساب معلم. روابط الدعوة مخصصة للطلاب للانضمام، أو تأكد أن الحصة/المجموعة تابعة لحسابك.'
+            'أنت داخل بحساب مستر، وروابط الدعوة دي للطلاب. اتأكد إن الحصة أو المجموعة دي بتاعتك.'
           );
           return;
         }
@@ -111,9 +111,9 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
 
         if (!sessErr) {
           if (part?.status === 'waiting') {
-            toast('تم إدخالك غرفة الانتظار بانتظار قبول المعلم', 'ok');
+            toast('أنت في غرفة الانتظار، المستر هيقبلك حالًا', 'ok');
           } else {
-            toast('تم الانضمام للحصة بنجاح', 'ok');
+            toast('أهلاً بيك في حصتك يا بطل!', 'ok');
           }
           navigate(`/room/${encodeURIComponent(cleanCode)}`, true);
           return;
@@ -138,7 +138,7 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
           if (cancelled) return;
 
           if (!grpErr) {
-            toast('تم انضمامك إلى المجموعة بنجاح!', 'ok');
+            toast('أهلاً بيك في مجموعتك يا بطل!', 'ok');
             navigate('/student', true);
             return;
           }
@@ -153,27 +153,27 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
               targetTitle: grpCoupon.targetTitle || cleanCode
             });
           } else if (grpMsg.includes('Invalid group invite code')) {
-            setErrorMsg('كود الدعوة غير صالح أو غير موجود في الحصص أو المجموعات.');
+            setErrorMsg('الكود ده مش موجود في الحصص أو المجموعات. اتأكد منه وجرّب تاني.');
           } else {
-            setErrorMsg(grpMsg || 'تعذر الانضمام باستخدام هذا الكود.');
+            setErrorMsg('مقدرناش ندخّلك بالكود ده. جرّب تاني بعد شوية، ولو المشكلة فضلت كلّم المستر.');
           }
           return;
         }
 
         setProcessing(false);
         if (errText.includes('already ended')) {
-          setErrorMsg('هذه الحصة قد انتهت بالفعل ولا يمكن الانضمام إليها.');
+          setErrorMsg('الحصة دي خلصت خلاص. استنى الحصة الجاية يا بطل.');
         } else if (errText.includes('not enrolled')) {
-          setErrorMsg('هذه الحصة مخصصة لمجموعة لم تنضم إليها بعد.');
+          setErrorMsg('الحصة دي لمجموعة لسه منضمتش ليها. انضم لمجموعتك الأول.');
         } else if (errText.includes('not permitted')) {
-          setErrorMsg('غير مسموح لك بالدخول إلى هذه الحصة.');
+          setErrorMsg('مش مسموح تدخل الحصة دي. لو شايف إن ده غلط، كلّم المستر.');
         } else {
-          setErrorMsg(errText || 'تعذر الانضمام للحصة.');
+          setErrorMsg('مقدرناش ندخّلك الحصة دلوقتي. جرّب تاني بعد شوية.');
         }
       } catch (err: any) {
         if (!cancelled) {
           setProcessing(false);
-          setErrorMsg(err?.message || 'حدث خطأ أثناء معالجة رابط الدعوة.');
+          setErrorMsg('حصلت مشكلة صغيرة واحنا بندخّلك. جرّب تاني بعد شوية.');
         }
       }
     })();
@@ -195,7 +195,7 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
     if (!supabase || !couponGate) return;
     const clean = couponCode.trim().toUpperCase();
     if (clean.length < 3) {
-      setCouponError('أدخل كود الكوبون أولاً (3 أحرف على الأقل).');
+      setCouponError('اكتب كود الكوبون الأول (3 حروف على الأقل).');
       return;
     }
 
@@ -213,25 +213,27 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
       return;
     }
 
-    toast('تم تفعيل الكوبون بنجاح! جارٍ إدخالك الآن…', 'ok');
+    toast('الكوبون اتفعّل! بنجهز دخولك…', 'ok');
     setCouponCode('');
     setCouponGate(null);
     setRetryTrigger((n) => n + 1);
   };
 
   return (
-    <main dir="rtl" className="min-h-[calc(100vh-4rem)] bg-[#070B16] px-4 py-14 text-[#EEF2FF]">
-      <div className="mx-auto max-w-md rounded-2xl border border-[#94B3FF]/15 bg-[#0F172C] p-6 shadow-2xl space-y-5">
+    <main dir="rtl" className="nb-starfield min-h-[calc(100vh-4rem)] bg-[#050A18] px-4 py-14 text-[#F4F7FF]">
+      <div className="nb-card mx-auto max-w-md p-6 sm:p-7 space-y-5">
         {!cleanCode ? (
           <>
-            <div className="text-center space-y-1.5">
-              <div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-[#2D7DFF]/15 text-[#4D8DFF]">
-                <KeyRound className="h-5 w-5" />
+            <div className="text-center space-y-2">
+              <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-[#2E7CF6]/15 text-[#38BDF8]">
+                <KeyRound className="h-6 w-6" />
               </div>
-              <h1 className="text-xl font-extrabold" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                الانضمام بكود الدعوة
+              <h1 className="text-2xl font-extrabold" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                أهلاً بيك يا بطل! معاك كود؟
               </h1>
-              <p className="text-xs text-[#93A4C8]">أدخل كود الحصة المباشرة أو كود المجموعة للانتقال الفوري.</p>
+              <p className="text-sm leading-relaxed text-[#A8B6D8]">
+                اكتب كود حصتك أو مجموعتك، وهنوصّلك لمكانك على طول.
+              </p>
             </div>
 
             <form onSubmit={handleManualSubmit} className="space-y-3">
@@ -241,43 +243,44 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
                 placeholder="ROOM-CODE / GRP-CODE"
-                className="nb-tabular h-11 w-full rounded-xl border border-[#94B3FF]/15 bg-[#070B16] px-3.5 text-center font-mono text-sm uppercase tracking-wider text-[#EEF2FF] placeholder:text-[#627399] focus:border-[#4D8DFF] focus:outline-none"
+                className="nb-tabular h-12 w-full rounded-xl border border-[#38BDF8]/15 bg-[#050A18] px-3.5 text-center font-mono text-base uppercase tracking-wider text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#38BDF8] focus:outline-none"
               />
               <button
                 type="submit"
-                className="h-11 w-full rounded-xl bg-[#2D7DFF] text-xs font-bold text-white hover:bg-[#4D8DFF] transition-colors duration-150 cursor-pointer"
+                className="nb-btn-primary min-h-[52px] w-full text-base cursor-pointer"
               >
-                متابعة الانضمام
+                يلا، دخّلني
               </button>
             </form>
           </>
         ) : processing || loading ? (
           <div className="py-8 text-center space-y-3">
-            <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#7aa2ff]" />
+            <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#38BDF8]" />
             <h1 className="text-lg font-bold" style={{ fontFamily: "'Cairo', sans-serif" }}>
               {statusMsg}
             </h1>
-            <p dir="ltr" className="nb-tabular font-mono text-xs text-[#8b93a7]">
+            <p dir="ltr" className="nb-tabular font-mono text-sm text-[#A8B6D8]">
               {cleanCode}
             </p>
           </div>
         ) : couponGate ? (
           <div className="space-y-4">
             <div className="text-center space-y-2">
-              <div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-[#f2c25b]/15 text-[#f2c25b]">
-                <Ticket className="h-5 w-5" />
+              <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-[#FBBF24]/15 text-[#FBBF24]">
+                <Ticket className="h-6 w-6" />
               </div>
-              <h1 className="text-lg font-bold text-[#EEF2FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                تفعيل كوبون الاشتراك
+              <h1 className="text-xl font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                خطوة أخيرة يا بطل
               </h1>
-              <p className="text-xs leading-relaxed text-[#93A4C8]">
-                {couponGate.targetType === 'group' ? 'المجموعة' : 'الحصة'}:{' '}
-                <strong className="text-[#EEF2FF]">{couponGate.targetTitle}</strong> تتطلب إدخال كود كوبون للدخول.
+              <p className="text-sm leading-relaxed text-[#A8B6D8]">
+                {couponGate.targetType === 'group' ? 'مجموعة' : 'حصة'}{' '}
+                <strong className="text-[#F4F7FF]">{couponGate.targetTitle}</strong> محتاجة كوبون اشتراك عشان تدخل.
+                اكتبه هنا وكمّل على طول.
               </p>
             </div>
 
             {couponError && (
-              <div className="rounded-xl border border-[#ff7b7b]/30 bg-[#ff7b7b]/10 p-3 text-xs text-[#ff7b7b]">
+              <div className="rounded-xl border border-[#FB7185]/30 bg-[#FB7185]/10 p-3.5 text-sm leading-relaxed text-[#FB7185]">
                 {couponError}
               </div>
             )}
@@ -289,36 +292,36 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
                 value={couponCode}
                 onChange={(e) => setCouponCode(e.target.value)}
                 placeholder="NB-XXXXXXXX"
-                className="nb-tabular h-11 w-full rounded-xl border border-[#94B3FF]/20 bg-[#070B16] px-3.5 text-center font-mono text-sm uppercase tracking-wider text-[#EEF2FF] placeholder:text-[#627399] focus:border-[#f2c25b] focus:outline-none"
+                className="nb-tabular h-12 w-full rounded-xl border border-[#38BDF8]/20 bg-[#050A18] px-3.5 text-center font-mono text-base uppercase tracking-wider text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#FBBF24] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={redeemingCoupon}
-                className="h-11 w-full rounded-xl bg-[#f2c25b] text-xs font-bold text-[#191205] hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                className="min-h-[52px] w-full rounded-xl bg-[#FBBF24] text-base font-bold text-[#2A1D05] hover:brightness-110 disabled:opacity-50 cursor-pointer"
               >
-                {redeemingCoupon ? 'جارٍ التفعيل…' : 'تفعيل الكوبون والمتابعة'}
+                {redeemingCoupon ? 'لحظة، بنفعّل الكوبون…' : 'فعّل الكوبون وادخل'}
               </button>
             </form>
 
             <div className="flex justify-center pt-1">
               <HashLink
                 to="/student"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#93A4C8] hover:text-[#EEF2FF] no-underline"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-sm font-semibold text-[#A8B6D8] hover:text-[#F4F7FF] no-underline"
               >
-                <ArrowRight className="h-3.5 w-3.5" />
-                <span>العودة إلى لوحة الطالب</span>
+                <ArrowRight className="h-4 w-4" />
+                <span>ارجع لمساحتي</span>
               </HashLink>
             </div>
           </div>
         ) : errorMsg ? (
           <div className="space-y-4 text-center">
-            <div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-[#ff7b7b]/15 text-[#ff7b7b]">
-              <AlertCircle className="h-5 w-5" />
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-[#FB7185]/15 text-[#FB7185]">
+              <AlertCircle className="h-6 w-6" />
             </div>
-            <h1 className="text-lg font-bold" style={{ fontFamily: "'Cairo', sans-serif" }}>
-              تعذر إتمام الانضمام
+            <h1 className="text-xl font-bold" style={{ fontFamily: "'Cairo', sans-serif" }}>
+              حصلت مشكلة صغيرة
             </h1>
-            <p className="text-sm leading-relaxed text-[#8b93a7]">{errorMsg}</p>
+            <p className="text-sm leading-relaxed text-[#A8B6D8]">{errorMsg}</p>
             <div className="flex flex-wrap justify-center gap-2.5 pt-2">
               <HashLink
                 to={
@@ -328,16 +331,16 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
                     ? '/teacher'
                     : '/student'
                 }
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#7aa2ff] px-4 text-xs font-bold text-[#0b1020] no-underline"
+                className="nb-btn-primary inline-flex min-h-[44px] items-center gap-1.5 px-4 text-sm no-underline"
               >
-                <ArrowRight className="h-3.5 w-3.5" />
-                <span>الذهاب إلى لوحتي</span>
+                <ArrowRight className="h-4 w-4" />
+                <span>روح لمساحتي</span>
               </HashLink>
               <HashLink
                 to="/join"
-                className="inline-flex h-9 items-center rounded-xl border border-white/10 bg-[#0f1117] px-4 text-xs font-semibold text-[#e7e9f0] no-underline hover:border-white/25"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-white/10 bg-[#050A18] px-4 text-sm font-semibold text-[#F4F7FF] no-underline hover:border-[#38BDF8]/40"
               >
-                تجربة كود آخر
+                جرّب كود تاني
               </HashLink>
             </div>
           </div>

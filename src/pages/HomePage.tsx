@@ -1,24 +1,37 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   Eraser,
-  FileText,
   Flame,
   GraduationCap,
-  Layers,
+  Orbit,
   PenTool,
   Radio,
+  Rocket,
+  Sigma,
   Sparkles,
+  Swords,
   Trophy,
-  Type,
   Users,
+  Video,
   Zap
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { HashLink, navigate } from '../router';
 import { useAuth } from '../state/auth';
+
+/*
+ * Nagy-Space home — «رحلة البطل في مدار الفيزياء»
+ * Scene-based INWARD zoom navigation (no downward page scroll):
+ * wheel / arrow keys / swipe / dots / buttons move between full-screen
+ * stations; leaving a scene scales it up past the camera (scale + fade +
+ * blur) while the next station grows in from depth. Parallax star/orbit
+ * layers sit behind the content. prefers-reduced-motion => plain fades.
+ */
 
 type PlaygroundOverlay = 'draw' | 'equation' | 'quiz';
 
@@ -30,94 +43,178 @@ interface FloatingReaction {
 }
 
 const PEN_COLORS = [
-  { id: 'azure', hex: '#4D8DFF', label: 'أزرق سماوي' },
-  { id: 'gold', hex: '#F59E0B', label: 'ذهبي متوهج' },
-  { id: 'mint', hex: '#34D399', label: 'أخضر نعناعي' }
+  { id: 'azure', hex: '#2E7CF6', label: 'قلم أزرق' },
+  { id: 'gold', hex: '#FBBF24', label: 'قلم ذهبي' },
+  { id: 'mint', hex: '#34D399', label: 'قلم أخضر' }
 ] as const;
 
-const LEARNING_LOOP_STEPS = [
-  {
-    id: 'sketch',
-    step: '٠١',
-    title: 'ارسم فكرتك بحرية لانهائية',
-    goal: 'كسر جمود الشرح التقليدي والشاشات الصامتة',
-    mechanism: 'سبورة  معززة بـ 12 خطاً عربياً وحركة حدود نيون وطيف ألوان بسرعة 60 إطار/ثانية.',
-    outcome: 'المعلومة البصرية تترسخ فوراً، والطالب يتابع الشرح بعينه وتركيزه كامل.'
-  },
-  {
-    id: 'interact',
-    step: '٠٢',
-    title: 'تفاعل مباشر واختبارات خاطفة',
-    goal: 'تحويل الطالب من مستمع سلبي إلى مشارك متحمس',
-    mechanism: 'مؤشرات أسماء حية على السبورة، شات فصلي، غرف انتظار ذكية، واستطلاعات واختبارات سريعة بتصحيح لحظي.',
-    outcome: 'تفاعل مضاعف طوال الحصة مع رصد فوري لدرجات الفهم لكل طالب.'
-  },
-  {
-    id: 'studio',
-    step: '٠٣',
-    title: 'معادلات، خرائط، وPDF بضغطة',
-    goal: 'تجهيز شرح متكامل للرياضيات والعلوم واللغات في ثوانٍ',
-    mechanism: 'استوديو Markdown يدعم KaTeX وmhchem وMermaid وMarkmap، ومعالج PDF يضغط الصفحات إلى WebP داخل المتصفح.',
-    outcome: 'لا تضيع وقت الحصة في نسخ المعادلات أو البحث عن المذكرات.'
-  },
-  {
-    id: 'review',
-    step: '٠٤',
-    title: 'احفظ اللوحة وراجع وقت ما تحب',
-    goal: 'ضمان عدم ضياع أي فكرة أو مسألة بعد انتهاء الحصة',
-    mechanism: 'حفظ كل حصة كلقطة تفاعلية بصيغة ‎.nboard‎ وتقارير حضور وتفاعل تصدر PDF أو CSV بضغطة واحدة.',
-    outcome: 'الطالب يراجع السبورة كاملة بنفس ترتيبها من موبايله قبل الامتحان.'
-  }
+const STATIONS = [
+  { id: 'launch', step: '٠١', label: 'الانطلاق' },
+  { id: 'live', step: '٠٢', label: 'الحصة الحية' },
+  { id: 'challenge', step: '٠٣', label: 'التحدي واللعب' },
+  { id: 'sigma', step: '٠٤', label: 'اسأل Σ والإنجاز' },
+  { id: 'start', step: '٠٥', label: 'ابدأ رحلتك' }
 ] as const;
 
-const CAPABILITIES = [
-  {
-    icon: Sparkles,
-    title: 'حركة الحدود · Border Dynamics',
-    meta: 'SVG · 60 FPS GPU',
-    desc: 'توهج نيون، دوران طيف الألوان، وتدفق الخطوط المتقطعة حول الأشكال والأسهم مع تجميد تلقائي خارج الشاشة.'
-  },
-  {
-    icon: Type,
-    title: '12 خطاً عربياً من Google Fonts',
-    meta: 'Cairo · Tajawal · Amiri · Lalezar',
-    desc: 'ربط مستقل لثلاثة أنماط خطوط داخل السبورة مع محاذاة RTL تلقائية والتفاف دقيق للنص العربي.'
-  },
-  {
-    icon: BookOpen,
-    title: 'استوديو Markdown والمعادلات',
-    meta: 'KaTeX · mhchem · Mermaid · Markmap',
-    desc: 'كتابة المعادلات الفيزيائية والكيميائية والمخططات الانسيابية والخرائط الذهنية داخل كتل تفاعلية آمنة.'
-  },
-  {
-    icon: FileText,
-    title: 'معالج PDF وضغط WebP فوري',
-    meta: 'Multi-page · Browser Engine',
-    desc: 'اسحب ملزمة PDF كاملة أو حدد صفحات المراجعة لتحويلها فوراً إلى صور خفيفة وحادة الوضوح على السبورة.'
-  },
-  {
-    icon: Layers,
-    title: 'طبقات رسم فوق مواقع الويب',
-    meta: 'Z-Band Overlay Engine',
-    desc: 'ضمّن محاكاة علمية أو موقعاً تفاعلياً واكتب وارسم فوقه أو تحته بطبقات حقيقية محفوظة في ملف ‎.nboard‎.'
-  },
-  {
-    icon: Zap,
-    title: 'مساعد الذكاء الاصطناعي ومكتبة القصاصات',
-    meta: 'Gemini Assist · IndexedDB',
-    desc: 'تحليل ما تحدده على السبورة، توليد خرائط ذهنية ومعادلات، وحفظ قصاصاتك الجاهزة للاستخدام المتكرر.'
-  }
-] as const;
+const SCENE_COUNT = STATIONS.length;
+const NAV_COOLDOWN_MS = 950;
+
+/* Deterministic star field (no Math.random => stable between renders). */
+const STARS = Array.from({ length: 80 }, (_, i) => ({
+  left: (i * 37.31 + 11) % 100,
+  top: (i * 53.77 + 7) % 100,
+  size: (i % 3) + 1,
+  delay: (i % 12) * 0.45,
+  cyan: i % 5 === 0
+}));
+
+const headingFont: React.CSSProperties = { fontFamily: "'Cairo', sans-serif" };
 
 export const HomePage: React.FC = () => {
   const { user, profile } = useAuth();
   const [roomCode, setRoomCode] = useState('');
   const [codeError, setCodeError] = useState('');
 
-  // Interactive Hero Sandbox State
+  /* ---------- Scene navigation ---------- */
+  const [scene, setScene] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const sceneRef = useRef(0);
+  const lastNavRef = useRef(0);
+  const wheelAccumRef = useRef(0);
+  const containerRef = useRef<HTMLElement | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const roomInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const goTo = useCallback((next: number, force = false) => {
+    const clamped = Math.max(0, Math.min(SCENE_COUNT - 1, next));
+    const now = Date.now();
+    if (clamped === sceneRef.current) return;
+    if (!force && now - lastNavRef.current < NAV_COOLDOWN_MS) return;
+    lastNavRef.current = now;
+    wheelAccumRef.current = 0;
+    sceneRef.current = clamped;
+    setScene(clamped);
+  }, []);
+
+  const goNext = useCallback(() => goTo(sceneRef.current + 1), [goTo]);
+  const goPrev = useCallback(() => goTo(sceneRef.current - 1), [goTo]);
+
+  const jumpToRoomCode = useCallback(() => {
+    goTo(SCENE_COUNT - 1, true);
+    window.setTimeout(() => roomInputRef.current?.focus({ preventScroll: true }), 650);
+  }, [goTo]);
+
+  /* Wheel: native non-passive listener so we can preventDefault page scroll.
+     If a scene's inner content can still scroll in that direction (short
+     screens), let it scroll first and only change scene at its edge. */
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select')) return;
+      const scroller = target?.closest<HTMLElement>('[data-scene-scroll]');
+      if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) {
+        const atTop = scroller.scrollTop <= 2;
+        const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+        if ((e.deltaY > 0 && !atBottom) || (e.deltaY < 0 && !atTop)) return;
+      }
+      e.preventDefault();
+      if (Date.now() - lastNavRef.current < NAV_COOLDOWN_MS) return;
+      wheelAccumRef.current += e.deltaY;
+      if (wheelAccumRef.current > 42) goNext();
+      else if (wheelAccumRef.current < -42) goPrev();
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [goNext, goPrev]);
+
+  /* Keyboard: arrows / PageUp-Down / Home / End (RTL: Left = forward). */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      switch (e.key) {
+        case 'ArrowDown':
+        case 'ArrowLeft':
+        case 'PageDown':
+          e.preventDefault();
+          goNext();
+          break;
+        case 'ArrowUp':
+        case 'ArrowRight':
+        case 'PageUp':
+          e.preventDefault();
+          goPrev();
+          break;
+        case 'Home':
+          e.preventDefault();
+          goTo(0, true);
+          break;
+        case 'End':
+          e.preventDefault();
+          goTo(SCENE_COUNT - 1, true);
+          break;
+        case ' ':
+          if (target === document.body || target === containerRef.current) {
+            e.preventDefault();
+            goNext();
+          }
+          break;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [goNext, goPrev, goTo]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('canvas, input, textarea, button, a, [data-no-swipe]')) {
+      touchStartRef.current = null;
+      return;
+    }
+    const t = e.touches[0];
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start) return;
+    const t = e.changedTouches[0];
+    const dy = start.y - t.clientY;
+    const dx = start.x - t.clientX;
+    if (Math.abs(dy) > 56 && Math.abs(dy) > Math.abs(dx) * 1.4) {
+      if (dy > 0) goNext();
+      else goPrev();
+    }
+  };
+
+  /* Gentle mouse parallax via CSS vars (skipped for reduced motion). */
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (reducedMotion || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const py = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    containerRef.current.style.setProperty('--ns-px', px.toFixed(3));
+    containerRef.current.style.setProperty('--ns-py', py.toFixed(3));
+  };
+
+  /* ---------- Interactive demo (logic preserved, restyled) ---------- */
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
+  const dprRef = useRef(1);
+  const starterDrawnRef = useRef(false);
   const [penColor, setPenColor] = useState<string>(PEN_COLORS[0].hex);
   const [strokeCount, setStrokeCount] = useState(0);
   const [overlayMode, setOverlayMode] = useState<PlaygroundOverlay>('draw');
@@ -127,15 +224,13 @@ export const HomePage: React.FC = () => {
   const [reactions, setReactions] = useState<FloatingReaction[]>([]);
   const reactionIdRef = useRef(1);
 
-  // Interactive Learning Loop Tab
-  const [activeLoopId, setActiveLoopId] = useState<string>(LEARNING_LOOP_STEPS[0].id);
-
-  // Resize & initialize mini-canvas cleanly
   const syncCanvasResolution = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dprRef.current = dpr;
     const nextW = Math.max(1, Math.round(rect.width * dpr));
     const nextH = Math.max(1, Math.round(rect.height * dpr));
     if (canvas.width !== nextW || canvas.height !== nextH) {
@@ -159,57 +254,63 @@ export const HomePage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    syncCanvasResolution();
     window.addEventListener('resize', syncCanvasResolution);
     return () => window.removeEventListener('resize', syncCanvasResolution);
   }, [syncCanvasResolution]);
 
-  // Draw an inviting starter wave once on mount
+  /* First time the challenge scene becomes active (scale = 1), size the
+     canvas correctly and draw the inviting starter wave once. */
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width < 40) return;
-
-    ctx.save();
-    ctx.strokeStyle = '#4D8DFF';
-    ctx.lineWidth = 3;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.shadowColor = 'rgba(77, 141, 255, 0.55)';
-    ctx.shadowBlur = 10;
-    ctx.beginPath();
-    const startX = rect.width * 0.16;
-    const midY = rect.height * 0.62;
-    ctx.moveTo(startX, midY);
-    ctx.bezierCurveTo(
-      rect.width * 0.32,
-      midY - 46,
-      rect.width * 0.5,
-      midY + 38,
-      rect.width * 0.72,
-      midY - 22
-    );
-    ctx.stroke();
-
-    // Small gold spark accent stroke
-    ctx.strokeStyle = '#F59E0B';
-    ctx.shadowColor = 'rgba(245, 158, 11, 0.55)';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.arc(rect.width * 0.75, midY - 26, 5, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }, []);
+    if (scene !== 2) return;
+    const timer = window.setTimeout(() => {
+      syncCanvasResolution();
+      if (starterDrawnRef.current) return;
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext('2d');
+      if (!canvas || !ctx) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 40) return;
+      starterDrawnRef.current = true;
+      ctx.save();
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.55)';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      const startX = rect.width * 0.14;
+      const midY = rect.height * 0.64;
+      ctx.moveTo(startX, midY);
+      ctx.bezierCurveTo(
+        rect.width * 0.3,
+        midY - 42,
+        rect.width * 0.48,
+        midY + 34,
+        rect.width * 0.7,
+        midY - 20
+      );
+      ctx.stroke();
+      ctx.strokeStyle = '#FBBF24';
+      ctx.shadowColor = 'rgba(251, 191, 36, 0.55)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(rect.width * 0.74, midY - 24, 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }, reducedMotion ? 60 : 420);
+    return () => window.clearTimeout(timer);
+  }, [scene, reducedMotion, syncCanvasResolution]);
 
   const getRelativePoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current!;
     const rect = canvas.getBoundingClientRect();
+    /* Correct for the scene zoom transform: map client px to canvas css px. */
+    const cssW = canvas.width / dprRef.current;
+    const cssH = canvas.height / dprRef.current;
     return {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top
+      x: ((e.clientX - rect.left) / rect.width) * cssW,
+      y: ((e.clientY - rect.top) / rect.height) * cssH
     };
   };
 
@@ -283,22 +384,21 @@ export const HomePage: React.FC = () => {
     if (idx === 1) {
       setXpPoints((xp) => xp + 25);
       setStreakCount((s) => s + 1);
-      triggerReaction('🏆', '+25 XP');
+      triggerReaction('🏆', '+25 نقطة');
     }
   };
 
+  /* ---------- Room code + auth-aware routes (unchanged logic) ---------- */
   const handleJoinRoom = (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = roomCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     if (!cleaned) {
-      setCodeError('أدخل كود الغرفة أو الحصة المباشرة للمتابعة.');
+      setCodeError('اكتب كود الحصة اللي المستر بعتهولك عشان تدخل على طول.');
       return;
     }
     setCodeError('');
     navigate(`/room/${encodeURIComponent(cleaned)}`);
   };
-
-  const activeLoop = LEARNING_LOOP_STEPS.find((s) => s.id === activeLoopId) || LEARNING_LOOP_STEPS[0];
 
   const dashboardRoute =
     profile?.account_status && profile.account_status !== 'approved'
@@ -309,651 +409,817 @@ export const HomePage: React.FC = () => {
       ? '/teacher'
       : '/student';
 
+  const dashboardLabel =
+    profile?.account_status && profile.account_status !== 'approved'
+      ? 'طلبك وصل للمستر — تابع الحالة'
+      : profile?.role === 'admin'
+      ? 'دخول الإدارة'
+      : profile?.role === 'teacher'
+      ? 'افتح مساحة المعلم'
+      : 'افتح مساحتي';
+
+  /* ---------- Scene transition styling (inward zoom) ---------- */
+  const sceneStyle = (index: number): React.CSSProperties => {
+    const active = index === scene;
+    if (reducedMotion) {
+      return {
+        opacity: active ? 1 : 0,
+        visibility: active ? 'visible' : 'hidden',
+        pointerEvents: active ? 'auto' : 'none',
+        transition: `opacity 220ms ease, visibility 0s linear ${active ? '0s' : '220ms'}`
+      };
+    }
+    const passed = index < scene; /* already flown through: grows past camera */
+    return {
+      opacity: active ? 1 : 0,
+      visibility: active ? 'visible' : 'hidden',
+      pointerEvents: active ? 'auto' : 'none',
+      transform: active
+        ? 'scale(1)'
+        : passed
+        ? 'scale(1.22)'
+        : 'scale(0.84)',
+      filter: active ? 'blur(0px)' : 'blur(12px)',
+      transition:
+        `opacity 780ms cubic-bezier(0.22, 0.9, 0.28, 1), ` +
+        `transform 880ms cubic-bezier(0.22, 0.9, 0.28, 1), ` +
+        `filter 780ms ease, visibility 0s linear ${active ? '0s' : '880ms'}`
+    };
+  };
+
+  const rise = (index: number, delay = 0) => ({
+    className: scene === index && !reducedMotion ? 'ns-home-rise' : undefined,
+    style: { animationDelay: `${delay}ms` } as React.CSSProperties
+  });
+
+  /* ---------- Presentational helpers ---------- */
+  const focusRing =
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050A18]';
+  const primaryCta = `inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-[#2E7CF6] to-[#38BDF8] px-7 py-3 text-base font-extrabold text-[#04122B] shadow-[0_14px_38px_-10px_rgba(46,124,246,0.75)] transition hover:-translate-y-0.5 ${focusRing}`;
+  const ghostCta = `inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[#38BDF8]/35 bg-[#0A1226]/70 px-6 py-3 text-base font-bold text-[#F4F7FF] backdrop-blur transition hover:border-[#38BDF8]/70 hover:bg-[#101B36]/80 ${focusRing}`;
+  const card =
+    'rounded-3xl border border-[#38BDF8]/15 bg-gradient-to-b from-[#16244A]/70 to-[#0A1226]/90 p-5 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.8)] backdrop-blur sm:p-6';
+  const eyebrow =
+    'inline-flex items-center gap-2 rounded-full border border-[#38BDF8]/30 bg-[#0A1226]/70 px-4 py-1.5 text-sm font-bold text-[#38BDF8]';
+  const sceneShell = 'absolute inset-0';
+  const sceneScroll =
+    'h-full overflow-y-auto overscroll-contain px-4 pb-32 pt-24 sm:px-8 sm:pt-28';
+  const sceneInner = 'mx-auto flex min-h-full w-full max-w-6xl flex-col justify-center';
+
+  const liveFeatures = [
+    { icon: Video, title: 'شوف المستر لايف', text: 'الحصة بتوصلك صوت وصورة وانت في مكانك، من غير ما تضيّع وقت في المواصلات.' },
+    { icon: PenTool, title: 'سبورة بتتشرح قدامك', text: 'كل خطوة بتتكتب وبتترسم لحظة بلحظة، فبتتابع الفكرة وهي بتتبني مش النتيجة بس.' },
+    { icon: Users, title: 'اسأل وشارك في الحصة', text: 'ارفع إيدك، ابعت سؤالك، وردّ على المستر وانت قاعد مع زمايلك في نفس اللحظة.' },
+    { icon: BookOpen, title: 'كل حاجة محفوظة ليك', text: 'اللي اتشرح واللي كتبته بيفضل موجود ترجعله وقت المراجعة قبل الامتحان.' }
+  ];
+
+  const achievements = [
+    { icon: Trophy, title: 'كؤوس الإنجاز', text: 'كل محطة بتقفلها بتفتحلك كاس جديد في خزنة بطولاتك.' },
+    { icon: Flame, title: 'سلسلة الحماس', text: 'حافظ على أيامك المتتالية وخلي الشعلة مولّعة على طول.' },
+    { icon: Zap, title: 'نقاط الخبرة', text: 'كل إجابة صح وكل مشاركة بتزوّد نقاطك وبتقرّبك من المستوى اللي بعده.' },
+    { icon: Sparkles, title: 'مستويات البطل', text: 'من أول خطوة في المدار لحد ما تبقى نجم الفيزياء في مجموعتك.' }
+  ];
+
+  const quizOptions = ['الجول', 'النيوتن', 'الواط'];
+  const reactionButtons = [
+    { emoji: '👏', label: 'تصفيق' },
+    { emoji: '🔥', label: 'حماس' },
+    { emoji: '❤️', label: 'حب' },
+    { emoji: '🤯', label: 'انبهار' }
+  ];
+
   return (
-    <main dir="rtl" className="min-h-[calc(100vh-4rem)] bg-[#070B16] text-[#EEF2FF]">
-      {/* ======================== HERO SECTION ======================== */}
-      <section className="relative overflow-hidden border-b border-[#94B3FF]/[0.1]">
-        {/* Architectural Dot Grid + Subtle Glow */}
+    <main
+      ref={containerRef}
+      dir="rtl"
+      aria-label="Nagy-Space — رحلة البطل في مدار الفيزياء"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onMouseMove={handleMouseMove}
+      className="fixed inset-0 overflow-hidden bg-[#050A18] text-[#F4F7FF]"
+      style={
+        {
+          fontFamily: "'IBM Plex Sans Arabic', 'Tajawal', sans-serif",
+          '--ns-px': 0,
+          '--ns-py': 0
+        } as React.CSSProperties
+      }
+    >
+      {/* Ambient background: stars + orbit rings with mouse parallax */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-45"
+          className="absolute inset-0"
           style={{
-            backgroundImage: 'radial-gradient(circle, #1E2E58 1.25px, transparent 1.75px)',
-            backgroundSize: '28px 28px'
+            transform:
+              'translate3d(calc(var(--ns-px) * -14px), calc(var(--ns-py) * -10px), 0)'
+          }}
+        >
+          {STARS.map((s, i) => (
+            <span
+              key={i}
+              className="ns-home-twinkle absolute rounded-full"
+              style={{
+                left: `${s.left}%`,
+                top: `${s.top}%`,
+                width: s.size + 1,
+                height: s.size + 1,
+                backgroundColor: s.cyan ? '#38BDF8' : '#F4F7FF',
+                animationDelay: `${s.delay}s`
+              }}
+            />
+          ))}
+        </div>
+        <div
+          className="absolute -left-40 top-1/2 h-[560px] w-[560px] -translate-y-1/2 rounded-full border border-[#2E7CF6]/15"
+          style={{
+            transform:
+              'translate3d(calc(var(--ns-px) * 22px), calc(-50% + var(--ns-py) * 16px), 0)'
           }}
         />
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-44 right-1/4 h-[420px] w-[620px] rounded-full bg-[#2D7DFF]/15 blur-[130px]"
+          className="absolute -right-52 top-0 h-[640px] w-[640px] rounded-full border border-[#38BDF8]/10"
+          style={{
+            transform:
+              'translate3d(calc(var(--ns-px) * -26px), calc(var(--ns-py) * -18px), 0)'
+          }}
         />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(46,124,246,0.16),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(56,189,248,0.08),transparent_55%)]" />
+      </div>
+
+      {/* Header */}
+      <header className="absolute inset-x-0 top-0 z-40 flex items-center justify-between gap-3 px-4 py-4 sm:px-8">
+        <BrandLogo size="md" showSubtitle />
+        <div className="flex items-center gap-2">
+          <span className="hidden items-center gap-2 rounded-full border border-[#38BDF8]/25 bg-[#0A1226]/70 px-4 py-2 text-sm font-bold text-[#A8B6D8] backdrop-blur md:inline-flex">
+            <Orbit className="h-4 w-4 text-[#38BDF8]" aria-hidden="true" />
+            رحلة البطل في مدار الفيزياء
+          </span>
+          {user ? (
+            <HashLink to={dashboardRoute} className={`${primaryCta} min-h-[44px] px-5 py-2 text-sm`}>
+              {dashboardLabel}
+            </HashLink>
+          ) : (
+            <HashLink to="/auth/login" className={`${ghostCta} min-h-[44px] px-5 py-2 text-sm`}>
+              عندي حساب — دخول
+            </HashLink>
+          )}
+        </div>
+      </header>
+
+      {/* Progress */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 z-50 h-1 bg-[#101B36]"
+      >
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-32 left-1/4 h-[320px] w-[420px] rounded-full bg-[#F59E0B]/[0.08] blur-[120px]"
+          className="h-full bg-gradient-to-l from-[#2E7CF6] to-[#38BDF8] transition-all duration-700"
+          style={{ width: `${((scene + 1) / SCENE_COUNT) * 100}%` }}
         />
+      </div>
 
-        <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-16">
-          {/* Right Column (Copy + Quick Actions) */}
-          <div className="lg:col-span-6 space-y-6">
-            <div className="flex items-center gap-3">
-              <BrandLogo size="md" showWordmark showSubtitle />
-            </div>
-
-            <h1
-              className="text-3xl font-black leading-[1.18] tracking-tight text-[#EEF2FF] sm:text-5xl"
-              style={{ fontFamily: "'Cairo', sans-serif" }}
-            >
-              ذاكر بذكاء. ارسم أفكارك. خلّي كل حصة{' '}
-              <span className="text-[#4D8DFF]">تجربة ما تتنسيش</span>
-            </h1>
-
-            <p className="max-w-xl text-base leading-relaxed text-[#93A4C8] sm:text-lg">
-              <strong className="text-[#EEF2FF]">Nagy Space</strong> السبورة التعليمية التفاعلية المصممة لطلاب ومعلمي مصر
-              والوطن العربي: سبورة لانهائية بالعربي، رسم نيون متحرك، معادلات وملفات PDF، وحصص مباشرة بتفاعل لحظي يخليك
-              تستنى الحصة الجاية.
-            </p>
-
-            {/* Primary CTAs */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <HashLink
-                to="/room/local"
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#2D7DFF] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_28px_-8px_rgba(45,125,255,0.7)] hover:bg-[#4D8DFF] transition-colors duration-150 no-underline"
+      {/* ============ Scene 0 — الانطلاق (hero) ============ */}
+      <section aria-hidden={scene !== 0} style={sceneStyle(0)} className={sceneShell}>
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
+          <img
+            src="/hero-orbit.webp"
+            alt=""
+            className="h-full w-full scale-110 object-cover"
+            style={{
+              transform:
+                'scale(1.1) translate3d(calc(var(--ns-px) * -18px), calc(var(--ns-py) * -12px), 0)'
+            }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#050A18] via-[#050A18]/55 to-[#050A18]/25" />
+          <div className="absolute inset-0 bg-gradient-to-l from-[#050A18]/85 via-[#050A18]/35 to-transparent" />
+        </div>
+        <div data-scene-scroll className={`${sceneScroll} relative`}>
+          <div className={sceneInner}>
+            <div className="max-w-3xl">
+              <p {...rise(0, 60)} className={`${eyebrow} ${rise(0, 60).className ?? ''}`}>
+                <Rocket className="h-4 w-4" aria-hidden="true" />
+                المحطة ٠١ · الانطلاق
+              </p>
+              <h1
+                {...rise(0, 140)}
+                style={{ ...headingFont, ...rise(0, 140).style }}
+                className={`mt-5 text-4xl font-black leading-[1.2] sm:text-6xl sm:leading-[1.15] ${rise(0, 140).className ?? ''}`}
               >
-                <PenTool className="h-4 w-4" />
-                <span>جرّب السبورة الحرة فوراً</span>
-              </HashLink>
-
-              {user ? (
-                <HashLink
-                  to={dashboardRoute}
-                  className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-[#34D399]/40 bg-[#34D399]/12 px-5 py-3 text-sm font-bold text-[#34D399] hover:bg-[#34D399] hover:text-[#052116] transition-colors duration-150 no-underline"
-                >
-                  <span>
-                    {profile?.account_status && profile.account_status !== 'approved'
-                      ? 'متابعة حالة الحساب'
-                      : profile?.role === 'admin'
-                      ? 'دخول لوحة الإدارة'
-                      : profile?.role === 'teacher'
-                      ? 'افتح لوحة المعلم'
-                      : 'افتح لوحتي الدراسية'}
-                  </span>
-                  <ArrowLeft className="h-4 w-4" />
-                </HashLink>
-              ) : (
-                <>
-                  <HashLink
-                    to="/auth?mode=register&role=student"
-                    className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-[#94B3FF]/25 bg-[#0F172C] px-4 py-3 text-sm font-bold text-[#EEF2FF] hover:border-[#4D8DFF] hover:bg-[#172340] transition-colors duration-150 no-underline"
-                  >
-                    <Users className="h-4 w-4 text-[#4D8DFF]" />
-                    <span>سجّل كطالب</span>
-                  </HashLink>
-                  <HashLink
-                    to="/auth?mode=register&role=teacher"
-                    className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-4 py-3 text-sm font-bold text-[#FBBF24] hover:bg-[#F59E0B]/20 transition-colors duration-150 no-underline"
-                  >
-                    <GraduationCap className="h-4 w-4" />
-                    <span>ابدأ كمعلم</span>
-                  </HashLink>
-                </>
-              )}
-            </div>
-
-            {/* Instant Room Code Join Bar */}
-            <form
-              onSubmit={handleJoinRoom}
-              className="max-w-lg rounded-2xl border border-[#94B3FF]/15 bg-[#0F172C]/90 p-3.5"
-            >
-              <label
-                htmlFor="nb-join-code"
-                className="mb-2 flex items-center justify-between text-xs font-semibold text-[#93A4C8]"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Radio className="h-3.5 w-3.5 text-[#34D399]" />
-                  <span>عندك كود حصة مباشرة؟ ادخل في ثانية</span>
+                الفيزياء مش حفظ…
+                <span className="block bg-gradient-to-l from-[#2E7CF6] to-[#38BDF8] bg-clip-text text-transparent">
+                  دي رحلة هتقفلها
                 </span>
-                <span className="font-mono text-[11px] text-[#627399] nb-tabular">ROOM-CODE</span>
-              </label>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <input
-                  id="nb-join-code"
-                  type="text"
-                  dir="ltr"
-                  value={roomCode}
-                  onChange={(e) => {
-                    setRoomCode(e.target.value);
-                    if (codeError) setCodeError('');
-                  }}
-                  placeholder="EX: PHYS-2026"
-                  className="nb-tabular h-11 flex-1 rounded-xl border border-[#94B3FF]/15 bg-[#070B16] px-3.5 font-mono text-sm uppercase tracking-wider text-[#EEF2FF] placeholder:text-[#627399] focus:border-[#4D8DFF] focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="h-11 rounded-xl bg-[#172340] border border-[#4D8DFF]/45 px-5 text-sm font-bold text-[#EEF2FF] hover:bg-[#2D7DFF] hover:border-[#2D7DFF] transition-colors duration-150 cursor-pointer whitespace-nowrap"
-                >
-                  دخول الحصة
+              </h1>
+              <p
+                {...rise(0, 240)}
+                className={`mt-5 max-w-2xl text-lg leading-relaxed text-[#D7E2F7] sm:text-xl ${rise(0, 240).className ?? ''}`}
+              >
+                في <span dir="ltr" className="font-bold text-[#F4F7FF]">Nagy-Space</span> بتحضر
+                حصة لايف مع المستر، وبتتابع الشرح على سبورة تفاعلية، وبعدين بتتحدى نفسك
+                وزمايلك في أسئلة بتجمع بيها نقاط وتطلع مستويات — كل ده من مكان واحد.
+              </p>
+              <div
+                {...rise(0, 340)}
+                className={`mt-8 flex flex-wrap items-center gap-3 ${rise(0, 340).className ?? ''}`}
+              >
+                {user ? (
+                  <HashLink to={dashboardRoute} className={primaryCta}>
+                    <Rocket className="h-5 w-5" aria-hidden="true" />
+                    {dashboardLabel}
+                  </HashLink>
+                ) : (
+                  <HashLink to="/auth/register?role=student" className={primaryCta}>
+                    <Rocket className="h-5 w-5" aria-hidden="true" />
+                    ابدأ رحلتك كطالب
+                  </HashLink>
+                )}
+                <button type="button" onClick={() => goTo(2, true)} className={ghostCta}>
+                  <PenTool className="h-5 w-5 text-[#38BDF8]" aria-hidden="true" />
+                  جرّب السبورة
+                </button>
+                <button type="button" onClick={jumpToRoomCode} className={ghostCta}>
+                  <Radio className="h-5 w-5 text-[#38BDF8]" aria-hidden="true" />
+                  عندك كود حصة؟
                 </button>
               </div>
-              {codeError && <p className="mt-2 text-xs text-[#FB7185]">{codeError}</p>}
-            </form>
+              <ul
+                {...rise(0, 440)}
+                className={`mt-8 flex flex-wrap gap-2 text-sm font-bold text-[#A8B6D8] ${rise(0, 440).className ?? ''}`}
+              >
+                {['حصة لايف مع المستر', 'سبورة تفاعلية', 'تحديات ونقاط ومستويات'].map((t) => (
+                  <li
+                    key={t}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#050A18]/60 px-3.5 py-2 backdrop-blur"
+                  >
+                    <CheckCircle2 className="h-4 w-4 text-[#38BDF8]" aria-hidden="true" />
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
+        </div>
+      </section>
 
-          {/* Left Column: Interactive Gen-Z Mini Board Playground */}
-          <div className="lg:col-span-6">
-            <div className="rounded-2xl border border-[#94B3FF]/20 bg-[#0F172C] p-4 sm:p-5 shadow-[0_24px_64px_-18px_rgba(3,9,28,0.9)]">
-              {/* Playground Top Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#94B3FF]/[0.1] pb-3 mb-3.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#EEF2FF]">
-                  <Sparkles className="h-4 w-4 text-[#F59E0B]" />
-                  <span>جرّب اللوحة بصباعك أو الماوس</span>
-                </div>
-                <div className="flex items-center gap-3 text-xs font-mono nb-tabular">
-                  <span className="inline-flex items-center gap-1 text-[#FBBF24] font-bold">
-                    <Flame className="h-3.5 w-3.5" />
-                    <span>{streakCount} سلسلة</span>
+      {/* ============ Scene 1 — الحصة الحية ============ */}
+      <section aria-hidden={scene !== 1} style={sceneStyle(1)} className={sceneShell}>
+        <div data-scene-scroll className={sceneScroll}>
+          <div className={sceneInner}>
+            <p {...rise(1, 60)} className={`${eyebrow} self-start ${rise(1, 60).className ?? ''}`}>
+              <Radio className="h-4 w-4" aria-hidden="true" />
+              المحطة ٠٢ · الحصة الحية
+            </p>
+            <h2
+              {...rise(1, 140)}
+              style={{ ...headingFont, ...rise(1, 140).style }}
+              className={`mt-4 max-w-3xl text-3xl font-black leading-snug sm:text-5xl ${rise(1, 140).className ?? ''}`}
+            >
+              كأنك قاعد في أول صف…
+              <span className="text-[#38BDF8]"> وانت في بيتك</span>
+            </h2>
+            <p
+              {...rise(1, 220)}
+              className={`mt-4 max-w-2xl text-lg leading-relaxed text-[#A8B6D8] ${rise(1, 220).className ?? ''}`}
+            >
+              ادخل بكود الحصة وهتلاقي المستر بيشرح لايف على سبورة بتتحرك قدامك،
+              وانت بتسأل وبتشارك في نفس اللحظة.
+            </p>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              {liveFeatures.map((f, i) => (
+                <article
+                  key={f.title}
+                  {...rise(1, 300 + i * 90)}
+                  className={`${card} ${rise(1, 300 + i * 90).className ?? ''}`}
+                >
+                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2E7CF6]/15 text-[#38BDF8]">
+                    <f.icon className="h-6 w-6" aria-hidden="true" />
                   </span>
-                  <span className="text-[#627399]">/</span>
-                  <span key={xpPoints} className="nb-xp-pop inline-flex items-center gap-1 text-[#4D8DFF] font-bold">
-                    <Trophy className="h-3.5 w-3.5" />
-                    <span>{xpPoints} XP</span>
-                  </span>
-                </div>
-              </div>
+                  <h3 style={headingFont} className="mt-4 text-xl font-extrabold">
+                    {f.title}
+                  </h3>
+                  <p className="mt-2 leading-relaxed text-[#A8B6D8]">{f.text}</p>
+                </article>
+              ))}
+            </div>
+            <div
+              {...rise(1, 700)}
+              className={`mt-6 flex flex-wrap items-center gap-3 ${rise(1, 700).className ?? ''}`}
+            >
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#FB7185]/40 bg-[#FB7185]/10 px-4 py-2 text-sm font-extrabold text-[#FDA4AF]">
+                <span className="nb-live-pulse h-2.5 w-2.5 rounded-full bg-[#FB7185]" aria-hidden="true" />
+                الحصة شغالة دلوقتي
+              </span>
+              <button type="button" onClick={jumpToRoomCode} className={ghostCta}>
+                <Radio className="h-5 w-5 text-[#38BDF8]" aria-hidden="true" />
+                معايا كود — دخّلني الحصة
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
 
-              {/* Interactive Controls */}
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  {PEN_COLORS.map((c) => {
-                    const active = penColor === c.hex;
-                    return (
+      {/* ============ Scene 2 — التحدي واللعب (interactive demo) ============ */}
+      <section aria-hidden={scene !== 2} style={sceneStyle(2)} className={sceneShell}>
+        <div data-scene-scroll className={sceneScroll}>
+          <div className={sceneInner}>
+            <p {...rise(2, 60)} className={`${eyebrow} self-start ${rise(2, 60).className ?? ''}`}>
+              <Swords className="h-4 w-4" aria-hidden="true" />
+              المحطة ٠٣ · التحدي واللعب
+            </p>
+            <h2
+              {...rise(2, 140)}
+              style={{ ...headingFont, ...rise(2, 140).style }}
+              className={`mt-4 text-3xl font-black leading-snug sm:text-5xl ${rise(2, 140).className ?? ''}`}
+            >
+              جرّب بنفسك… <span className="text-[#38BDF8]">ارسم، جاوب، واكسب</span>
+            </h2>
+            <p
+              {...rise(2, 220)}
+              className={`mt-3 max-w-2xl text-lg leading-relaxed text-[#A8B6D8] ${rise(2, 220).className ?? ''}`}
+            >
+              دي سبورة صغيرة من اللي هتلاقيها جوه الحصة. ارسم عليها، جاوب على السؤال،
+              وشوف نقاطك وهي بتزيد.
+            </p>
+
+            <div className="mt-7 grid items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
+              {/* Mini board */}
+              <div {...rise(2, 300)} className={`${card} relative p-4 sm:p-5 ${rise(2, 300).className ?? ''}`}>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex gap-1.5" role="group" aria-label="أدوات السبورة التجريبية">
+                    {(
+                      [
+                        { id: 'draw', label: 'ارسم' },
+                        { id: 'equation', label: 'المعادلة' },
+                        { id: 'quiz', label: 'التحدي' }
+                      ] as { id: PlaygroundOverlay; label: string }[]
+                    ).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        aria-pressed={overlayMode === tab.id}
+                        onClick={() => setOverlayMode(tab.id)}
+                        className={`min-h-[44px] rounded-xl px-4 py-2 text-sm font-extrabold transition ${focusRing} ${
+                          overlayMode === tab.id
+                            ? 'bg-[#2E7CF6] text-white'
+                            : 'bg-[#101B36] text-[#A8B6D8] hover:text-[#F4F7FF]'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {PEN_COLORS.map((c) => (
                       <button
                         key={c.id}
                         type="button"
                         aria-label={c.label}
+                        aria-pressed={penColor === c.hex}
                         onClick={() => setPenColor(c.hex)}
-                        className={`h-8 w-8 rounded-lg border transition-transform duration-150 cursor-pointer grid place-items-center ${
-                          active ? 'border-white scale-105 bg-[#172340]' : 'border-[#94B3FF]/20 bg-[#070B16]'
+                        className={`flex h-11 w-11 items-center justify-center rounded-xl transition ${focusRing} ${
+                          penColor === c.hex ? 'bg-[#101B36] ring-2 ring-[#38BDF8]' : 'hover:bg-[#101B36]'
                         }`}
                       >
                         <span
-                          className="h-4 w-4 rounded-full"
-                          style={{ backgroundColor: c.hex, boxShadow: active ? `0 0 10px ${c.hex}` : 'none' }}
+                          aria-hidden="true"
+                          className="h-5 w-5 rounded-full border-2 border-white/30"
+                          style={{ backgroundColor: c.hex }}
                         />
                       </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={clearMiniCanvas}
-                    title="مسح الرسم"
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#94B3FF]/20 bg-[#070B16] px-2.5 text-xs font-semibold text-[#93A4C8] hover:text-[#EEF2FF] cursor-pointer"
-                  >
-                    <Eraser className="h-3.5 w-3.5" />
-                    <span>مسح</span>
-                  </button>
-                </div>
-
-                {/* Overlay Mode Switcher */}
-                <div className="flex items-center gap-1 rounded-xl bg-[#070B16] p-1 border border-[#94B3FF]/12">
-                  <button
-                    type="button"
-                    onClick={() => setOverlayMode('draw')}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors duration-150 cursor-pointer ${
-                      overlayMode === 'draw' ? 'bg-[#2D7DFF] text-white' : 'text-[#93A4C8] hover:text-[#EEF2FF]'
-                    }`}
-                  >
-                    رسم حر
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOverlayMode('equation')}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors duration-150 cursor-pointer ${
-                      overlayMode === 'equation' ? 'bg-[#2D7DFF] text-white' : 'text-[#93A4C8] hover:text-[#EEF2FF]'
-                    }`}
-                  >
-                    معادلات
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOverlayMode('quiz')}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors duration-150 cursor-pointer ${
-                      overlayMode === 'quiz' ? 'bg-[#F59E0B] text-[#070B16]' : 'text-[#93A4C8] hover:text-[#EEF2FF]'
-                    }`}
-                  >
-                    تحدي +25 XP
-                  </button>
-                </div>
-              </div>
-
-              {/* Interactive Canvas Surface */}
-              <div
-                className="relative h-64 sm:h-72 rounded-xl border border-[#94B3FF]/15 bg-[#070B16] overflow-hidden select-none"
-                style={{
-                  backgroundImage: 'radial-gradient(circle, #1E2E58 1.1px, transparent 1.5px)',
-                  backgroundSize: '20px 20px'
-                }}
-              >
-                <canvas
-                  ref={canvasRef}
-                  onPointerDown={handleCanvasPointerDown}
-                  onPointerMove={handleCanvasPointerMove}
-                  onPointerUp={handleCanvasPointerUp}
-                  onPointerCancel={handleCanvasPointerUp}
-                  className="absolute inset-0 h-full w-full touch-none cursor-crosshair"
-                />
-
-                {/* Overlay: Equation Card */}
-                {overlayMode === 'equation' && (
-                  <div className="pointer-events-none absolute top-3 right-3 left-3 grid gap-2 sm:grid-cols-2">
-                    <div className="rounded-xl border border-[#4D8DFF]/45 bg-[#0F172C]/92 p-3 shadow-[0_0_24px_rgba(45,125,255,0.2)]">
-                      <div className="text-[11px] font-bold text-[#4D8DFF]">فيزياء / تفاضل · KaTeX</div>
-                      <div dir="ltr" className="mt-1 font-mono text-xs sm:text-sm text-[#EEF2FF]">
-                        ∫ e⁻ˣ² dx = √π · F = ma
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-[#F59E0B]/45 bg-[#0F172C]/92 p-3">
-                      <div className="text-[11px] font-bold text-[#FBBF24]">كيمياء · mhchem</div>
-                      <div dir="ltr" className="mt-1 font-mono text-xs sm:text-sm text-[#EEF2FF]">
-                        2H₂ + O₂ → 2H₂O + ΔH
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Overlay: Interactive Quick Challenge */}
-                {overlayMode === 'quiz' && (
-                  <div className="absolute inset-x-3 top-3 rounded-xl border border-[#F59E0B]/40 bg-[#0F172C]/95 p-3.5 space-y-2.5 shadow-xl">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#FBBF24]">اختبار سريع داخل الحصة</span>
-                      <span className="font-mono text-[#93A4C8] nb-tabular">+25 XP</span>
-                    </div>
-                    <p className="text-xs sm:text-sm font-bold text-[#EEF2FF]">
-                      ما قيمة مشتقة الدالة <span dir="ltr" className="font-mono text-[#4D8DFF]">f(x) = 3x²</span> عند{' '}
-                      <span dir="ltr" className="font-mono text-[#4D8DFF]">x = 2</span>؟
-                    </p>
-                    <div className="grid grid-cols-3 gap-2">
-                      {['6', '12', '9'].map((opt, idx) => {
-                        const picked = quizAnswer === idx;
-                        const isCorrect = idx === 1;
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => handleAnswerMiniQuiz(idx)}
-                            className={`h-9 rounded-lg border font-mono text-xs font-bold transition-colors duration-150 cursor-pointer ${
-                              picked && isCorrect
-                                ? 'border-[#34D399] bg-[#34D399]/20 text-[#34D399]'
-                                : picked && !isCorrect
-                                ? 'border-[#FB7185] bg-[#FB7185]/20 text-[#FB7185]'
-                                : 'border-[#94B3FF]/20 bg-[#070B16] text-[#EEF2FF] hover:border-[#4D8DFF]'
-                            }`}
-                          >
-                            {opt}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {quizAnswer !== null && (
-                      <div className="text-[11px] font-semibold">
-                        {quizAnswer === 1 ? (
-                          <span className="text-[#34D399] inline-flex items-center gap-1">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            إجابة ممتازة! أُضيف 25 XP لسلسلة تفوقك.
-                          </span>
-                        ) : (
-                          <span className="text-[#FB7185]">حاول مرة أخرى: تذكّر أن المشتقة هي 6x.</span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Floating Reaction Emojis */}
-                <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                  {reactions.map((r) => (
-                    <div
-                      key={r.id}
-                      style={{ left: `${r.xPercent}%` }}
-                      className="nb-float-reaction absolute bottom-3 flex items-center gap-1 rounded-lg bg-[#0F172C]/90 border border-[#94B3FF]/25 px-2 py-1 text-xs font-bold text-[#EEF2FF] shadow-md"
-                    >
-                      <span>{r.emoji}</span>
-                      <span>{r.label}</span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Bottom Canvas Hint */}
-                <div className="pointer-events-none absolute bottom-2.5 right-3 left-3 flex items-center justify-between text-[11px] text-[#627399]">
-                  <span>ارسم بحرية فوق الشبكة النقطية</span>
-                  <span className="font-mono nb-tabular">{strokeCount} ضربة قلم</span>
-                </div>
-              </div>
-
-              {/* Live Reaction Bar */}
-              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {[
-                    { emoji: '🔥', label: 'عاش' },
-                    { emoji: '💡', label: 'فهمت' },
-                    { emoji: '⚡', label: 'حماسي' },
-                    { emoji: '👏', label: 'ممتاز' }
-                  ].map((btn) => (
+                    ))}
                     <button
-                      key={btn.label}
                       type="button"
-                      onClick={() => triggerReaction(btn.emoji, btn.label)}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#94B3FF]/15 bg-[#070B16] px-2.5 text-xs font-semibold text-[#EEF2FF] hover:border-[#4D8DFF]/50 hover:bg-[#172340] transition-colors duration-150 cursor-pointer"
+                      aria-label="امسح السبورة"
+                      onClick={clearMiniCanvas}
+                      className={`flex h-11 w-11 items-center justify-center rounded-xl text-[#A8B6D8] transition hover:bg-[#101B36] hover:text-[#F4F7FF] ${focusRing}`}
                     >
-                      <span>{btn.emoji}</span>
-                      <span>{btn.label}</span>
+                      <Eraser className="h-5 w-5" aria-hidden="true" />
                     </button>
+                  </div>
+                </div>
+
+                <div className="relative overflow-hidden rounded-2xl border border-[#38BDF8]/20 bg-[#071022] bg-[linear-gradient(rgba(56,189,248,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(56,189,248,0.06)_1px,transparent_1px)] bg-[size:28px_28px]">
+                  <canvas
+                    ref={canvasRef}
+                    aria-label="سبورة تجريبية — ارسم عليها بإصبعك أو بالماوس"
+                    className="block h-56 w-full cursor-crosshair touch-none sm:h-64"
+                    onPointerDown={handleCanvasPointerDown}
+                    onPointerMove={handleCanvasPointerMove}
+                    onPointerUp={handleCanvasPointerUp}
+                    onPointerLeave={handleCanvasPointerUp}
+                    onPointerCancel={handleCanvasPointerUp}
+                  />
+                  {overlayMode === 'equation' && (
+                    <p
+                      dir="ltr"
+                      className="pointer-events-none absolute left-4 top-4 rounded-xl bg-[#050A18]/80 px-4 py-2 text-xl font-extrabold text-[#38BDF8]"
+                      style={headingFont}
+                    >
+                      F = m × a
+                    </p>
+                  )}
+                  {overlayMode === 'quiz' && (
+                    <p className="pointer-events-none absolute right-4 top-4 rounded-xl bg-[#050A18]/80 px-4 py-2 text-sm font-extrabold text-[#FBBF24]">
+                      التحدي شغال — جاوب تحت واكسب ٢٥ نقطة
+                    </p>
+                  )}
+                  {overlayMode === 'draw' && strokeCount === 0 && (
+                    <p className="pointer-events-none absolute bottom-3 right-4 text-sm font-bold text-[#7286B3]">
+                      ارسم موجة أو سهم قوة هنا…
+                    </p>
+                  )}
+                  {reactions.map((r) => (
+                    <span
+                      key={r.id}
+                      aria-hidden="true"
+                      className="nb-float-reaction pointer-events-none absolute bottom-4 text-3xl"
+                      style={{ left: `${r.xPercent}%` }}
+                    >
+                      {r.emoji}
+                    </span>
                   ))}
                 </div>
-                <HashLink
-                  to="/room/local"
-                  className="text-xs font-bold text-[#4D8DFF] hover:underline no-underline whitespace-nowrap"
-                >
-                  افتح اللوحة الكاملة ←
-                </HashLink>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ======================== INTERACTIVE LEARNING LOOP ======================== */}
-      <section className="border-b border-[#94B3FF]/[0.08] bg-[#0A1020]">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <div className="mb-8 max-w-2xl space-y-2">
-            <div className="text-xs font-bold tracking-wide text-[#F59E0B]">
-              نظام تعليمي مصمم للمتعة والتركيز
-            </div>
-            <h2
-              className="text-2xl font-extrabold text-[#EEF2FF] sm:text-3xl"
-              style={{ fontFamily: "'Cairo', sans-serif" }}
-            >
-              ليه الطلاب والمعلمين بيدمنوا الحصة على Nagy Space؟
-            </h2>
-            <p className="text-sm leading-relaxed text-[#93A4C8]">
-              اختر أي خطوة لتشاهد كيف تتحول الحصة الأونلاين من مكالمة مملة إلى تجربة تفاعلية سريعة الإيقاع.
-            </p>
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-            {/* Step Tabs */}
-            <div className="lg:col-span-5 grid gap-2.5">
-              {LEARNING_LOOP_STEPS.map((item) => {
-                const isActive = item.id === activeLoopId;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveLoopId(item.id)}
-                    className={`flex items-start gap-3.5 rounded-2xl border p-4 text-right transition-colors duration-150 cursor-pointer ${
-                      isActive
-                        ? 'border-[#4D8DFF] bg-[#131F3D]'
-                        : 'border-[#94B3FF]/10 bg-[#0F172C]/70 hover:border-[#94B3FF]/25'
-                    }`}
-                  >
-                    <span
-                      className={`font-mono text-sm font-bold nb-tabular mt-0.5 ${
-                        isActive ? 'text-[#F59E0B]' : 'text-[#627399]'
-                      }`}
-                    >
-                      {item.step}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-bold text-[#EEF2FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                        {item.title}
-                      </div>
-                      <div className="mt-1 text-xs text-[#93A4C8]">{item.goal}</div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Spotlight Panel (Goal -> Mechanism -> Outcome) */}
-            <div className="lg:col-span-7 rounded-2xl border border-[#94B3FF]/15 bg-[#0F172C] p-6 sm:p-7 space-y-6">
-              <div className="flex items-center justify-between border-b border-[#94B3FF]/[0.1] pb-4">
-                <div>
-                  <span className="font-mono text-xs font-bold text-[#4D8DFF] nb-tabular">
-                    الخطوة {activeLoop.step}
-                  </span>
-                  <h3
-                    className="mt-1 text-xl font-extrabold text-[#EEF2FF]"
-                    style={{ fontFamily: "'Cairo', sans-serif" }}
-                  >
-                    {activeLoop.title}
-                  </h3>
-                </div>
-                <HashLink
-                  to="/room/local"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2D7DFF]/15 border border-[#4D8DFF]/35 px-3.5 text-xs font-bold text-[#4D8DFF] hover:bg-[#2D7DFF] hover:text-white transition-colors duration-150 no-underline whitespace-nowrap"
-                >
-                  <span>جرّبها الآن</span>
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                </HashLink>
+                <p className="mt-3 text-sm font-bold text-[#A8B6D8]" aria-live="polite">
+                  {strokeCount > 0
+                    ? `رسمت ${strokeCount} ${strokeCount === 1 ? 'مرة' : 'مرات'} — كل رسمة بـ ٥ نقاط.`
+                    : 'كل رسمة على السبورة بتزودك ٥ نقاط.'}
+                </p>
               </div>
 
-              <div className="space-y-4">
-                <div>
-                  <div className="text-xs font-bold text-[#93A4C8]">الهدف التعليمي</div>
-                  <p className="mt-1 text-sm text-[#EEF2FF] leading-relaxed">{activeLoop.goal}</p>
-                </div>
-
-                <div className="border-t border-[#94B3FF]/[0.08] pt-4">
-                  <div className="text-xs font-bold text-[#4D8DFF]">الآلية داخل Nagy Space</div>
-                  <p className="mt-1 text-sm text-[#C7D4F0] leading-relaxed">{activeLoop.mechanism}</p>
-                </div>
-
-                <div className="border-t border-[#94B3FF]/[0.08] pt-4">
-                  <div className="text-xs font-bold text-[#34D399]">النتيجة للطالب والمعلم</div>
-                  <p className="mt-1 text-sm text-[#EEF2FF] leading-relaxed">{activeLoop.outcome}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ======================== GEN-Z DUAL TRACKS ======================== */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 border-b border-[#94B3FF]/[0.08]">
-        <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="text-xs font-bold text-[#4D8DFF]">مبنية للثانوية العامة · الجامعات · الكورسات</div>
-            <h2
-              className="mt-1 text-2xl font-extrabold text-[#EEF2FF] sm:text-3xl"
-              style={{ fontFamily: "'Cairo', sans-serif" }}
-            >
-              مساران متكاملان للطالب الطموح والمعلم المبدع
-            </h2>
-          </div>
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Student Track */}
-          <article className="rounded-2xl border border-[#94B3FF]/15 bg-[#0F172C] p-6 sm:p-7 flex flex-col justify-between gap-6">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#2D7DFF]/15 text-[#4D8DFF]">
-                  <Users className="h-5 w-5" />
-                </div>
-                <span className="font-mono text-xs font-semibold text-[#93A4C8]">مسار الطالب</span>
-              </div>
-
-              <h3 className="text-xl font-extrabold text-[#EEF2FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                مذاكرة تفاعلية تلمّ كل مدرسينك ومجموعاتك في مكان واحد
-              </h3>
-
-              <ul className="space-y-2.5 text-sm text-[#93A4C8]">
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#34D399] shrink-0 mt-1" />
-                  <span>اشترك مع أكثر من معلم وفي أكثر من مجموعة دراسية بمواعيد واضحة وتنبيهات فورية.</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#34D399] shrink-0 mt-1" />
-                  <span>ادخل الحصة المباشرة بكود الغرفة، شارك في الاختبارات السريعة، وتفاعل على السبورة بإذن المعلم.</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#34D399] shrink-0 mt-1" />
-                  <span>حمّل لقطات السبورة بصيغة ‎.nboard‎ أو تصفحها للمراجعة السريعة من موبايلك في أي وقت.</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#94B3FF]/[0.08]">
-              <HashLink
-                to={user ? dashboardRoute : '/auth?mode=register&role=student'}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2D7DFF] px-5 text-xs font-bold text-white hover:bg-[#4D8DFF] transition-colors duration-150 no-underline"
-              >
-                <span>{user ? 'الانتقال إلى لوحتي' : 'أنشئ حساب طالب مجاناً'}</span>
-                <ArrowLeft className="h-3.5 w-3.5" />
-              </HashLink>
-              <HashLink
-                to="/join"
-                className="inline-flex h-10 items-center rounded-xl border border-[#94B3FF]/20 px-4 text-xs font-semibold text-[#EEF2FF] hover:bg-[#172340] transition-colors duration-150 no-underline"
-              >
-                لديّ كود دعوة
-              </HashLink>
-            </div>
-          </article>
-
-          {/* Teacher Track */}
-          <article className="rounded-2xl border border-[#F59E0B]/25 bg-[#0F172C] p-6 sm:p-7 flex flex-col justify-between gap-6">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#F59E0B]/15 text-[#FBBF24]">
-                  <GraduationCap className="h-5 w-5" />
-                </div>
-                <span className="font-mono text-xs font-semibold text-[#FBBF24]">استوديو المعلم</span>
-              </div>
-
-              <h3 className="text-xl font-extrabold text-[#EEF2FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                فصول احترافية، تحكم كامل بالمجموعات، وتقارير بضغطة زر
-              </h3>
-
-              <ul className="space-y-2.5 text-sm text-[#93A4C8]">
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#FBBF24] shrink-0 mt-1" />
-                  <span>حدد السعة القصوى لكل مجموعة، أيام ومواعيد الحصص، واختر بين القبول التلقائي أو المراجعة عبر واتساب.</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#FBBF24] shrink-0 mt-1" />
-                  <span>تحكم كامل في صلاحيات أدوات كل طالب، الكاميرا والميكروفون، وغرفة الانتظار، وتصدير السبورة.</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#FBBF24] shrink-0 mt-1" />
-                  <span>تقارير تفصيلية للحضور والدقائق والتفاعلات والاختبارات قابلة للتصدير بصيغة PDF أو CSV.</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#94B3FF]/[0.08]">
-              <HashLink
-                to={user ? dashboardRoute : '/auth?mode=register&role=teacher'}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#F59E0B] px-5 text-xs font-bold text-[#070B16] hover:bg-[#FBBF24] transition-colors duration-150 no-underline"
-              >
-                <span>{user ? 'دخول لوحة التحكم' : 'سجّل كمعلم وابدأ فصلك'}</span>
-                <ArrowLeft className="h-3.5 w-3.5" />
-              </HashLink>
-              <HashLink
-                to="/settings"
-                className="inline-flex h-10 items-center rounded-xl border border-[#94B3FF]/20 px-4 text-xs font-semibold text-[#EEF2FF] hover:bg-[#172340] transition-colors duration-150 no-underline"
-              >
-                فحص الصوت والكاميرا
-              </HashLink>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      {/* ======================== STUDIO CAPABILITIES ======================== */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="text-2xl font-extrabold text-[#EEF2FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-              قدرات استوديو متكاملة في كل غرفة
-            </h2>
-            <p className="mt-1 text-sm text-[#93A4C8]">
-              كل أدوات الرسم، الخطوط، المعادلات، والملفات تعمل بسلاسة فائقة على الكمبيوتر والتابلت والموبايل.
-            </p>
-          </div>
-          <HashLink
-            to="/room/local"
-            className="text-sm font-bold text-[#4D8DFF] hover:underline no-underline whitespace-nowrap"
-          >
-            افتح السبورة الحرة الآن ←
-          </HashLink>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {CAPABILITIES.map((cap) => {
-            const Icon = cap.icon;
-            return (
-              <article
-                key={cap.title}
-                className="rounded-2xl border border-[#94B3FF]/12 bg-[#0F172C] p-5 transition-colors duration-150 hover:border-[#4D8DFF]/45"
-              >
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#172340] text-[#4D8DFF]">
-                    <Icon className="h-4.5 w-4.5" />
+              {/* XP + quiz + reactions */}
+              <div className="flex flex-col gap-4">
+                <div {...rise(2, 380)} className={`${card} ${rise(2, 380).className ?? ''}`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="inline-flex items-center gap-2 font-extrabold text-[#FBBF24]">
+                      <Zap className="h-5 w-5" aria-hidden="true" />
+                      نقاطك: <span aria-live="polite">{xpPoints}</span>
+                    </p>
+                    <p className="inline-flex items-center gap-2 font-extrabold text-[#FBBF24]">
+                      <Flame className="h-5 w-5" aria-hidden="true" />
+                      سلسلة {streakCount} أيام
+                    </p>
                   </div>
-                  <span className="font-mono text-[11px] text-[#627399]">{cap.meta}</span>
+                  <div
+                    role="progressbar"
+                    aria-label="تقدمك للمستوى اللي بعده"
+                    aria-valuemin={0}
+                    aria-valuemax={200}
+                    aria-valuenow={Math.min(xpPoints, 200)}
+                    className="mt-3 h-3 overflow-hidden rounded-full bg-[#101B36]"
+                  >
+                    <div
+                      className="h-full rounded-full bg-gradient-to-l from-[#F59E0B] to-[#FBBF24] transition-all duration-500"
+                      style={{ width: `${Math.min(100, (xpPoints / 200) * 100)}%` }}
+                    />
+                  </div>
+                  <p className="mt-2 text-sm text-[#A8B6D8]">قرّبت من المستوى اللي بعده — كمّل!</p>
                 </div>
-                <h3 className="text-base font-bold text-[#EEF2FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                  {cap.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#93A4C8]">{cap.desc}</p>
-              </article>
-            );
-          })}
+
+                <div {...rise(2, 460)} className={`${card} ${rise(2, 460).className ?? ''}`}>
+                  <h3 style={headingFont} className="text-lg font-extrabold">
+                    سؤال سريع: إيه وحدة قياس القوة؟
+                  </h3>
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    {quizOptions.map((opt, i) => {
+                      const isCorrect = i === 1;
+                      const chosen = quizAnswer === i;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => handleAnswerMiniQuiz(i)}
+                          aria-pressed={chosen}
+                          className={`min-h-[48px] rounded-xl px-2 py-2.5 font-extrabold transition ${focusRing} ${
+                            quizAnswer !== null && isCorrect
+                              ? 'bg-[#34D399] text-[#04122B]'
+                              : chosen
+                              ? 'bg-[#FB7185] text-[#2B0410]'
+                              : 'bg-[#101B36] text-[#F4F7FF] hover:bg-[#16244A]'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-3 min-h-[24px] text-sm font-bold" aria-live="polite">
+                    {quizAnswer === 1 ? (
+                      <span className="inline-flex items-center gap-1.5 text-[#34D399]">
+                        <Trophy className="h-4 w-4" aria-hidden="true" />
+                        صح يا بطل! +٢٥ نقطة وسلسلتك زادت يوم.
+                      </span>
+                    ) : quizAnswer !== null ? (
+                      <span className="text-[#FDA4AF]">مش دي… فكّر في اسم العالم اللي وحدة القوة على اسمه، وجرّب تاني.</span>
+                    ) : (
+                      <span className="text-[#A8B6D8]">الإجابة الصح بـ ٢٥ نقطة.</span>
+                    )}
+                  </p>
+                </div>
+
+                <div {...rise(2, 540)} className={`${card} ${rise(2, 540).className ?? ''}`}>
+                  <h3 style={headingFont} className="text-lg font-extrabold">
+                    تفاعل زي ما هتعمل في الحصة
+                  </h3>
+                  <div className="mt-3 flex gap-2">
+                    {reactionButtons.map((r) => (
+                      <button
+                        key={r.label}
+                        type="button"
+                        aria-label={`ابعت تفاعل ${r.label}`}
+                        onClick={() => triggerReaction(r.emoji, r.label)}
+                        className={`flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-[#101B36] text-2xl transition hover:-translate-y-0.5 hover:bg-[#16244A] ${focusRing}`}
+                      >
+                        <span aria-hidden="true">{r.emoji}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* ======================== FOOTER & FINAL CTA ======================== */}
-      <footer className="border-t border-[#94B3FF]/[0.1] bg-[#050811]">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-2">
-            <BrandLogo size="sm" showWordmark showSubtitle />
-            <p className="text-xs text-[#93A4C8]">
-              Nagy Space — سبورة تعليمية تفاعلية حديثة لطلاب ومعلمي مصر والوطن العربي.
+      {/* ============ Scene 3 — اسأل Σ والإنجاز ============ */}
+      <section aria-hidden={scene !== 3} style={sceneStyle(3)} className={sceneShell}>
+        <div data-scene-scroll className={sceneScroll}>
+          <div className={sceneInner}>
+            <p {...rise(3, 60)} className={`${eyebrow} self-start ${rise(3, 60).className ?? ''}`}>
+              <Sigma className="h-4 w-4" aria-hidden="true" />
+              المحطة ٠٤ · اسأل Σ والإنجاز
             </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#93A4C8]">
-            <HashLink to="/room/local" className="hover:text-[#EEF2FF] no-underline">
-              السبورة الحرة
-            </HashLink>
-            <HashLink to="/join" className="hover:text-[#EEF2FF] no-underline">
-              انضمام بكود
-            </HashLink>
-            <HashLink to="/settings" className="hover:text-[#EEF2FF] no-underline">
-              الصوت والكاميرا
-            </HashLink>
-            <HashLink
-              to={user ? dashboardRoute : '/auth'}
-              className="rounded-xl bg-[#2D7DFF] px-4 py-2 font-bold text-white hover:bg-[#4D8DFF] transition-colors duration-150 no-underline"
+            <h2
+              {...rise(3, 140)}
+              style={{ ...headingFont, ...rise(3, 140).style }}
+              className={`mt-4 max-w-3xl text-3xl font-black leading-snug sm:text-5xl ${rise(3, 140).className ?? ''}`}
             >
-              {user ? 'دخول لوحتي' : 'ابدأ مجاناً'}
-            </HashLink>
+              وقفت في مسألة؟ <span className="text-[#38BDF8]">اسأل Σ</span> في أي وقت
+            </h2>
+            <p
+              {...rise(3, 220)}
+              className={`mt-4 max-w-2xl text-lg leading-relaxed text-[#A8B6D8] ${rise(3, 220).className ?? ''}`}
+            >
+              مساعدك الذكي جوه المنصة بيشرحلك الفكرة خطوة بخطوة لحد ما توصل للحل بنفسك،
+              وكل تقدم بتعمله بيتحوّل لإنجاز يتشاف ويتحتفل بيه.
+            </p>
+
+            <div className="mt-8 grid items-start gap-5 lg:grid-cols-2">
+              <div {...rise(3, 300)} className={`${card} ${rise(3, 300).className ?? ''}`}>
+                <p className="flex items-center gap-2 font-extrabold">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#2E7CF6]/15 text-[#38BDF8]">
+                    <Sigma className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  اسأل Σ
+                </p>
+                <div className="mt-4 space-y-3">
+                  <p className="mr-auto w-fit max-w-[90%] rounded-2xl rounded-bl-md bg-[#2E7CF6] px-4 py-3 font-bold text-white">
+                    ليه الجسم بيتحرك بسرعة ثابتة لو محصلة القوى عليه بصفر؟
+                  </p>
+                  <p className="w-fit max-w-[92%] rounded-2xl rounded-br-md bg-[#101B36] px-4 py-3 leading-relaxed text-[#D7E2F7]">
+                    سؤال حلو! لو محصلة القوى بصفر يبقى مفيش حاجة بتسرّع الجسم ولا بتبطّأه،
+                    فبيكمّل زي ما هو: لو واقف يفضل واقف، ولو ماشي يفضل ماشي بنفس السرعة.
+                    تحب نجربها بمثال بأرقام؟
+                  </p>
+                </div>
+                <ul className="mt-5 space-y-2 text-[#A8B6D8]">
+                  {['شرح خطوة بخطوة مش إجابة جاهزة', 'أمثلة بأرقام لحد ما الفكرة تثبت', 'متاح وانت بتذاكر في أي وقت'].map(
+                    (t) => (
+                      <li key={t} className="flex items-center gap-2 font-bold">
+                        <CheckCircle2 className="h-5 w-5 shrink-0 text-[#38BDF8]" aria-hidden="true" />
+                        {t}
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                {achievements.map((a, i) => (
+                  <article
+                    key={a.title}
+                    {...rise(3, 380 + i * 90)}
+                    className={`${card} ${rise(3, 380 + i * 90).className ?? ''}`}
+                  >
+                    <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FBBF24]/12 text-[#FBBF24]">
+                      <a.icon className="h-6 w-6" aria-hidden="true" />
+                    </span>
+                    <h3 style={headingFont} className="mt-4 text-lg font-extrabold">
+                      {a.title}
+                    </h3>
+                    <p className="mt-1.5 leading-relaxed text-[#A8B6D8]">{a.text}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
+      </section>
 
-        <div className="mx-auto max-w-6xl border-t border-[#94B3FF]/[0.07] px-4 py-4 sm:px-6 text-center sm:text-right text-xs text-[#93A4C8]">
-          <span>
-            بناء وتصميم{' '}
-            <a
-              href="https://mr-abdelrhuman-nagy.vercel.app/"
-              target="_blank"
-              rel="noopener noreferrer"
-              dir="ltr"
-              className="inline-block font-bold text-[#4D8DFF] hover:text-[#FBBF24] underline decoration-[#4D8DFF]/40 underline-offset-4 transition-colors duration-150"
+      {/* ============ Scene 4 — ابدأ رحلتك ============ */}
+      <section aria-hidden={scene !== 4} style={sceneStyle(4)} className={sceneShell}>
+        <div data-scene-scroll className={sceneScroll}>
+          <div className={sceneInner}>
+            <p {...rise(4, 60)} className={`${eyebrow} self-start ${rise(4, 60).className ?? ''}`}>
+              <Rocket className="h-4 w-4" aria-hidden="true" />
+              المحطة ٠٥ · ابدأ رحلتك
+            </p>
+            <h2
+              {...rise(4, 140)}
+              style={{ ...headingFont, ...rise(4, 140).style }}
+              className={`mt-4 max-w-3xl text-3xl font-black leading-snug sm:text-5xl ${rise(4, 140).className ?? ''}`}
             >
-              Mr. Abdelrhuman Nagy
-            </a>
-          </span>
+              المدار جاهز… <span className="text-[#38BDF8]">ناقص بس البطل</span>
+            </h2>
+            <p
+              {...rise(4, 220)}
+              className={`mt-4 max-w-2xl text-lg leading-relaxed text-[#A8B6D8] ${rise(4, 220).className ?? ''}`}
+            >
+              سجّل حسابك واختار المستر بتاعك، أو ادخل حصتك على طول لو معاك الكود.
+            </p>
+
+            <div className="mt-8 grid items-start gap-5 lg:grid-cols-2">
+              <div className="flex flex-col gap-4">
+                {user ? (
+                  <div {...rise(4, 300)} className={`${card} ${rise(4, 300).className ?? ''}`}>
+                    <h3 style={headingFont} className="flex items-center gap-2 text-xl font-extrabold">
+                      <GraduationCap className="h-6 w-6 text-[#38BDF8]" aria-hidden="true" />
+                      أهلًا بيك من جديد
+                    </h3>
+                    <p className="mt-2 leading-relaxed text-[#A8B6D8]">
+                      رحلتك شغالة بالفعل — كمّل من مكان ما وقفت.
+                    </p>
+                    <HashLink to={dashboardRoute} className={`${primaryCta} mt-5`}>
+                      <Rocket className="h-5 w-5" aria-hidden="true" />
+                      {dashboardLabel}
+                    </HashLink>
+                  </div>
+                ) : (
+                  <>
+                    <div {...rise(4, 300)} className={`${card} ${rise(4, 300).className ?? ''}`}>
+                      <h3 style={headingFont} className="flex items-center gap-2 text-xl font-extrabold">
+                        <GraduationCap className="h-6 w-6 text-[#38BDF8]" aria-hidden="true" />
+                        أنا طالب
+                      </h3>
+                      <p className="mt-2 leading-relaxed text-[#A8B6D8]">
+                        اعمل حسابك، اختار المستر ومجموعتك، وابدأ تجمع نقاط من أول حصة.
+                      </p>
+                      <HashLink to="/auth/register?role=student" className={`${primaryCta} mt-5`}>
+                        <Rocket className="h-5 w-5" aria-hidden="true" />
+                        ابدأ رحلتك كطالب
+                      </HashLink>
+                    </div>
+                    <div {...rise(4, 390)} className={`${card} ${rise(4, 390).className ?? ''}`}>
+                      <h3 style={headingFont} className="flex items-center gap-2 text-xl font-extrabold">
+                        <Users className="h-6 w-6 text-[#38BDF8]" aria-hidden="true" />
+                        أنا مدرّس
+                      </h3>
+                      <p className="mt-2 leading-relaxed text-[#A8B6D8]">
+                        افتح مساحتك، اعمل مجموعاتك، واشرح لايف على سبورة طلابك هيحبوها.
+                      </p>
+                      <HashLink to="/auth/register?role=teacher" className={`${ghostCta} mt-5`}>
+                        افتح مساحة المعلم
+                      </HashLink>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <form
+                {...rise(4, 380)}
+                onSubmit={handleJoinRoom}
+                className={`${card} ${rise(4, 380).className ?? ''}`}
+                aria-label="الدخول بكود الحصة"
+              >
+                <h3 style={headingFont} className="flex items-center gap-2 text-xl font-extrabold">
+                  <Radio className="h-6 w-6 text-[#38BDF8]" aria-hidden="true" />
+                  عندك كود حصة؟
+                </h3>
+                <p className="mt-2 leading-relaxed text-[#A8B6D8]">
+                  اكتب الكود اللي المستر بعتهولك وادخل الحصة على طول.
+                </p>
+                <label htmlFor="ns-room-code" className="mt-5 block text-sm font-extrabold text-[#A8B6D8]">
+                  كود الحصة
+                </label>
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    ref={roomInputRef}
+                    id="ns-room-code"
+                    type="text"
+                    value={roomCode}
+                    onChange={(e) => {
+                      setRoomCode(e.target.value);
+                      if (codeError) setCodeError('');
+                    }}
+                    placeholder="مثال: PHYSICS-101"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    aria-invalid={codeError ? true : undefined}
+                    aria-describedby={codeError ? 'ns-room-code-error' : undefined}
+                    className={`min-h-[52px] flex-1 rounded-2xl border border-[#38BDF8]/25 bg-[#050A18]/80 px-4 py-3 text-lg font-extrabold uppercase tracking-widest text-[#F4F7FF] placeholder:font-bold placeholder:normal-case placeholder:tracking-normal placeholder:text-[#7286B3] ${focusRing}`}
+                  />
+                  <button type="submit" className={primaryCta}>
+                    ادخل الحصة
+                    <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </div>
+                {codeError && (
+                  <p id="ns-room-code-error" role="alert" className="mt-3 font-bold text-[#FDA4AF]">
+                    {codeError}
+                  </p>
+                )}
+                {!user && (
+                  <p className="mt-5 text-[#A8B6D8]">
+                    عندك حساب أصلًا؟{' '}
+                    <HashLink
+                      to="/auth/login"
+                      className={`inline-flex min-h-[44px] items-center font-extrabold text-[#38BDF8] underline-offset-4 hover:underline ${focusRing} rounded-lg px-1`}
+                    >
+                      سجّل دخولك من هنا
+                    </HashLink>
+                  </p>
+                )}
+              </form>
+            </div>
+
+            <footer
+              {...rise(4, 520)}
+              className={`mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-sm font-bold text-[#7286B3] ${rise(4, 520).className ?? ''}`}
+            >
+              <BrandLogo size="sm" />
+              <p>رحلة البطل في مدار الفيزياء — كل مجهود بيتحسب، والدرجة النهائية بتتقفل.</p>
+            </footer>
+          </div>
         </div>
-      </footer>
+      </section>
+
+      {/* Navigation: prev / station dots / next + hint */}
+      <nav
+        aria-label="محطات الرحلة"
+        className="absolute inset-x-0 bottom-0 z-40 px-3 pb-4 sm:px-8 sm:pb-6"
+      >
+        {scene < SCENE_COUNT - 1 && (
+          <p
+            aria-hidden="true"
+            className="pointer-events-none mb-2 flex items-center justify-center gap-1 text-sm font-extrabold text-[#A8B6D8]"
+          >
+            مرّر للداخل
+            <ChevronDown className={`h-4 w-4 text-[#38BDF8] ${reducedMotion ? '' : 'ns-home-hint'}`} />
+          </p>
+        )}
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 rounded-3xl border border-[#38BDF8]/20 bg-[#0A1226]/85 p-2 shadow-[0_18px_50px_-18px_rgba(0,0,0,0.85)] backdrop-blur">
+          <button
+            type="button"
+            onClick={goPrev}
+            disabled={scene === 0}
+            aria-label="المحطة اللي فاتت"
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-2xl px-3 font-extrabold text-[#F4F7FF] transition enabled:hover:bg-[#101B36] disabled:cursor-not-allowed disabled:opacity-35 ${focusRing}`}
+          >
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            <span className="hidden sm:inline">اللي فاتت</span>
+          </button>
+
+          <ol className="flex items-center gap-1 sm:gap-2">
+            {STATIONS.map((s, i) => (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  onClick={() => goTo(i, true)}
+                  aria-label={`روح لمحطة ${s.label}`}
+                  aria-current={scene === i ? 'step' : undefined}
+                  className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center rounded-2xl px-2 py-1 transition ${focusRing} ${
+                    scene === i
+                      ? 'bg-[#2E7CF6]/20 text-[#F4F7FF]'
+                      : 'text-[#7286B3] hover:bg-[#101B36] hover:text-[#A8B6D8]'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`rounded-full transition-all ${
+                      scene === i ? 'h-2.5 w-7 bg-[#38BDF8]' : 'h-2.5 w-2.5 bg-current'
+                    }`}
+                  />
+                  <span className="mt-1 hidden text-xs font-extrabold leading-none lg:block">
+                    {s.step} {s.label}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+
+          <button
+            type="button"
+            onClick={goNext}
+            disabled={scene === SCENE_COUNT - 1}
+            aria-label="المحطة اللي جاية"
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-2xl px-3 font-extrabold text-[#F4F7FF] transition enabled:hover:bg-[#101B36] disabled:cursor-not-allowed disabled:opacity-35 ${focusRing}`}
+          >
+            <span className="hidden sm:inline">اللي جاية</span>
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+        <p className="mt-2 text-center text-xs font-bold text-[#7286B3]" aria-live="polite">
+          المحطة {STATIONS[scene].step} من ٠٥ · {STATIONS[scene].label}
+        </p>
+      </nav>
     </main>
   );
 };

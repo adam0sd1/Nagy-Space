@@ -304,21 +304,21 @@ interface EmbedSnapshotEntry {
 
 const SNAPSHOT_CSS = `
   *{box-sizing:border-box}
-  .nb-snap-root{width:100%;height:100%;overflow:hidden;background:#1b1e27;color:#e7e9f0;
+  .nb-snap-root{width:100%;height:100%;overflow:hidden;background:#0A1226;color:#F4F7FF;
     font-family:Tajawal,Cairo,'Segoe UI',Tahoma,sans-serif;padding:18px 22px;direction:rtl;text-align:right;
     font-size:15px;line-height:1.75}
-  .nb-snap-root h1{color:#f2c25b;font-size:1.7em;margin:0 0 10px;border-bottom:2px solid rgba(242,194,91,.25);padding-bottom:6px}
-  .nb-snap-root h2{color:#7aa2ff;font-size:1.38em;margin:14px 0 8px}
-  .nb-snap-root h3{color:#5fd4a0;font-size:1.18em;margin:12px 0 6px}
+  .nb-snap-root h1{color:#FBBF24;font-size:1.7em;margin:0 0 10px;border-bottom:2px solid rgba(242,194,91,.25);padding-bottom:6px}
+  .nb-snap-root h2{color:#2E7CF6;font-size:1.38em;margin:14px 0 8px}
+  .nb-snap-root h3{color:#34D399;font-size:1.18em;margin:12px 0 6px}
   .nb-snap-root p{margin:8px 0}
-  .nb-snap-root a{color:#7aa2ff}
-  .nb-snap-root blockquote{border-right:3px solid #7aa2ff;margin:10px 0;padding:6px 12px;background:#232734;border-radius:8px;color:#c7cfe0}
-  .nb-snap-root code{background:#11131a;border:1px solid #2f3443;border-radius:5px;padding:1px 6px;font-family:monospace;font-size:13px;direction:ltr}
-  .nb-snap-root pre{background:#11131a;border:1px solid #2f3443;border-radius:10px;padding:12px;overflow:hidden;direction:ltr;text-align:left}
+  .nb-snap-root a{color:#2E7CF6}
+  .nb-snap-root blockquote{border-right:3px solid #2E7CF6;margin:10px 0;padding:6px 12px;background:#101B36;border-radius:8px;color:#c7cfe0}
+  .nb-snap-root code{background:#11131a;border:1px solid #16244A;border-radius:5px;padding:1px 6px;font-family:monospace;font-size:13px;direction:ltr}
+  .nb-snap-root pre{background:#11131a;border:1px solid #16244A;border-radius:10px;padding:12px;overflow:hidden;direction:ltr;text-align:left}
   .nb-snap-root pre code{border:none;padding:0;color:#c9d1e3}
   .nb-snap-root table{border-collapse:collapse;width:100%;margin:10px 0}
-  .nb-snap-root th,.nb-snap-root td{border:1px solid #2f3443;padding:6px 10px}
-  .nb-snap-root th{background:#232734;color:#f2c25b}
+  .nb-snap-root th,.nb-snap-root td{border:1px solid #16244A;padding:6px 10px}
+  .nb-snap-root th{background:#101B36;color:#FBBF24}
   .nb-snap-root ul,.nb-snap-root ol{margin:8px 0;padding-right:20px}
   .nb-snap-root .nb-math{margin:10px 0;padding:8px;text-align:center;direction:ltr;background:rgba(122,162,255,.07);border-radius:8px}
   .nb-snap-root .katex-mathml{display:none}
@@ -535,11 +535,11 @@ function drawEmbedElement(
     const id = link.slice('nboard://pdf/'.length);
     const rec = pdfReg[id];
     const barH = 34;
-    ctx.fillStyle = '#0f172c';
+    ctx.fillStyle = '#0A1226';
     ctx.fillRect(box.x1, box.y1, w, h);
-    ctx.fillStyle = '#172340';
+    ctx.fillStyle = '#101B36';
     ctx.fillRect(box.x1, box.y1, w, barH);
-    ctx.fillStyle = '#4D8DFF';
+    ctx.fillStyle = '#2E7CF6';
     ctx.font = 'bold 12px Tajawal, Cairo, sans-serif';
     ctx.textAlign = 'right';
     const titleTxt = `${rec?.name || e.customData?.nbPdfName || 'PDF'} (${rec?.currentPage || e.customData?.nbPdfPage || 1}/${rec?.numPages || e.customData?.nbPdfNumPages || 1})`;
@@ -558,7 +558,7 @@ function drawEmbedElement(
   } else if (link.startsWith('nboard://md/')) {
     const id = link.slice('nboard://md/'.length);
     const mdSource = mdReg[id] || '';
-    ctx.fillStyle = '#1b1e27';
+    ctx.fillStyle = '#0A1226';
     ctx.fillRect(box.x1, box.y1, w, h);
 
     const parsed = mdParse(mdSource);
@@ -574,15 +574,15 @@ function drawEmbedElement(
     }
     if (!drewSnapshot) {
       // Clean Canvas 2D Markdown preview fallback
-      ctx.fillStyle = '#232734';
+      ctx.fillStyle = '#101B36';
       ctx.fillRect(box.x1, box.y1, w, 34);
-      ctx.fillStyle = '#7aa2ff';
+      ctx.fillStyle = '#2E7CF6';
       ctx.font = 'bold 13px Tajawal, Cairo, sans-serif';
       ctx.textAlign = 'right';
       ctx.fillText('Markdown', box.x2 - 14, box.y1 + 22);
 
       const plain = mdSource.replace(/[#>*`$]+/g, ' ').trim();
-      ctx.fillStyle = '#e7e9f0';
+      ctx.fillStyle = '#F4F7FF';
       ctx.font = '14px Tajawal, Cairo, sans-serif';
       const lines = wrapTextLines(ctx, plain || 'مستند Markdown', Math.max(60, w - 32), Math.floor((h - 56) / 22));
       lines.forEach((ln, idx) => {
@@ -592,7 +592,7 @@ function drawEmbedElement(
   } else if (link.startsWith('nboard://html/')) {
     const id = link.slice('nboard://html/'.length);
     const htmlSource = htmlReg[id] || '';
-    ctx.fillStyle = '#1b1e27';
+    ctx.fillStyle = '#0A1226';
     ctx.fillRect(box.x1, box.y1, w, h);
 
     const snap = getEmbedSnapshot(snapshotCache, `html:${id}`, htmlSource, w, h);
@@ -606,14 +606,14 @@ function drawEmbedElement(
       }
     }
     if (!drewSnapshot) {
-      ctx.fillStyle = '#232734';
+      ctx.fillStyle = '#101B36';
       ctx.fillRect(box.x1, box.y1, w, 34);
-      ctx.fillStyle = '#5fd4a0';
+      ctx.fillStyle = '#34D399';
       ctx.font = 'bold 13px Tajawal, Cairo, sans-serif';
       ctx.textAlign = 'right';
       ctx.fillText('HTML تفاعلي', box.x2 - 14, box.y1 + 22);
       const plain = htmlSource.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-      ctx.fillStyle = '#e7e9f0';
+      ctx.fillStyle = '#F4F7FF';
       ctx.font = '13px Tajawal, Cairo, sans-serif';
       const lines = wrapTextLines(ctx, plain || 'محتوى HTML مدمج', Math.max(60, w - 32), Math.floor((h - 56) / 20));
       lines.forEach((ln, idx) => {
@@ -622,7 +622,7 @@ function drawEmbedElement(
     }
   } else {
     // External Web Embed card
-    ctx.fillStyle = '#161922';
+    ctx.fillStyle = '#0A1226';
     ctx.fillRect(box.x1, box.y1, w, h);
 
     const barH = Math.min(36, Math.max(26, h * 0.12));
@@ -635,22 +635,22 @@ function drawEmbedElement(
       hostLabel = u.hostname + (u.pathname !== '/' ? u.pathname : '');
     } catch {}
 
-    ctx.fillStyle = '#7aa2ff';
+    ctx.fillStyle = '#2E7CF6';
     ctx.beginPath();
     ctx.arc(box.x1 + 16, box.y1 + barH / 2, 5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#e7e9f0';
+    ctx.fillStyle = '#F4F7FF';
     ctx.font = 'bold 12px Tajawal, Cairo, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(hostLabel.slice(0, 56), box.x1 + 28, box.y1 + barH / 2 + 4);
 
     // Subtle web preview body
-    ctx.fillStyle = '#8b93a7';
+    ctx.fillStyle = '#A8B6D8';
     ctx.textAlign = 'center';
     ctx.font = 'bold 14px Tajawal, Cairo, sans-serif';
     ctx.fillText('نافذة تضمين ويب', cx, cy - 6);
-    ctx.fillStyle = '#7aa2ff';
+    ctx.fillStyle = '#2E7CF6';
     ctx.font = '12px monospace';
     ctx.fillText(hostLabel.slice(0, 44), cx, cy + 16);
   }
@@ -693,7 +693,7 @@ function drawFloatingWindows(ctx: CanvasRenderingContext2D, sx: number, sy: numb
     ctx.shadowBlur = 16 * sx;
     ctx.shadowOffsetY = 6 * sy;
     drawRoundedRectPath(ctx, x, y, w, h, radius);
-    ctx.fillStyle = '#161922';
+    ctx.fillStyle = '#0A1226';
     ctx.fill();
     ctx.restore();
 
@@ -712,7 +712,7 @@ function drawFloatingWindows(ctx: CanvasRenderingContext2D, sx: number, sy: numb
     ctx.fillRect(x, y + headH - 1, w, 1);
 
     const titleText = panel.querySelector('.nb-title')?.textContent?.trim() || winId;
-    ctx.fillStyle = '#e7e9f0';
+    ctx.fillStyle = '#F4F7FF';
     ctx.font = `bold ${Math.max(10, Math.round(12 * sx))}px Tajawal, Cairo, sans-serif`;
     ctx.textAlign = 'right';
     ctx.fillText(titleText, x + w - 14 * sx, y + headH * 0.65);
@@ -759,10 +759,10 @@ function drawFloatingWindows(ctx: CanvasRenderingContext2D, sx: number, sy: numb
 
           const sender = node.querySelector('span.font-bold')?.textContent?.trim() || '';
           const bodyText = node.querySelector('p')?.textContent?.trim() || '';
-          ctx.fillStyle = '#7aa2ff';
+          ctx.fillStyle = '#2E7CF6';
           ctx.textAlign = 'right';
           if (sender) ctx.fillText(sender, bx + bw - 10 * sx, curY + 15 * sy);
-          ctx.fillStyle = '#e7e9f0';
+          ctx.fillStyle = '#F4F7FF';
           if (bodyText) {
             const lines = wrapTextLines(ctx, bodyText, Math.max(40, bw - 20 * sx), 2);
             lines.forEach((ln, idx) => {
@@ -891,7 +891,7 @@ async function startBoardRecording(): Promise<void> {
     const sy = outH / vh;
 
     // 1. Background
-    ctx.fillStyle = uiPrefs.bg || '#0f1117';
+    ctx.fillStyle = uiPrefs.bg || '#050A18';
     ctx.fillRect(0, 0, outW, outH);
 
     // 2. Dot Grid
@@ -970,7 +970,7 @@ async function startBoardRecording(): Promise<void> {
         const sw = frame ? 2 : fd ? Math.max(1, sw0) * 3 : Math.max(0.5, sw0) * 1.25 + 0.4;
         const dur = Math.max(0.3, a.duration || 2);
         const rawStroke = effectiveStroke(e);
-        let col = !rawStroke || rawStroke === 'transparent' ? '#7aa2ff' : rawStroke;
+        let col = !rawStroke || rawStroke === 'transparent' ? '#2E7CF6' : rawStroke;
         if (a.hue) {
           const deg = ((tSec / dur) * 360) % 360;
           col = `hsl(${Math.round(deg)}, 88%, 68%)`;

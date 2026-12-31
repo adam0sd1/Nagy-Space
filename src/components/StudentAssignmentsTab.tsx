@@ -92,7 +92,7 @@ export const StudentAssignmentsTab: React.FC<StudentAssignmentsTabProps> = ({
     const existingSubs = submissionsByAssignment.get(activeAssignment.id) || [];
     const attemptNumber = existingSubs.length + 1;
     if (attemptNumber > (activeAssignment.max_attempts || 1)) {
-      toast('لقد استنفدت الحد الأقصى للمحاولات في هذا الواجب.', 'err');
+      toast('خلّصت محاولاتك في المهمة دي يا بطل — راجع إجابتك وملاحظات المستر.', 'err');
       return;
     }
 
@@ -121,14 +121,14 @@ export const StudentAssignmentsTab: React.FC<StudentAssignmentsTabProps> = ({
     setSubmitting(false);
 
     if (error) {
-      toast(error.message || 'تعذر تسليم الواجب', 'err');
+      toast('معلش، ما قدرناش نسلّم المهمة دلوقتي — حاول تاني بعد شوية.', 'err');
       return;
     }
 
     toast(
       hasManualQuestions
-        ? 'تم تسليم الواجب! تم تصحيح الأسئلة الموضوعية وبانتظار مراجعة المعلم للأسئلة المقالية.'
-        : `تم تسليم الواجب وتصحيحه فوراً! نتيجتك: ${autoScore} / ${maxScore}`,
+        ? 'عاش يا بطل، مهمتك وصلت للمستر! الأسئلة السريعة اتصححت، والمقالي مستني مراجعته.'
+        : `عاش يا بطل، سلّمت واتصححت على طول! نتيجتك: ${autoScore} / ${maxScore}`,
       'ok'
     );
     const createdSub = data as AssignmentSubmissionRow;
@@ -143,7 +143,7 @@ export const StudentAssignmentsTab: React.FC<StudentAssignmentsTabProps> = ({
 
     return (
       <section className="space-y-4">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <button
               type="button"
@@ -151,33 +151,33 @@ export const StudentAssignmentsTab: React.FC<StudentAssignmentsTabProps> = ({
                 setActiveAssignment(null);
                 setReviewedSubmission(null);
               }}
-              className="mb-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#7aa2ff] hover:underline cursor-pointer"
+              className="mb-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#2E7CF6] hover:underline cursor-pointer"
             >
               <ArrowRight className="h-3.5 w-3.5" />
-              <span>العودة لقائمة الواجبات</span>
+              <span>ارجع لمهمة النهاردة</span>
             </button>
-            <h2 className="text-lg font-extrabold text-[#e7e9f0]">{activeAssignment.title}</h2>
+            <h2 className="text-lg font-extrabold text-[#F4F7FF]">{activeAssignment.title}</h2>
             {activeAssignment.description && (
-              <p className="mt-1 text-xs text-[#8b93a7]">{activeAssignment.description}</p>
+              <p className="mt-1 text-xs text-[#A8B6D8]">{activeAssignment.description}</p>
             )}
           </div>
 
           {isReview && reviewedSubmission && (
-            <div className="rounded-xl border border-[#5fd4a0]/35 bg-[#5fd4a0]/10 px-4 py-2.5 text-center">
-              <div className="text-[11px] text-[#8b93a7]">النتيجة</div>
-              <div className="font-mono text-lg font-extrabold text-[#5fd4a0] nb-tabular">
+            <div className="rounded-xl border border-[#34D399]/35 bg-[#34D399]/10 px-4 py-2.5 text-center">
+              <div className="text-[12px] text-[#A8B6D8]">النتيجة</div>
+              <div className="font-mono text-lg font-extrabold text-[#34D399] nb-tabular">
                 {reviewedSubmission.total_score} / {reviewedSubmission.max_score}
               </div>
-              <div className="text-[11px] font-semibold text-[#c5cce0]">
-                {reviewedSubmission.status === 'graded' ? 'مُصحّح بالكامل' : 'بانتظار مراجعة المعلم'}
+              <div className="text-[12px] font-semibold text-[#C9D6F5]">
+                {reviewedSubmission.status === 'graded' ? 'اتصححت بالكامل ✓' : 'طلبك وصل للمستر'}
               </div>
             </div>
           )}
         </div>
 
         {isReview && reviewedSubmission?.teacher_feedback && (
-          <div className="rounded-2xl border border-[#f2c25b]/35 bg-[#f2c25b]/10 p-4 text-xs text-[#e7e9f0]">
-            <span className="font-bold text-[#f2c25b]">ملاحظة المعلم: </span>
+          <div className="rounded-2xl border border-[#FBBF24]/35 bg-[#FBBF24]/10 p-4 text-xs text-[#F4F7FF]">
+            <span className="font-bold text-[#FBBF24]">كلمة المستر ليك: </span>
             <span>{reviewedSubmission.teacher_feedback}</span>
           </div>
         )}
@@ -201,10 +201,10 @@ export const StudentAssignmentsTab: React.FC<StudentAssignmentsTabProps> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#5fd4a0] px-6 text-xs font-bold text-[#071a12] hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#34D399] px-6 text-xs font-bold text-[#06231A] hover:brightness-110 disabled:opacity-50 cursor-pointer"
               >
                 <Send className="h-4 w-4" />
-                <span>{submitting ? 'جارٍ التسليم والتصحيح…' : 'تسليم الواجب الآن'}</span>
+                <span>{submitting ? 'بنسلّم مهمتك…' : 'سلّم مهمتي دلوقتي'}</span>
               </button>
             </div>
           )}
@@ -215,21 +215,21 @@ export const StudentAssignmentsTab: React.FC<StudentAssignmentsTabProps> = ({
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#161922] p-4">
+      <div className="nb-card flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="flex items-center gap-2">
-          <ClipboardList className="h-5 w-5 text-[#5fd4a0]" />
+          <ClipboardList className="h-5 w-5 text-[#FBBF24]" />
           <div>
-            <h2 className="text-base font-bold text-[#e7e9f0]">الواجبات المدرسية</h2>
-            <p className="text-xs text-[#8b93a7]">حل الواجبات المطلوبة وتابع درجاتك وملاحظات المعلمين.</p>
+            <h2 className="text-base font-bold text-[#F4F7FF]">مهمة النهاردة</h2>
+            <p className="text-xs text-[#A8B6D8]">خلّص مهمتك خطوة خطوة، وتابع نتيجتك وكلمة المستر ليك. كل مهمة بتقرّبك من الدرجة النهائية.</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-[#0f1117] p-1 text-xs">
+        <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-[#050A18] p-1 text-xs">
           {(
             [
               ['all', 'الكل'],
               ['pending', 'لم يُحل'],
-              ['submitted', 'قيد المراجعة'],
+              ['submitted', 'وصلت للمستر'],
               ['graded', 'تم التصحيح']
             ] as const
           ).map(([id, lbl]) => (
@@ -238,7 +238,7 @@ export const StudentAssignmentsTab: React.FC<StudentAssignmentsTabProps> = ({
               type="button"
               onClick={() => setFilter(id)}
               className={`h-8 rounded-lg px-3 font-bold cursor-pointer ${
-                filter === id ? 'bg-[#7aa2ff] text-[#0b1020]' : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                filter === id ? 'bg-[#2E7CF6] text-[#050A18]' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
               }`}
             >
               {lbl}
@@ -248,10 +248,10 @@ export const StudentAssignmentsTab: React.FC<StudentAssignmentsTabProps> = ({
       </div>
 
       {filteredAssignments.length === 0 ? (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-10 text-center space-y-2">
-          <FileCheck2 className="mx-auto h-8 w-8 text-[#5b6378]" />
-          <div className="text-sm font-bold text-[#e7e9f0]">لا توجد واجبات في هذا التصنيف</div>
-          <p className="text-xs text-[#8b93a7]">عندما ينشر معلمك واجباً جديداً لمجموعتك سيظهر هنا تلقائياً.</p>
+        <div className="nb-card nb-starfield p-10 text-center space-y-2">
+          <FileCheck2 className="mx-auto h-8 w-8 text-[#FBBF24]" />
+          <div className="text-sm font-bold text-[#F4F7FF]">مفيش مهمة هنا دلوقتي — وده خبر حلو!</div>
+          <p className="text-xs text-[#A8B6D8]">أول ما المستر ينزّل مهمة جديدة لمجموعتك هتلاقيها هنا. لحد وقتها، راجع حصتك اللي فاتت واستعد للجاية.</p>
         </div>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
@@ -268,51 +268,51 @@ export const StudentAssignmentsTab: React.FC<StudentAssignmentsTabProps> = ({
             return (
               <article
                 key={a.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#161922] p-5"
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5"
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span
                       className={`font-bold ${
                         latest?.status === 'graded'
-                          ? 'text-[#5fd4a0]'
+                          ? 'text-[#34D399]'
                           : latest
-                          ? 'text-[#f2c25b]'
+                          ? 'text-[#FBBF24]'
                           : blockedByLate
-                          ? 'text-[#ff7b7b]'
-                          : 'text-[#7aa2ff]'
+                          ? 'text-[#FB7185]'
+                          : 'text-[#2E7CF6]'
                       }`}
                     >
                       {latest?.status === 'graded'
                         ? '✓ تم التصحيح'
                         : latest
-                        ? '◷ بانتظار تصحيح المقالي'
+                        ? '◷ طلبك وصل للمستر'
                         : blockedByLate
                         ? 'انتهى موعد التسليم'
                         : 'متاح للحل'}
                     </span>
-                    <span className="font-mono text-[#8b93a7] nb-tabular">
+                    <span className="font-mono text-[#A8B6D8] nb-tabular">
                       {(a.questions_json || []).length} سؤال · {a.total_points} درجة
                     </span>
                   </div>
 
-                  <h3 className="text-base font-bold text-[#e7e9f0]">{a.title}</h3>
-                  {a.description && <p className="text-xs text-[#8b93a7] line-clamp-2">{a.description}</p>}
+                  <h3 className="text-base font-bold text-[#F4F7FF]">{a.title}</h3>
+                  {a.description && <p className="text-xs text-[#A8B6D8] line-clamp-2">{a.description}</p>}
 
-                  <div className="text-xs text-[#8b93a7] space-y-0.5 pt-1">
+                  <div className="text-xs text-[#A8B6D8] space-y-0.5 pt-1">
                     <div>
-                      المعلم: <span className="text-[#e7e9f0]">{teacher?.full_name || 'المعلم'}</span>
+                      المعلم: <span className="text-[#F4F7FF]">{teacher?.full_name || 'المعلم'}</span>
                       {group ? ` · ${group.name}` : ''}
                       {sess ? ` · ${sess.title}` : ''}
                     </div>
                     {a.due_at && (
-                      <div className={`nb-tabular flex items-center gap-1 ${pastDue ? 'text-[#ff7b7b]' : ''}`}>
+                      <div className={`nb-tabular flex items-center gap-1 ${pastDue ? 'text-[#FB7185]' : ''}`}>
                         <Clock className="h-3.5 w-3.5" />
                         <span>آخر موعد: {formatArDateTime(a.due_at)}</span>
                       </div>
                     )}
                     {latest && (
-                      <div className="nb-tabular flex items-center gap-1.5 font-bold text-[#5fd4a0]">
+                      <div className="nb-tabular flex items-center gap-1.5 font-bold text-[#34D399]">
                         <Award className="h-3.5 w-3.5" />
                         <span>
                           درجتك: {latest.total_score} / {latest.max_score}
@@ -323,7 +323,7 @@ export const StudentAssignmentsTab: React.FC<StudentAssignmentsTabProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
-                  <span className="text-[11px] text-[#8b93a7] nb-tabular">
+                  <span className="text-[12px] text-[#A8B6D8] nb-tabular">
                     المحاولات: {subs.length} / {a.max_attempts || 1}
                   </span>
 
@@ -332,9 +332,9 @@ export const StudentAssignmentsTab: React.FC<StudentAssignmentsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => openReview(a, latest)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#e7e9f0] hover:border-[#7aa2ff] cursor-pointer"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#F4F7FF] hover:border-[#2E7CF6] cursor-pointer"
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#5fd4a0]" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#34D399]" />
                         <span>مراجعة الإجابة</span>
                       </button>
                     )}
@@ -342,10 +342,10 @@ export const StudentAssignmentsTab: React.FC<StudentAssignmentsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => startSolve(a)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#5fd4a0] px-4 text-xs font-bold text-[#071a12] hover:brightness-110 cursor-pointer"
+                        className="nb-btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-xs cursor-pointer"
                       >
                         <Play className="h-3.5 w-3.5" />
-                        <span>{subs.length > 0 ? 'محاولة جديدة' : 'بدء حل الواجب'}</span>
+                        <span>{subs.length > 0 ? 'محاولة جديدة' : 'ابدأ المهمة'}</span>
                       </button>
                     )}
                   </div>

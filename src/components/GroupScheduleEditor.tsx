@@ -76,21 +76,21 @@ export const GroupScheduleEditor: React.FC<GroupScheduleEditorProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-[#262b3d] bg-[#0b0e18] p-3.5">
+      <div className="rounded-xl border border-[#16244A] bg-[#050A18] p-3.5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#e7e9ee]">
-              <Calendar className="h-4 w-4 text-[#7aa2ff]" />
+            <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#F4F7FF]">
+              <Calendar className="h-4 w-4 text-[#2E7CF6]" />
               <span>جدول مواعيد الحصص (يوم وموعد ومدة كل حصة على حدة)</span>
             </div>
-            <p className="mt-0.5 text-[11px] text-[#8d94a5]">
+            <p className="mt-0.5 text-[12px] text-[#A8B6D8]">
               حدّد كل حصة في الأسبوع بيومها ووقتها ومدتها المستقلة بالدقائق.
             </p>
           </div>
           <button
             type="button"
             onClick={handleAddSlot}
-            className="nb-btn h-8 whitespace-nowrap shrink-0 border-[#4d8dff]/45 bg-[#4d8dff]/12 px-2.5 text-[12px] font-bold text-[#7aa2ff]"
+            className="nb-btn h-8 whitespace-nowrap shrink-0 border-[#2E7CF6]/45 bg-[#2E7CF6]/12 px-2.5 text-[12px] font-bold text-[#2E7CF6]"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>إضافة حصة للجدول</span>
@@ -98,7 +98,7 @@ export const GroupScheduleEditor: React.FC<GroupScheduleEditorProps> = ({
         </div>
 
         {slots.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-[#262b3d] bg-[#101423] px-3 py-4 text-center text-[12px] text-[#8d94a5]">
+          <div className="rounded-lg border border-dashed border-[#16244A] bg-[#101423] px-3 py-4 text-center text-[12px] text-[#A8B6D8]">
             لم يتم إضافة مواعيد بعد. اضغط على «إضافة حصة للجدول» لتحديد اليوم والساعة والمدة.
           </div>
         ) : (
@@ -106,10 +106,10 @@ export const GroupScheduleEditor: React.FC<GroupScheduleEditorProps> = ({
             {slots.map((slot, idx) => (
               <div
                 key={slot.id || idx}
-                className="grid grid-cols-1 items-center gap-2 rounded-lg border border-[#262b3d] bg-[#121626] p-2.5 sm:grid-cols-12"
+                className="grid grid-cols-1 items-center gap-2 rounded-lg border border-[#16244A] bg-[#121626] p-2.5 sm:grid-cols-12"
               >
                 <div className="sm:col-span-4">
-                  <label className="mb-1 block text-[11px] text-[#8d94a5]">يوم الحصة #{idx + 1}</label>
+                  <label className="mb-1 block text-[12px] text-[#A8B6D8]">يوم الحصة #{idx + 1}</label>
                   <select
                     className="nb-input h-9 text-[12.5px]"
                     value={slot.day}
@@ -124,7 +124,7 @@ export const GroupScheduleEditor: React.FC<GroupScheduleEditorProps> = ({
                 </div>
 
                 <div className="sm:col-span-4">
-                  <label className="mb-1 flex items-center gap-1 text-[11px] text-[#8d94a5]">
+                  <label className="mb-1 flex items-center gap-1 text-[12px] text-[#A8B6D8]">
                     <Clock className="h-3 w-3" />
                     <span>موعد البدء</span>
                   </label>
@@ -138,7 +138,7 @@ export const GroupScheduleEditor: React.FC<GroupScheduleEditorProps> = ({
                 </div>
 
                 <div className="sm:col-span-3">
-                  <label className="mb-1 block text-[11px] text-[#8d94a5]">المدة (دقيقة)</label>
+                  <label className="mb-1 block text-[12px] text-[#A8B6D8]">المدة (دقيقة)</label>
                   <input
                     type="number"
                     min={10}
@@ -160,7 +160,7 @@ export const GroupScheduleEditor: React.FC<GroupScheduleEditorProps> = ({
                     type="button"
                     onClick={() => handleRemoveSlot(idx)}
                     title="حذف الموعد"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#ff7b7b]/30 bg-[#ff7b7b]/10 text-[#ff7b7b] hover:bg-[#ff7b7b]/20"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#FB7185]/30 bg-[#FB7185]/10 text-[#FB7185] hover:bg-[#FB7185]/20"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -170,20 +170,20 @@ export const GroupScheduleEditor: React.FC<GroupScheduleEditorProps> = ({
           </div>
         )}
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#262b3d] pt-3">
-          <label className="flex cursor-pointer items-center gap-2 text-[12.5px] font-semibold text-[#e7e9ee]">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#16244A] pt-3">
+          <label className="flex cursor-pointer items-center gap-2 text-[12.5px] font-semibold text-[#F4F7FF]">
             <input
               type="checkbox"
               checked={recurringWeekly}
               onChange={(e) => onChangeRecurringWeekly(e.target.checked)}
             />
-            <Repeat className="h-3.5 w-3.5 text-[#5fd4a0]" />
+            <Repeat className="h-3.5 w-3.5 text-[#34D399]" />
             <span>تكرار الجدول أسبوعياً تلقائياً</span>
           </label>
 
           {showAutoCreateOption && onChangeAutoCreateSessions && slots.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex cursor-pointer items-center gap-2 text-[12px] text-[#cdd6ea]">
+              <label className="flex cursor-pointer items-center gap-2 text-[12px] text-[#C9D6F5]">
                 <input
                   type="checkbox"
                   checked={!!autoCreateSessions}
@@ -209,18 +209,18 @@ export const GroupScheduleEditor: React.FC<GroupScheduleEditorProps> = ({
       </div>
 
       {typeof price === 'string' && onChangePrice && onChangeRequiresCoupon && (
-        <div className="space-y-3 rounded-xl border border-[#262b3d] bg-[#0b0e18] p-3.5">
+        <div className="space-y-3 rounded-xl border border-[#16244A] bg-[#050A18] p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#e7e9ee]">
-                <Ticket className="h-4 w-4 text-[#f2c25b]" />
+              <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#F4F7FF]">
+                <Ticket className="h-4 w-4 text-[#FBBF24]" />
                 <span>خيارات الدفع والاشتراك للطلاب (الباقة المجمعة / حصة بحصة)</span>
               </div>
-              <p className="mt-0.5 text-[11px] text-[#8d94a5]">
+              <p className="mt-0.5 text-[12px] text-[#A8B6D8]">
                 حدد عدد حصص الباقة وسعرها الإجمالي وسعر الحصة الواحدة ليتاح للطالب الاختيار عند الاشتراك.
               </p>
             </div>
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#f2c25b]/30 bg-[#f2c25b]/10 px-3 py-1.5 text-[12px] font-semibold text-[#f2c25b]">
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#FBBF24]/30 bg-[#FBBF24]/10 px-3 py-1.5 text-[12px] font-semibold text-[#FBBF24]">
               <input
                 type="checkbox"
                 checked={!!requiresCoupon}
@@ -273,7 +273,7 @@ export const GroupScheduleEditor: React.FC<GroupScheduleEditorProps> = ({
           </div>
 
           {(onChangeAllowBundlePayment || onChangeAllowPerSessionPayment) && (
-            <div className="flex flex-wrap items-center gap-4 border-t border-[#262b3d] pt-2.5 text-[12px] text-[#cdd6ea]">
+            <div className="flex flex-wrap items-center gap-4 border-t border-[#16244A] pt-2.5 text-[12px] text-[#C9D6F5]">
               {onChangeAllowBundlePayment && (
                 <label className="flex cursor-pointer items-center gap-2">
                   <input

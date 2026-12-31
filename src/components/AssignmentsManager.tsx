@@ -125,7 +125,7 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
       }
       setStudentProfiles(pMap);
     } catch (err: any) {
-      toast(err?.message || 'تعذر تحميل الواجبات', 'err');
+      toast('معلش، ما قدرناش نحمّل مهام الطلاب دلوقتي — حاول تاني بعد شوية.', 'err');
     } finally {
       setLoading(false);
     }
@@ -315,15 +315,15 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
   return (
     <div className="space-y-5">
       {/* Header & Toggle Create */}
-      <section className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5 space-y-4">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-              <ClipboardList className="h-5 w-5 text-[#5fd4a0]" />
-              <span>{isAdmin ? 'إدارة الواجبات على مستوى المنصة' : 'إدارة الواجبات والاختبارات المنزلية'}</span>
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+              <ClipboardList className="h-5 w-5 text-[#34D399]" />
+              <span>{isAdmin ? 'مهام الطلاب على مستوى المنصة' : 'مهام الطلاب ومهمة النهاردة'}</span>
             </h2>
-            <p className="mt-0.5 text-xs text-[#8b93a7]">
-              صمّم واجبات متعددة الأنماط (اختياري، أكمل، مقالي، توصيل، ترتيب، مسائل فيزيائية) مع تصحيح تلقائي ومراجعة يدوية للمقالي.
+            <p className="mt-0.5 text-xs text-[#A8B6D8]">
+              جهّز مهمة النهاردة لطلابك بأنواع أسئلة مختلفة (اختياري، أكمل، مقالي، توصيل، ترتيب، مسائل فيزياء) — التصحيح السريع تلقائي، والمقالي بيرجع لك تراجعه بنفسك.
             </p>
           </div>
           <button
@@ -337,10 +337,10 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                 setShowEditor(true);
               }
             }}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#5fd4a0] px-4 text-xs font-bold text-[#071a12] hover:brightness-110 cursor-pointer whitespace-nowrap"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#34D399] px-4 text-xs font-bold text-[#06231A] hover:brightness-110 cursor-pointer whitespace-nowrap"
           >
             <Plus className="h-4 w-4" />
-            <span>{showEditor ? 'إغلاق نموذج الواجب' : 'إنشاء واجب جديد'}</span>
+            <span>{showEditor ? 'إغلاق النموذج' : 'مهمة جديدة للطلاب'}</span>
           </button>
         </div>
 
@@ -349,7 +349,7 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
             <div className="grid gap-3 sm:grid-cols-3">
               {isAdmin && teachers.length > 0 && (
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">المعلم</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">المعلم</label>
                   <select
                     value={teacherId}
                     onChange={(e) => {
@@ -357,7 +357,7 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                       setGroupId('');
                       setSessionId('');
                     }}
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                   >
                     <option value={currentUserId}>الإدارة</option>
                     {teachers.map((t) => (
@@ -370,23 +370,23 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
               )}
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">عنوان الواجب *</label>
+                <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">عنوان المهمة *</label>
                 <input
                   type="text"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="مثال: واجب الحصة 3 — قوانين الحركة"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                  placeholder="مثال: مهمة الحصة 3 — قوانين الحركة"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">المجموعة المستهدفة</label>
+                <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">المجموعة المستهدفة</label>
                 <select
                   value={groupId}
                   onChange={(e) => setGroupId(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                 >
                   <option value="">كل مجموعات المعلم</option>
                   {groups
@@ -400,11 +400,11 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">ربط بحصة محددة (اختياري)</label>
+                <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">ربط بحصة محددة (اختياري)</label>
                 <select
                   value={sessionId}
                   onChange={(e) => setSessionId(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                 >
                   <option value="">بدون ربط بحصة محددة</option>
                   {sessions
@@ -418,18 +418,18 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">آخر موعد للتسليم</label>
+                <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">آخر موعد للتسليم</label>
                 <input
                   type="datetime-local"
                   dir="ltr"
                   value={dueAt}
                   onChange={(e) => setDueAt(e.target.value)}
-                  className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                  className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">عدد المحاولات المسموحة</label>
+                <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">عدد المحاولات المسموحة</label>
                 <input
                   type="number"
                   min={1}
@@ -437,42 +437,42 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                   dir="ltr"
                   value={maxAttempts}
                   onChange={(e) => setMaxAttempts(e.target.value)}
-                  className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                  className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">تعليمات الواجب للطلاب</label>
+              <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">كلمة منك للطلاب قبل ما يبدأوا</label>
               <textarea
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="ملاحظات أو إرشادات للحل…"
-                className="w-full rounded-xl border border-white/10 bg-[#0f1117] p-3 text-xs text-[#e7e9f0]"
+                className="w-full rounded-xl border border-white/10 bg-[#050A18] p-3 text-xs text-[#F4F7FF]"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-white/[0.06] bg-[#0f1117] px-4 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-white/[0.06] bg-[#050A18] px-4 py-2.5 text-xs">
               <label className="inline-flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={isPublished} onChange={(e) => setIsPublished(e.target.checked)} className="accent-[#5fd4a0]" />
-                <span>نشر الواجب للطلاب فوراً</span>
+                <input type="checkbox" checked={isPublished} onChange={(e) => setIsPublished(e.target.checked)} className="accent-[#34D399]" />
+                <span>المهمة تظهر للطلاب على طول</span>
               </label>
               <label className="inline-flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={allowLate} onChange={(e) => setAllowLate(e.target.checked)} className="accent-[#7aa2ff]" />
+                <input type="checkbox" checked={allowLate} onChange={(e) => setAllowLate(e.target.checked)} className="accent-[#2E7CF6]" />
                 <span>السماح بالتسليم المتأخر</span>
               </label>
               <label className="inline-flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={showAnswers} onChange={(e) => setShowAnswers(e.target.checked)} className="accent-[#7aa2ff]" />
+                <input type="checkbox" checked={showAnswers} onChange={(e) => setShowAnswers(e.target.checked)} className="accent-[#2E7CF6]" />
                 <span>إظهار الإجابات والشرح بعد التسليم</span>
               </label>
             </div>
 
             {/* Assignment Questions Builder */}
-            <div className="rounded-xl border border-white/10 bg-[#0f1117] p-4 space-y-3">
+            <div className="rounded-xl border border-white/10 bg-[#050A18] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs font-bold text-[#e7e9f0] nb-tabular">
-                  أسئلة الواجب ({questions.length} سؤال · إجمالي {questions.reduce((a, b) => a + (Number(b.points) || 1), 0)} درجة)
+                <div className="text-xs font-bold text-[#F4F7FF] nb-tabular">
+                  أسئلة المهمة ({questions.length} سؤال · إجمالي {questions.reduce((a, b) => a + (Number(b.points) || 1), 0)} درجة)
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
@@ -482,7 +482,7 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                       setComposerMode('manual');
                       setComposerOpen(true);
                     }}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#7aa2ff] px-3 text-xs font-bold text-[#0b1020] cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#2E7CF6] px-3 text-xs font-bold text-[#050A18] cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>سؤال يدوي</span>
@@ -494,10 +494,10 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                       setComposerMode('bank');
                       setComposerOpen(true);
                     }}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7aa2ff]/40 bg-[#7aa2ff]/12 px-3 text-xs font-bold text-[#7aa2ff] cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#2E7CF6]/40 bg-[#2E7CF6]/12 px-3 text-xs font-bold text-[#2E7CF6] cursor-pointer"
                   >
                     <Database className="h-3.5 w-3.5" />
-                    <span>من بنوك الأسئلة</span>
+                    <span>من ميدان التدريب</span>
                   </button>
                   <button
                     type="button"
@@ -506,10 +506,10 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                       setComposerMode('ai');
                       setComposerOpen(true);
                     }}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#f2c25b]/40 bg-[#f2c25b]/12 px-3 text-xs font-bold text-[#f2c25b] cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/12 px-3 text-xs font-bold text-[#FBBF24] cursor-pointer"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    <span>بالذكاء الاصطناعي</span>
+                    <span>اسأل Σ</span>
                   </button>
                   <button
                     type="button"
@@ -518,32 +518,32 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                       setComposerMode('kahoot');
                       setComposerOpen(true);
                     }}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#5fd4a0]/40 bg-[#5fd4a0]/12 px-3 text-xs font-bold text-[#5fd4a0] cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#34D399]/40 bg-[#34D399]/12 px-3 text-xs font-bold text-[#34D399] cursor-pointer"
                   >
                     <FileSpreadsheet className="h-3.5 w-3.5" />
-                    <span>إكسل كاهوت</span>
+                    <span>ملف أسئلة جاهز</span>
                   </button>
                 </div>
               </div>
 
               {questions.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-white/10 p-5 text-center text-xs text-[#8b93a7]">
-                  لم تُضف أسئلة بعد. اختر إحدى الطرق بالأعلى لإضافة الأسئلة.
+                <div className="rounded-lg border border-dashed border-white/10 p-5 text-center text-xs text-[#A8B6D8]">
+                  لسه مفيش أسئلة في المهمة دي — اختار طريقة من اللي فوق وضيف أول سؤال.
                 </div>
               ) : (
                 <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                   {questions.map((q, idx) => (
                     <div
                       key={q.id}
-                      className="flex items-start justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#161922] p-3 text-xs"
+                      className="flex items-start justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0A1226] p-3 text-xs"
                     >
                       <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center gap-2 text-[11px] text-[#8b93a7]">
-                          <span className="font-mono font-bold text-[#7aa2ff] nb-tabular">#{idx + 1}</span>
+                        <div className="flex items-center gap-2 text-[12px] text-[#A8B6D8]">
+                          <span className="font-mono font-bold text-[#2E7CF6] nb-tabular">#{idx + 1}</span>
                           <span>{QUESTION_TYPE_LABELS[q.type]}</span>
-                          <span className="text-[#f2c25b] nb-tabular">· {q.points} درجة</span>
+                          <span className="text-[#FBBF24] nb-tabular">· {q.points} درجة</span>
                         </div>
-                        <RichMathContent text={q.prompt} omml={q.promptOmml} mediaUrl={q.mediaUrl} className="text-[#e7e9f0]" />
+                        <RichMathContent text={q.prompt} omml={q.promptOmml} mediaUrl={q.mediaUrl} className="text-[#F4F7FF]" />
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <button
@@ -553,14 +553,14 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                             setComposerMode('manual');
                             setComposerOpen(true);
                           }}
-                          className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 text-[#c5cce0] hover:border-[#7aa2ff] cursor-pointer"
+                          className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 text-[#C9D6F5] hover:border-[#2E7CF6] cursor-pointer"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setQuestions((prev) => prev.filter((_, i) => i !== idx))}
-                          className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 text-[#8b93a7] hover:text-[#ff7b7b] cursor-pointer"
+                          className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 text-[#A8B6D8] hover:text-[#FB7185] cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -575,10 +575,10 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#5fd4a0] px-6 text-xs font-bold text-[#071a12] hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#34D399] px-6 text-xs font-bold text-[#06231A] hover:brightness-110 disabled:opacity-50 cursor-pointer"
               >
                 <Check className="h-4 w-4" />
-                <span>{saving ? 'جارٍ الحفظ…' : editingId ? 'حفظ تعديلات الواجب' : 'إنشاء وحفظ الواجب'}</span>
+                <span>{saving ? 'بنحفظ…' : editingId ? 'حفظ تعديلات المهمة' : 'حفظ المهمة ونشرها'}</span>
               </button>
             </div>
           </form>
@@ -587,12 +587,12 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
 
       {/* Assignments List */}
       {loading ? (
-        <div className="h-36 animate-pulse rounded-2xl border border-white/[0.08] bg-[#161922]" />
+        <div className="h-36 animate-pulse rounded-2xl border border-white/[0.08] bg-[#0A1226]" />
       ) : assignments.length === 0 ? (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-10 text-center space-y-2">
-          <ClipboardList className="mx-auto h-8 w-8 text-[#5b6378]" />
-          <div className="text-sm font-bold text-[#e7e9f0]">لا توجد واجبات بعد</div>
-          <p className="text-xs text-[#8b93a7]">أنشئ أول واجب للطلاب ليظهر هنا مع متابعة التسليمات والدرجات.</p>
+        <div className="nb-card nb-starfield p-10 text-center space-y-2">
+          <ClipboardList className="mx-auto h-8 w-8 text-[#FBBF24]" />
+          <div className="text-sm font-bold text-[#F4F7FF]">لسه ما نزلتش مهمة لطلابك</div>
+          <p className="text-xs text-[#A8B6D8]">اعمل أول مهمة من الزر اللي فوق، وهتابع هنا مين سلّم ودرجاتهم أول بأول.</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -607,37 +607,37 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
             return (
               <article
                 key={a.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#161922] p-5 lg:flex-row lg:items-center"
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5 lg:flex-row lg:items-center"
               >
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className={`font-bold ${a.is_published ? 'text-[#5fd4a0]' : 'text-[#8b93a7]'}`}>
+                    <span className={`font-bold ${a.is_published ? 'text-[#34D399]' : 'text-[#A8B6D8]'}`}>
                       {a.is_published ? 'منشور للطلاب' : 'مسودة مخفية'}
                     </span>
-                    <span className="text-[#5b6378]">·</span>
-                    <span className="text-[#c5cce0]">{gName}</span>
+                    <span className="text-[#7286B3]">·</span>
+                    <span className="text-[#C9D6F5]">{gName}</span>
                     {sTitle && (
                       <>
-                        <span className="text-[#5b6378]">·</span>
-                        <span className="text-[#7aa2ff]">حصة: {sTitle}</span>
+                        <span className="text-[#7286B3]">·</span>
+                        <span className="text-[#2E7CF6]">حصة: {sTitle}</span>
                       </>
                     )}
                     {isAdmin && teacherName && (
                       <>
-                        <span className="text-[#5b6378]">·</span>
-                        <span className="text-[#8b93a7]">{teacherName}</span>
+                        <span className="text-[#7286B3]">·</span>
+                        <span className="text-[#A8B6D8]">{teacherName}</span>
                       </>
                     )}
                   </div>
-                  <h3 className="text-base font-bold text-[#e7e9f0]">{a.title}</h3>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#8b93a7] nb-tabular">
+                  <h3 className="text-base font-bold text-[#F4F7FF]">{a.title}</h3>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#A8B6D8] nb-tabular">
                     <span>{qCount} سؤال</span>
                     <span>· الدرجة الكلية: {a.total_points}</span>
                     <span>· المحاولات: {a.max_attempts}</span>
                     {a.due_at && <span>· الموعد النهائي: {formatArDateTime(a.due_at)}</span>}
-                    <span className="text-[#5fd4a0] font-semibold">· {subs.length} تسليم</span>
+                    <span className="text-[#34D399] font-semibold">· {subs.length} تسليم</span>
                     {pendingManual > 0 && (
-                      <span className="text-[#f2c25b] font-bold">· {pendingManual} بانتظار المراجعة</span>
+                      <span className="text-[#FBBF24] font-bold">· {pendingManual} وصلوا ومستنيين مراجعتك</span>
                     )}
                   </div>
                 </div>
@@ -646,7 +646,7 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                   <button
                     type="button"
                     onClick={() => setReviewAssignment(a)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#7aa2ff] px-3.5 text-xs font-bold text-[#0b1020] hover:brightness-110 cursor-pointer whitespace-nowrap"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2E7CF6] px-3.5 text-xs font-bold text-[#050A18] hover:brightness-110 cursor-pointer whitespace-nowrap"
                   >
                     <ClipboardCheck className="h-3.5 w-3.5" />
                     <span>التسليمات والتصحيح ({subs.length})</span>
@@ -654,7 +654,7 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                   <button
                     type="button"
                     onClick={() => openEditAssignment(a)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#e7e9f0] hover:border-[#7aa2ff] cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#F4F7FF] hover:border-[#2E7CF6] cursor-pointer"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                     <span>تعديل</span>
@@ -662,7 +662,7 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleTogglePublish(a)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#c5cce0] hover:border-[#5fd4a0] cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#C9D6F5] hover:border-[#34D399] cursor-pointer"
                   >
                     {a.is_published ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     <span>{a.is_published ? 'إخفاء' : 'نشر'}</span>
@@ -670,7 +670,7 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleDeleteAssignment(a)}
-                    className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-[#0f1117] text-[#8b93a7] hover:border-[#ff7b7b]/40 hover:text-[#ff7b7b] cursor-pointer"
+                    className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-[#050A18] text-[#A8B6D8] hover:border-[#FB7185]/40 hover:text-[#FB7185] cursor-pointer"
                     title="حذف الواجب"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -705,11 +705,11 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
       {/* Submissions Review Modal */}
       {reviewAssignment && (
         <div dir="rtl" className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#161922] shadow-2xl">
+          <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0A1226] shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
               <div>
-                <h3 className="text-base font-bold text-[#e7e9f0]">تسليمات واجب: {reviewAssignment.title}</h3>
-                <p className="text-xs text-[#8b93a7] nb-tabular">
+                <h3 className="text-base font-bold text-[#F4F7FF]">تسليمات واجب: {reviewAssignment.title}</h3>
+                <p className="text-xs text-[#A8B6D8] nb-tabular">
                   إجمالي التسليمات: {(submissionsByAssignment.get(reviewAssignment.id) || []).length} · الدرجة الكلية: {reviewAssignment.total_points}
                 </p>
               </div>
@@ -719,7 +719,7 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                   setReviewAssignment(null);
                   setGradingSubmission(null);
                 }}
-                className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-[#0f1117] text-[#8b93a7] hover:text-white cursor-pointer"
+                className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-[#050A18] text-[#A8B6D8] hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -728,7 +728,7 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {!gradingSubmission ? (
                 (submissionsByAssignment.get(reviewAssignment.id) || []).length === 0 ? (
-                  <div className="py-10 text-center text-xs text-[#8b93a7]">
+                  <div className="py-10 text-center text-xs text-[#A8B6D8]">
                     لم يسلم أي طالب هذا الواجب حتى الآن.
                   </div>
                 ) : (
@@ -738,30 +738,30 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                       return (
                         <div
                           key={sub.id}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0f1117] p-4 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#050A18] p-4 text-xs"
                         >
                           <div className="space-y-1">
-                            <div className="flex items-center gap-2 font-bold text-[#e7e9f0]">
-                              <Users className="h-4 w-4 text-[#7aa2ff]" />
+                            <div className="flex items-center gap-2 font-bold text-[#F4F7FF]">
+                              <Users className="h-4 w-4 text-[#2E7CF6]" />
                               <span>{st?.full_name || 'طالب'}</span>
-                              <span className="font-mono text-[#8b93a7]">· محاولة #{sub.attempt_number}</span>
+                              <span className="font-mono text-[#A8B6D8]">· محاولة #{sub.attempt_number}</span>
                             </div>
-                            <div className="text-[#8b93a7] nb-tabular">
+                            <div className="text-[#A8B6D8] nb-tabular">
                               وقت التسليم: {formatArDateTime(sub.submitted_at)} · الحالة:{' '}
-                              <span className={sub.status === 'graded' ? 'text-[#5fd4a0] font-bold' : 'text-[#f2c25b] font-bold'}>
+                              <span className={sub.status === 'graded' ? 'text-[#34D399] font-bold' : 'text-[#FBBF24] font-bold'}>
                                 {sub.status === 'graded' ? 'تم التصحيح' : 'بانتظار مراجعة المقالي'}
                               </span>
                             </div>
                           </div>
 
                           <div className="flex items-center gap-3">
-                            <span className="font-mono text-sm font-bold text-[#5fd4a0] nb-tabular">
+                            <span className="font-mono text-sm font-bold text-[#34D399] nb-tabular">
                               {sub.total_score} / {sub.max_score}
                             </span>
                             <button
                               type="button"
                               onClick={() => openGradeSubmission(sub, reviewAssignment)}
-                              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#7aa2ff] px-3.5 text-xs font-bold text-[#0b1020] cursor-pointer"
+                              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2E7CF6] px-3.5 text-xs font-bold text-[#050A18] cursor-pointer"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               <span>مراجعة وتصحيح</span>
@@ -774,14 +774,14 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                 )
               ) : (
                 <form onSubmit={handleSaveManualGrade} className="space-y-4">
-                  <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0f1117] p-3 text-xs">
-                    <span className="font-bold text-[#e7e9f0]">
+                  <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#050A18] p-3 text-xs">
+                    <span className="font-bold text-[#F4F7FF]">
                       تصحيح إجابات: {studentProfiles.get(gradingSubmission.student_id)?.full_name || 'الطالب'}
                     </span>
                     <button
                       type="button"
                       onClick={() => setGradingSubmission(null)}
-                      className="text-[#7aa2ff] hover:underline cursor-pointer"
+                      className="text-[#2E7CF6] hover:underline cursor-pointer"
                     >
                       العودة لقائمة التسليمات
                     </button>
@@ -798,7 +798,7 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                         grade={gradingSubmission.item_grades_json?.[q.id] || null}
                       />
                       <div className="flex items-center justify-end gap-2 text-xs px-1">
-                        <span className="text-[#8b93a7]">درجة السؤال (من {q.points}):</span>
+                        <span className="text-[#A8B6D8]">درجة السؤال (من {q.points}):</span>
                         <input
                           type="number"
                           step="0.5"
@@ -809,20 +809,20 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                           onChange={(e) =>
                             setManualItemScores((prev) => ({ ...prev, [q.id]: e.target.value }))
                           }
-                          className="nb-tabular h-8 w-24 rounded-lg border border-white/15 bg-[#0f1117] px-2 text-center font-mono text-xs text-[#e7e9f0]"
+                          className="nb-tabular h-8 w-24 rounded-lg border border-white/15 bg-[#050A18] px-2 text-center font-mono text-xs text-[#F4F7FF]"
                         />
                       </div>
                     </div>
                   ))}
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">ملاحظات المعلم للطالب</label>
+                    <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">ملاحظات المعلم للطالب</label>
                     <textarea
                       rows={2}
                       value={manualFeedback}
                       onChange={(e) => setManualFeedback(e.target.value)}
                       placeholder="أحسنت! راجع خطوة التعويض في السؤال الثالث…"
-                      className="w-full rounded-xl border border-white/10 bg-[#0f1117] p-3 text-xs text-[#e7e9f0]"
+                      className="w-full rounded-xl border border-white/10 bg-[#050A18] p-3 text-xs text-[#F4F7FF]"
                     />
                   </div>
 
@@ -830,7 +830,7 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                     <button
                       type="submit"
                       disabled={savingGrade}
-                      className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#5fd4a0] px-5 text-xs font-bold text-[#071a12] cursor-pointer"
+                      className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#34D399] px-5 text-xs font-bold text-[#06231A] cursor-pointer"
                     >
                       <Check className="h-4 w-4" />
                       <span>{savingGrade ? 'جارٍ الحفظ…' : 'اعتماد الدرجة النهائية'}</span>

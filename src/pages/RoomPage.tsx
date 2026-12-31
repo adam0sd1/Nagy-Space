@@ -110,7 +110,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
   useEffect(() => {
     if (!isLiveClassroom || authLoading) return;
     if (!isConfigured) {
-      setRoomError('خدمة Supabase غير مهيأة لتشغيل الغرف التفاعلية.');
+      setRoomError('معلش، الحصة مش جاهزة دلوقتي — ارجع لمساحتك وحاول تاني بعد شوية.');
       setPermLoading(false);
       return;
     }
@@ -434,7 +434,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
 
         if (snapshotId) {
           if (!supabase) {
-            toast('تعذر الاتصال بـ Supabase لتحميل اللقطة', 'err');
+            toast('معلش، ما قدرناش نحمّل لقطة السبورة دلوقتي — حاول تاني.', 'err');
             return;
           }
           void (async () => {
@@ -603,11 +603,11 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
   // Non-board states (Loading, Error, Ended Summary, Waiting Room, Rejected/Kicked)
   if (isLiveClassroom && (authLoading || permLoading)) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#0f1117] text-[#e7e9f0]" dir="rtl">
-        <div className="rounded-2xl border border-white/10 bg-[#161922] px-8 py-7 text-center shadow-2xl">
-          <div className="mx-auto mb-3 h-9 w-9 animate-spin rounded-full border-2 border-[#7aa2ff] border-t-transparent" />
-          <div className="text-sm font-bold">جارٍ التحقق من صلاحيات الحصة والاتصال بالسبورة…</div>
-          <div className="mt-1 text-xs text-[#8b93a7]">غرفة: {cleanRoomCode}</div>
+      <div className="flex h-full w-full items-center justify-center bg-[#050A18] text-[#F4F7FF]" dir="rtl">
+        <div className="rounded-2xl border border-white/10 bg-[#0A1226] px-8 py-7 text-center shadow-2xl">
+          <div className="mx-auto mb-3 h-9 w-9 animate-spin rounded-full border-2 border-[#2E7CF6] border-t-transparent" />
+          <div className="text-sm font-bold">بنجهّز لك السبورة… ثواني وتدخل حصتك</div>
+          <div className="mt-1 text-xs text-[#A8B6D8]">غرفة: {cleanRoomCode}</div>
         </div>
       </div>
     );
@@ -631,17 +631,17 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
     const couponReq = parseCouponRequiredError(roomError);
     if (couponReq.required && couponReq.targetType && couponReq.targetId) {
       return (
-        <div className="flex h-full w-full items-center justify-center bg-[#0f1117] p-4 text-[#e7e9f0]" dir="rtl">
-          <div className="w-full max-w-md rounded-2xl border border-[#f2c25b]/35 bg-[#161922] p-7 text-center shadow-2xl space-y-4">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#f2c25b]/15 text-[#f2c25b]">
+        <div className="flex h-full w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
+          <div className="w-full max-w-md rounded-2xl border border-[#FBBF24]/35 bg-[#0A1226] p-7 text-center shadow-2xl space-y-4">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#FBBF24]/15 text-[#FBBF24]">
               <Ticket className="h-6 w-6" />
             </div>
-            <h2 className="text-lg font-bold">تفعيل كوبون الاشتراك للحصة</h2>
-            <p className="text-xs leading-relaxed text-[#8b93a7]">
-              الحصة <strong className="text-[#e7e9f0]">«{couponReq.targetTitle || cleanRoomCode}»</strong> تتطلب تفعيل كوبون دفع أو اشتراك للدخول.
+            <h2 className="text-lg font-bold">اشتراكي وباقتي — خطوة واحدة وتدخل</h2>
+            <p className="text-xs leading-relaxed text-[#A8B6D8]">
+              الحصة <strong className="text-[#F4F7FF]">«{couponReq.targetTitle || cleanRoomCode}»</strong> محتاجة كود باقتك عشان تدخلها. حط الكود اللي المستر بعتهولك.
             </p>
             {roomCouponError && (
-              <div className="rounded-xl border border-[#ff7b7b]/30 bg-[#ff7b7b]/10 p-3 text-xs text-[#ff7b7b]">
+              <div className="rounded-xl border border-[#FB7185]/30 bg-[#FB7185]/10 p-3 text-xs text-[#FB7185]">
                 {roomCouponError}
               </div>
             )}
@@ -666,7 +666,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
                   setRoomCouponError(translateCouponError(error.message));
                   return;
                 }
-                toast('تم تفعيل الكوبون بنجاح! جارٍ دخول الحصة…', 'ok');
+                toast('تمام يا بطل، باقتك اتفعّلت! داخل حصتك دلوقتي…', 'ok');
                 setRoomCouponCode('');
                 setRoomError(null);
                 setPermRetryTrigger((n) => n + 1);
@@ -679,22 +679,22 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
                 value={roomCouponCode}
                 onChange={(e) => setRoomCouponCode(e.target.value)}
                 placeholder="NB-XXXXXXXX"
-                className="nb-tabular h-11 w-full rounded-xl border border-white/15 bg-[#0f1117] px-3.5 text-center font-mono text-sm uppercase tracking-wider text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#f2c25b] focus:outline-none"
+                className="nb-tabular h-11 w-full rounded-xl border border-white/15 bg-[#050A18] px-3.5 text-center font-mono text-sm uppercase tracking-wider text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#FBBF24] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={redeemingRoomCoupon}
-                className="h-11 w-full rounded-xl bg-[#f2c25b] text-xs font-bold text-[#191205] hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                className="h-11 w-full rounded-xl bg-[#FBBF24] text-xs font-bold text-[#2A1D05] hover:brightness-110 disabled:opacity-50 cursor-pointer"
               >
-                {redeemingRoomCoupon ? 'جارٍ التفعيل…' : 'تفعيل الكوبون ودخول الحصة'}
+                {redeemingRoomCoupon ? 'بنفعّل باقتك…' : 'فعّل باقتي وادخل الحصة'}
               </button>
             </form>
             <button
               type="button"
               onClick={() => navigate('/student')}
-              className="text-xs font-semibold text-[#8b93a7] hover:text-[#e7e9f0] cursor-pointer"
+              className="text-xs font-semibold text-[#A8B6D8] hover:text-[#F4F7FF] cursor-pointer"
             >
-              العودة إلى لوحة الطالب
+              ارجع لمساحتي
             </button>
           </div>
         </div>
@@ -702,19 +702,19 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
     }
 
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#0f1117] p-4 text-[#e7e9f0]" dir="rtl">
-        <div className="max-w-md rounded-2xl border border-[#ff7b7b]/30 bg-[#161922] p-7 text-center shadow-2xl">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#ff7b7b]/15 text-[#ff7b7b]">
+      <div className="flex h-full w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
+        <div className="max-w-md rounded-2xl border border-[#FB7185]/30 bg-[#0A1226] p-7 text-center shadow-2xl">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#FB7185]/15 text-[#FB7185]">
             <WifiOff className="h-6 w-6" />
           </div>
-          <h2 className="text-lg font-bold">تعذر دخول الحصة</h2>
-          <p className="mt-2 text-sm text-[#8b93a7]">{roomError}</p>
+          <h2 className="text-lg font-bold">معلش، ما قدرناش ندخّلك الحصة</h2>
+          <p className="mt-2 text-sm text-[#A8B6D8]">{roomError}</p>
           <button
             type="button"
             onClick={() => navigate(profile?.role === 'teacher' ? '/teacher' : '/student')}
-            className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[#7aa2ff] px-5 text-sm font-bold text-[#0b1020] hover:brightness-110 cursor-pointer"
+            className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[#2E7CF6] px-5 text-sm font-bold text-[#050A18] hover:brightness-110 cursor-pointer"
           >
-            العودة إلى لوحة التحكم
+            ارجع لمساحتي
           </button>
         </div>
       </div>
@@ -732,43 +732,43 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
     const title = endedSummary?.title || session?.title || cleanRoomCode;
 
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#0f1117] p-4 text-[#e7e9f0]" dir="rtl">
-        <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#161922] p-7 shadow-2xl space-y-5">
+      <div className="nb-starfield flex h-full w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
+        <div className="nb-card w-full max-w-lg p-7 space-y-5">
           <div className="flex items-center gap-3">
-            <div className="grid h-12 w-12 place-items-center rounded-xl bg-[#5fd4a0]/15 text-[#5fd4a0]">
+            <div className="grid h-12 w-12 place-items-center rounded-xl bg-[#34D399]/15 text-[#34D399]">
               {effectiveRole === 'teacher' ? <CheckCircle2 className="h-6 w-6" /> : <Power className="h-6 w-6" />}
             </div>
             <div>
-              <h2 className="text-lg font-bold">انتهت الحصة</h2>
-              <p className="text-xs text-[#8b93a7]">{title}</p>
+              <h2 className="text-lg font-bold">{effectiveRole === 'teacher' ? 'انتهت الحصة' : 'خلصت الحصة — عاش يا بطل'}</h2>
+              <p className="text-xs text-[#A8B6D8]">{title}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
-            <div className="rounded-xl border border-white/10 bg-[#0f1117] p-3">
-              <div className="text-[#8b93a7]">المدة التقريبية</div>
-              <div className="mt-1 font-mono text-base font-bold text-[#7aa2ff] nb-tabular">
+            <div className="rounded-xl border border-white/10 bg-[#050A18] p-3">
+              <div className="text-[#A8B6D8]">المدة التقريبية</div>
+              <div className="mt-1 font-mono text-base font-bold text-[#2E7CF6] nb-tabular">
                 {durationMin} د
               </div>
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#0f1117] p-3">
-              <div className="text-[#8b93a7]">الحاضرون</div>
-              <div className="mt-1 font-mono text-base font-bold text-[#5fd4a0] nb-tabular">
+            <div className="rounded-xl border border-white/10 bg-[#050A18] p-3">
+              <div className="text-[#A8B6D8]">الحاضرون</div>
+              <div className="mt-1 font-mono text-base font-bold text-[#34D399] nb-tabular">
                 {endedSummary?.participantsCount ?? admittedStudents.length}
               </div>
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#0f1117] p-3">
-              <div className="text-[#8b93a7]">حفظ السبورة</div>
-              <div className="mt-1 text-xs font-bold text-[#f2c25b]">
+            <div className="rounded-xl border border-white/10 bg-[#050A18] p-3">
+              <div className="text-[#A8B6D8]">حفظ السبورة</div>
+              <div className="mt-1 text-xs font-bold text-[#FBBF24]">
                 {endedSummary?.snapshotSaved ? 'تم الحفظ' : 'محفوظة'}
               </div>
             </div>
           </div>
 
-          <p className="text-xs leading-6 text-[#8b93a7]">
+          <p className="text-xs leading-6 text-[#A8B6D8]">
             {effectiveRole === 'teacher'
-              ? 'تم حفظ آخر لقطة للسبورة وإغلاق البث وتحديث سجلات الحضور والتفاعل في لوحة التقارير. يمكنك إعادة تفعيل الحصة والعودة للبث في أي وقت.'
-              : 'أنهى المعلم هذه الحصة. يمكنك مراجعة لقطات السبورة وتقاريرك من لوحة الطالب.'}
+              ? 'حفظنا آخر لقطة للسبورة وقفلنا البث، وحضور طلابك وتفاعلهم جاهزين في تقاريرك. تقدر ترجع تفتح الحصة في أي وقت.'
+              : 'المستر أنهى الحصة. راجع لقطات السبورة ومهمة النهاردة من مساحتك، واستعد للحصة الجاية.'}
           </p>
 
           <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1 text-xs">
@@ -777,7 +777,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
                 type="button"
                 disabled={reactivatingSession}
                 onClick={() => void handleReactivateSession()}
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#5fd4a0]/40 bg-[#5fd4a0]/15 px-4 font-bold text-[#5fd4a0] hover:bg-[#5fd4a0]/25 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#34D399]/40 bg-[#34D399]/15 px-4 font-bold text-[#34D399] hover:bg-[#34D399]/25 disabled:opacity-50 cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>{reactivatingSession ? 'جارٍ التفعيل…' : 'إعادة تفعيل الحصة والعودة للبث'}</span>
@@ -787,10 +787,10 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
             <button
               type="button"
               onClick={() => navigate(effectiveRole === 'teacher' ? '/teacher' : '/student')}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#7aa2ff] px-5 font-bold text-[#0b1020] hover:brightness-110 cursor-pointer whitespace-nowrap"
+              className="nb-btn-primary inline-flex h-10 items-center gap-2 px-5 cursor-pointer whitespace-nowrap"
             >
               <Users className="h-4 w-4" />
-              <span>{effectiveRole === 'teacher' ? 'العودة للوحة المعلم والتقارير' : 'العودة إلى لوحة الطالب'}</span>
+              <span>{effectiveRole === 'teacher' ? 'ارجع لمساحة المعلم والتقارير' : 'ارجع لمساحتي'}</span>
             </button>
           </div>
         </div>
@@ -800,24 +800,24 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
 
   if (isLiveClassroom && effectiveRole === 'student' && participantStatus === 'waiting') {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#0f1117] p-4 text-[#e7e9f0]" dir="rtl">
-        <div className="max-w-md rounded-2xl border border-[#f2c25b]/30 bg-[#161922] p-7 text-center shadow-2xl">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#f2c25b]/15 text-[#f2c25b]">
-            <Clock className="h-6 w-6 animate-pulse" />
+      <div className="nb-starfield flex h-full w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
+        <div className="nb-card max-w-md p-7 text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#FBBF24]/15 text-[#FBBF24]">
+            <Clock className="nb-live-pulse h-6 w-6" />
           </div>
-          <h2 className="text-lg font-bold">أنت الآن في غرفة الانتظار</h2>
-          <p className="mt-2 text-sm text-[#8b93a7]">
-            الحصة: <span className="font-semibold text-[#e7e9f0]">{session?.title || cleanRoomCode}</span>
+          <h2 className="text-lg font-bold">استعد يا بطل، حصتك على وشك تبدأ</h2>
+          <p className="mt-2 text-sm text-[#A8B6D8]">
+            الحصة: <span className="font-semibold text-[#F4F7FF]">{session?.title || cleanRoomCode}</span>
           </p>
-          <p className="mt-1 text-xs text-[#8b93a7]">
-            سيتم فتح السبورة والوسائط تلقائياً بمجرد قبول المعلم لانضمامك.
+          <p className="mt-1 text-xs text-[#A8B6D8]">
+            طلبك وصل للمستر، وأول ما يقبل انضمامك هتفتح السبورة والصوت تلقائياً.
           </p>
           <button
             type="button"
             onClick={() => navigate('/student')}
-            className="mt-5 inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-[#1f2331] px-4 text-xs font-semibold text-[#e7e9f0] hover:bg-[#282d3e] cursor-pointer"
+            className="mt-5 inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-[#101B36] px-4 text-xs font-semibold text-[#F4F7FF] hover:bg-[#16244A] cursor-pointer"
           >
-            مغادرة الانتظار
+            ارجع لمساحتي
           </button>
         </div>
       </div>
@@ -830,21 +830,21 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
     (participantStatus === 'rejected' || participantStatus === 'kicked')
   ) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#0f1117] p-4 text-[#e7e9f0]" dir="rtl">
-        <div className="max-w-md rounded-2xl border border-[#ff7b7b]/30 bg-[#161922] p-7 text-center shadow-2xl">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#ff7b7b]/15 text-[#ff7b7b]">
+      <div className="flex h-full w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
+        <div className="max-w-md rounded-2xl border border-[#FB7185]/30 bg-[#0A1226] p-7 text-center shadow-2xl">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#FB7185]/15 text-[#FB7185]">
             <UserX className="h-6 w-6" />
           </div>
           <h2 className="text-lg font-bold">
-            {participantStatus === 'rejected' ? 'لم يتم قبول طلب الانضمام' : 'تم إخراجك من الحصة'}
+            {participantStatus === 'rejected' ? 'طلبك ما اتقبلش المرة دي' : 'خرجت من الحصة'}
           </h2>
-          <p className="mt-2 text-sm text-[#8b93a7]">تواصل مع معلم المجموعة لمزيد من التفاصيل.</p>
+          <p className="mt-2 text-sm text-[#A8B6D8]">كلّم المستر وهو هيقولك الخطوة الجاية — ومتقلقش، حصصك الجاية لسه مستنياك في مساحتك.</p>
           <button
             type="button"
             onClick={() => navigate('/student')}
-            className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[#7aa2ff] px-5 text-sm font-bold text-[#0b1020] cursor-pointer"
+            className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[#2E7CF6] px-5 text-sm font-bold text-[#050A18] cursor-pointer"
           >
-            العودة إلى لوحة الطالب
+            ارجع لمساحتي
           </button>
         </div>
       </div>
@@ -862,15 +862,15 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
           dir="rtl"
         >
           {followBanner.active && (
-            <div className="flex items-center gap-2 rounded-xl border border-[#7aa2ff]/50 bg-[#161922]/95 px-3.5 py-1.5 text-xs font-bold text-[#e7e9f0] shadow-lg backdrop-blur">
-              <Compass className="h-4 w-4 animate-pulse text-[#7aa2ff]" />
+            <div className="flex items-center gap-2 rounded-xl border border-[#2E7CF6]/50 bg-[#0A1226]/95 px-3.5 py-1.5 text-xs font-bold text-[#F4F7FF] shadow-lg backdrop-blur">
+              <Compass className="h-4 w-4 animate-pulse text-[#2E7CF6]" />
               <span>أنت تتابع شاشة {followBanner.teacherName}</span>
             </div>
           )}
           {!perms?.canDraw && (
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#f2c25b]/40 bg-[#161922]/95 px-3 py-1.5 text-xs font-semibold text-[#f2c25b] shadow-lg backdrop-blur">
+            <div className="flex items-center gap-1.5 rounded-xl border border-[#FBBF24]/40 bg-[#0A1226]/95 px-3 py-1.5 text-xs font-semibold text-[#FBBF24] shadow-lg backdrop-blur">
               <Lock className="h-3.5 w-3.5" />
-              <span>وضع المشاهدة فقط</span>
+              <span>بتتفرج دلوقتي — الرسم مع المستر</span>
             </div>
           )}
         </div>
@@ -879,11 +879,11 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
       {/* Read-Only Snapshot Banner */}
       {snapshotId && (
         <div
-          className="fixed left-1/2 top-14 sm:top-16 z-[55] flex max-w-[calc(100vw-20px)] -translate-x-1/2 items-center gap-2 rounded-xl border border-[#7aa2ff]/35 bg-[#161922]/95 px-3.5 py-1.5 text-xs font-semibold text-[#e7e9f0] shadow-lg backdrop-blur"
+          className="fixed left-1/2 top-14 sm:top-16 z-[55] flex max-w-[calc(100vw-20px)] -translate-x-1/2 items-center gap-2 rounded-xl border border-[#2E7CF6]/35 bg-[#0A1226]/95 px-3.5 py-1.5 text-xs font-semibold text-[#F4F7FF] shadow-lg backdrop-blur"
           dir="rtl"
         >
-          <FileCode2 className="h-3.5 w-3.5 text-[#7aa2ff]" />
-          <span>عرض لقطة سبورة محفوظة (للقراءة فقط)</span>
+          <FileCode2 className="h-3.5 w-3.5 text-[#2E7CF6]" />
+          <span>لقطة سبورة محفوظة من حصتك</span>
         </div>
       )}
 

@@ -147,7 +147,7 @@ async function addStudentToGroup(
   emailRaw: string,
   knownProfiles: Map<string, ProfileRow>
 ): Promise<{ student?: ProfileRow; error?: string }> {
-  if (!supabase) return { error: 'خدمة Supabase غير مهيأة.' };
+  if (!supabase) return { error: 'الخدمة مش جاهزة دلوقتي، حاول تاني بعد شوية.' };
   const email = emailRaw.trim().toLowerCase();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { error: 'أدخل بريداً إلكترونياً صحيحاً للطالب.' };
@@ -414,7 +414,7 @@ export const TeacherDashboard: React.FC = () => {
           preQuizSessionIds
         });
       } catch (err: any) {
-        toast(err?.message || 'تعذر تحميل بيانات لوحة المعلم', 'err');
+        toast('معلش، ما قدرناش نحمّل مساحة المعلم دلوقتي — حاول تاني بعد شوية.', 'err');
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -542,14 +542,14 @@ export const TeacherDashboard: React.FC = () => {
     icon: React.ComponentType<any>;
     alertCount?: number;
   }[] = [
-    { id: 'students', label: 'إدارة الطلاب', count: uniqueStudentCount, icon: Users },
+    { id: 'students', label: 'طلابي', count: uniqueStudentCount, icon: Users },
     { id: 'groups', label: 'المجموعات', count: data.groups.length, icon: FolderKanban },
-    { id: 'sessions', label: 'إدارة الحصص', count: data.sessions.length, icon: Video },
-    { id: 'assignments', label: 'إدارة الواجبات', count: data.assignmentsCount, icon: ClipboardList },
-    { id: 'banks', label: 'بنوك الأسئلة', count: data.banksCount, icon: Database },
+    { id: 'sessions', label: 'حصصي', count: data.sessions.length, icon: Video },
+    { id: 'assignments', label: 'مهام الطلاب', count: data.assignmentsCount, icon: ClipboardList },
+    { id: 'banks', label: 'ميدان التدريب', count: data.banksCount, icon: Database },
     { id: 'calendar', label: 'التقويم الأسبوعي', count: data.sessions.length, icon: CalendarDays },
     { id: 'reports', label: 'التقارير والتحليلات', count: data.participants.length, icon: BarChart3 },
-    { id: 'coupons', label: 'إدارة الكوبونات', count: data.coupons.length, icon: Ticket },
+    { id: 'coupons', label: 'الكوبونات والباقات', count: data.coupons.length, icon: Ticket },
     {
       id: 'requests',
       label: 'طلبات الطلاب',
@@ -561,17 +561,17 @@ export const TeacherDashboard: React.FC = () => {
 
   return (
     <RoleGuard requiredRole="teacher">
-      <main dir="rtl" className="min-h-[calc(100vh-4rem)] bg-[#070B16] px-4 py-8 text-[#EEF2FF] sm:px-6">
+      <main dir="rtl" className="min-h-[calc(100vh-4rem)] nb-starfield bg-[#050A18] px-4 py-8 text-[#F4F7FF] sm:px-6">
         <div className="mx-auto max-w-6xl space-y-6">
           {/* Header & Single Primary Action */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#94B3FF]/[0.12] pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#38BDF8]/[0.12] pb-5">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold text-[#4D8DFF]">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#2E7CF6]">
                 <GraduationCap className="h-4 w-4" />
-                <span>لوحة تحكم المعلم · Nagy Space · {profile?.full_name || 'المعلم'}</span>
+                <span>مساحة المعلم · Nagy Space · {profile?.full_name || 'المعلم'}</span>
               </div>
-              <h1 className="mt-1 text-2xl font-extrabold text-[#EEF2FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                إدارة الفصول والطلاب والتقارير
+              <h1 className="mt-1 text-2xl font-extrabold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                فصولك وطلابك وتقاريرك في مكان واحد
               </h1>
             </div>
 
@@ -580,15 +580,15 @@ export const TeacherDashboard: React.FC = () => {
                 type="button"
                 disabled={refreshing || loading}
                 onClick={() => void loadWorkspace(true)}
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#94B3FF]/15 bg-[#0F172C] px-4 text-xs font-semibold text-[#EEF2FF] hover:bg-[#172340] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#38BDF8]/15 bg-[#0A1226] px-4 text-xs font-semibold text-[#F4F7FF] hover:bg-[#101B36] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <RefreshCw className={`h-3.5 w-3.5 text-[#4D8DFF] ${refreshing ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`h-3.5 w-3.5 text-[#2E7CF6] ${refreshing ? 'animate-spin' : ''}`} />
                 <span>تحديث البيانات</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('sessions')}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2D7DFF] px-4 text-xs font-bold text-white hover:bg-[#4D8DFF] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                className="nb-btn-primary inline-flex h-10 items-center gap-2 px-4 text-xs whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 <span>حصة جديدة</span>
@@ -598,31 +598,31 @@ export const TeacherDashboard: React.FC = () => {
 
           {/* Summary Strip */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-4">
-              <div className="text-xs text-[#8b93a7]">الطلاب المسجلون</div>
-              <div className="mt-1.5 text-2xl font-bold text-[#e7e9f0] nb-tabular">{uniqueStudentCount}</div>
+            <div className="nb-card p-4">
+              <div className="text-xs text-[#A8B6D8]">الطلاب المسجلون</div>
+              <div className="mt-1.5 text-2xl font-bold text-[#F4F7FF] nb-tabular">{uniqueStudentCount}</div>
             </div>
-            <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-4">
-              <div className="text-xs text-[#8b93a7]">المجموعات الدراسية</div>
-              <div className="mt-1.5 text-2xl font-bold text-[#e7e9f0] nb-tabular">{data.groups.length}</div>
+            <div className="nb-card p-4">
+              <div className="text-xs text-[#A8B6D8]">المجموعات الدراسية</div>
+              <div className="mt-1.5 text-2xl font-bold text-[#F4F7FF] nb-tabular">{data.groups.length}</div>
             </div>
-            <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-4">
-              <div className="text-xs text-[#8b93a7]">الحصص المباشرة / الإجمالي</div>
-              <div className="mt-1.5 text-2xl font-bold text-[#e7e9f0] nb-tabular">
-                <span className="text-[#5fd4a0]">{liveSessionsCount}</span>
-                <span className="text-sm font-normal text-[#5b6378]"> / {data.sessions.length}</span>
+            <div className="nb-card p-4">
+              <div className="text-xs text-[#A8B6D8]">الحصص المباشرة / الإجمالي</div>
+              <div className="mt-1.5 text-2xl font-bold text-[#F4F7FF] nb-tabular">
+                <span className="text-[#34D399]">{liveSessionsCount}</span>
+                <span className="text-sm font-normal text-[#7286B3]"> / {data.sessions.length}</span>
               </div>
             </div>
-            <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-4">
-              <div className="text-xs text-[#8b93a7]">لقطات السبورة المحفوظة</div>
-              <div className="mt-1.5 text-2xl font-bold text-[#e7e9f0] nb-tabular">{data.snapshots.length}</div>
+            <div className="nb-card p-4">
+              <div className="text-xs text-[#A8B6D8]">لقطات السبورة المحفوظة</div>
+              <div className="mt-1.5 text-2xl font-bold text-[#F4F7FF] nb-tabular">{data.snapshots.length}</div>
             </div>
           </div>
 
           {/* 4 Main Tabs */}
           <nav
-            aria-label="أقسام لوحة المعلم"
-            className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#161922] p-1.5"
+            aria-label="أقسام مساحة المعلم"
+            className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#0A1226] p-1.5"
           >
             {tabs.map((t) => {
               const Icon = t.icon;
@@ -634,24 +634,24 @@ export const TeacherDashboard: React.FC = () => {
                   onClick={() => setActiveTab(t.id)}
                   className={`inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isOn
-                      ? 'bg-[#7aa2ff] text-[#0b1020]'
-                      : 'text-[#8b93a7] hover:bg-[#1f2331] hover:text-[#e7e9f0]'
+                      ? 'bg-[#2E7CF6] text-[#050A18]'
+                      : 'text-[#A8B6D8] hover:bg-[#101B36] hover:text-[#F4F7FF]'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
                   <span>{t.label}</span>
                   {t.alertCount && t.alertCount > 0 ? (
                     <span
-                      className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold nb-tabular ${
-                        isOn ? 'bg-[#0b1020]/20 text-[#0b1020]' : 'bg-[#ff7b7b]/20 text-[#ff7b7b]'
+                      className={`rounded-md px-1.5 py-0.5 font-mono text-[12px] font-bold nb-tabular ${
+                        isOn ? 'bg-[#050A18]/20 text-[#050A18]' : 'bg-[#FB7185]/20 text-[#FB7185]'
                       }`}
                     >
                       {t.alertCount} معلق
                     </span>
                   ) : (
                     <span
-                      className={`font-mono text-[11px] nb-tabular ${
-                        isOn ? 'text-[#0b1020]/80' : 'text-[#5b6378]'
+                      className={`font-mono text-[12px] nb-tabular ${
+                        isOn ? 'text-[#050A18]/80' : 'text-[#7286B3]'
                       }`}
                     >
                       ({t.count})
@@ -668,7 +668,7 @@ export const TeacherDashboard: React.FC = () => {
               {[0, 1, 2].map((i) => (
                 <div
                   key={i}
-                  className="h-24 animate-pulse rounded-2xl border border-white/[0.06] bg-[#161922]"
+                  className="h-24 animate-pulse rounded-2xl border border-white/[0.06] bg-[#0A1226]"
                 />
               ))}
             </div>
@@ -1055,12 +1055,12 @@ const StudentsTab: React.FC<{
         style:
           'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:#1b1f2a'
       },
-      `<div><div style="font-size:15px;font-weight:700;color:#e7e9f0">${esc(
+      `<div><div style="font-size:15px;font-weight:700;color:#F4F7FF">${esc(
         item.profile.full_name || 'طالب'
-      )}</div><div dir="ltr" style="font-size:12px;color:#8b93a7;margin-top:2px">${esc(
+      )}</div><div dir="ltr" style="font-size:12px;color:#A8B6D8;margin-top:2px">${esc(
         item.profile.email
       )}</div></div>` +
-        `<div style="text-align:left;font-size:12px;color:#5fd4a0;font-weight:700">${item.totalMinutes} دقيقة حضور</div>`
+        `<div style="text-align:left;font-size:12px;color:#34D399;font-weight:700">${item.totalMinutes} دقيقة حضور</div>`
     );
     body.appendChild(header);
 
@@ -1075,9 +1075,9 @@ const StudentsTab: React.FC<{
       ]
         .map(
           ([lbl, val]) =>
-            `<div style="border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;background:#12151d">` +
-            `<div style="font-size:11px;color:#8b93a7">${esc(lbl)}</div>` +
-            `<div style="font-size:15px;font-weight:700;color:#e7e9f0;margin-top:4px;font-variant-numeric:tabular-nums">${esc(
+            `<div style="border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;background:#0A1226">` +
+            `<div style="font-size:11px;color:#A8B6D8">${esc(lbl)}</div>` +
+            `<div style="font-size:15px;font-weight:700;color:#F4F7FF;margin-top:4px;font-variant-numeric:tabular-nums">${esc(
               val
             )}</div></div>`
         )
@@ -1087,18 +1087,18 @@ const StudentsTab: React.FC<{
 
     const grpWrap = el('div', { style: 'display:flex;flex-direction:column;gap:8px' });
     grpWrap.appendChild(
-      el('div', { style: 'font-size:12px;font-weight:700;color:#8b93a7' }, 'المجموعات المنضم إليها:')
+      el('div', { style: 'font-size:12px;font-weight:700;color:#A8B6D8' }, 'المجموعات المنضم إليها:')
     );
 
     if (!item.groups.length) {
-      grpWrap.appendChild(el('div', { style: 'font-size:12px;color:#5b6378' }, 'غير منضم لأي مجموعة حالياً.'));
+      grpWrap.appendChild(el('div', { style: 'font-size:12px;color:#7286B3' }, 'غير منضم لأي مجموعة حالياً.'));
     } else {
       item.groups.forEach((g) => {
         const row = el('div', {
           style:
-            'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:#12151d'
+            'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:#0A1226'
         });
-        row.appendChild(el('span', { style: 'font-size:13px;font-weight:600;color:#e7e9f0' }, esc(g.name)));
+        row.appendChild(el('span', { style: 'font-size:13px;font-weight:600;color:#F4F7FF' }, esc(g.name)));
         const rmBtn = el(
           'button',
           { class: 'nb-btn danger', style: 'height:30px;padding:0 10px;font-size:11px' },
@@ -1126,13 +1126,13 @@ const StudentsTab: React.FC<{
   return (
     <div className="space-y-5">
       {/* Add Student by Email or Share Group Code */}
-      <section className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+            <h2 className="text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
               إضافة طالب إلى مجموعة
             </h2>
-            <p className="text-xs text-[#8b93a7]">
+            <p className="text-xs text-[#A8B6D8]">
               أضف الطالب مباشرة عبر بريده الإلكتروني أو انسخ له كود الانضمام الخاص بالمجموعة.
             </p>
           </div>
@@ -1140,7 +1140,7 @@ const StudentsTab: React.FC<{
             <button
               type="button"
               onClick={openCreateStudentModal}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#5fd4a0] px-3.5 text-xs font-bold text-[#071a12] hover:brightness-105 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#34D399] px-3.5 text-xs font-bold text-[#06231A] hover:brightness-105 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <UserPlus className="h-3.5 w-3.5" />
               <span>إنشاء حساب طالب جديد</span>
@@ -1154,11 +1154,11 @@ const StudentsTab: React.FC<{
                     `تم نسخ كود مجموعة «${selectedAddGroup.name}»: ${selectedAddGroup.invite_code}`
                   )
                 }
-                className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#e7e9f0] hover:border-[#7aa2ff]/50 whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#F4F7FF] hover:border-[#2E7CF6]/50 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Copy className="h-3.5 w-3.5 text-[#7aa2ff]" />
+                <Copy className="h-3.5 w-3.5 text-[#2E7CF6]" />
                 <span>كود المجموعة:</span>
-                <span dir="ltr" className="font-mono text-[#f2c25b]">
+                <span dir="ltr" className="font-mono text-[#FBBF24]">
                   {selectedAddGroup.invite_code}
                 </span>
               </button>
@@ -1167,12 +1167,12 @@ const StudentsTab: React.FC<{
         </div>
 
         {data.groups.length === 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0f1117] p-4 text-xs text-[#8b93a7]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#050A18] p-4 text-xs text-[#A8B6D8]">
             <span>أنشئ مجموعة دراسية أولاً لتتمكن من إضافة الطلاب إليها.</span>
             <button
               type="button"
               onClick={onOpenGroupsTab}
-              className="rounded-lg bg-[#7aa2ff] px-3.5 py-2 font-bold text-[#0b1020] whitespace-nowrap shrink-0 cursor-pointer"
+              className="rounded-lg bg-[#2E7CF6] px-3.5 py-2 font-bold text-[#050A18] whitespace-nowrap shrink-0 cursor-pointer"
             >
               الانتقال إلى المجموعات
             </button>
@@ -1183,7 +1183,7 @@ const StudentsTab: React.FC<{
               <select
                 value={addGroupId}
                 onChange={(e) => setAddGroupId(e.target.value)}
-                className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
               >
                 {data.groups.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -1199,14 +1199,14 @@ const StudentsTab: React.FC<{
                 value={addEmail}
                 onChange={(e) => setAddEmail(e.target.value)}
                 placeholder="student@example.com"
-                className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
               />
             </div>
             <div className="md:col-span-3">
               <button
                 type="submit"
                 disabled={adding}
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#7aa2ff] px-4 text-xs font-bold text-[#0b1020] hover:brightness-110 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#2E7CF6] px-4 text-xs font-bold text-[#050A18] hover:brightness-110 disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
                 <UserPlus className="h-4 w-4" />
                 <span>{adding ? 'جارٍ الإضافة…' : 'إضافة الطالب'}</span>
@@ -1219,19 +1219,19 @@ const StudentsTab: React.FC<{
       {/* Search & Filter */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 min-w-[240px]">
-          <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5b6378]" />
+          <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7286B3]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ابحث باسم الطالب أو بريده الإلكتروني…"
-            className="h-10 w-full rounded-xl border border-white/10 bg-[#161922] pr-10 pl-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-white/10 bg-[#0A1226] pr-10 pl-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
           />
         </div>
         <select
           value={filterGroupId}
           onChange={(e) => setFilterGroupId(e.target.value)}
-          className="h-10 rounded-xl border border-white/10 bg-[#161922] px-3 text-xs font-semibold text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+          className="h-10 rounded-xl border border-white/10 bg-[#0A1226] px-3 text-xs font-semibold text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
         >
           <option value="all">كل المجموعات ({students.length})</option>
           {data.groups.map((g) => (
@@ -1244,18 +1244,18 @@ const StudentsTab: React.FC<{
 
       {/* Students Table */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-10 text-center space-y-2">
-          <Users className="mx-auto h-8 w-8 text-[#5b6378]" />
-          <div className="text-sm font-bold text-[#e7e9f0]">لا يوجد طلاب مطابقون</div>
-          <p className="text-xs text-[#8b93a7]">
-            أضف طلابك عبر البريد الإلكتروني بالأعلى أو انسخ لهم كود الدعوة للانضمام المباشر.
+        <div className="nb-card p-10 text-center space-y-2">
+          <Users className="mx-auto h-8 w-8 text-[#7286B3]" />
+          <div className="text-sm font-bold text-[#F4F7FF]">لسه مفيش طلاب هنا</div>
+          <p className="text-xs text-[#A8B6D8]">
+            ضيف طلابك ببريدهم من فوق، أو ابعتلهم كود الدعوة وينضموا لمجموعتك على طول.
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#161922]">
+        <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#0A1226]">
           <table className="w-full text-right text-sm">
             <thead>
-              <tr className="border-b border-white/[0.08] bg-[#12151d] text-xs font-semibold text-[#8b93a7]">
+              <tr className="border-b border-white/[0.08] bg-[#0A1226] text-xs font-semibold text-[#A8B6D8]">
                 <th className="px-4 py-3">الطالب</th>
                 <th className="px-4 py-3">المجموعات</th>
                 <th className="px-4 py-3">الحصص والحضور</th>
@@ -1268,36 +1268,36 @@ const StudentsTab: React.FC<{
               {filtered.map((item) => (
                 <tr key={item.profile.id} className="hover:bg-white/[0.02] transition-colors">
                   <td className="px-4 py-3">
-                    <div className="font-bold text-[#e7e9f0]">{item.profile.full_name || 'طالب'}</div>
-                    <div dir="ltr" className="text-xs text-[#8b93a7] text-right">
+                    <div className="font-bold text-[#F4F7FF]">{item.profile.full_name || 'طالب'}</div>
+                    <div dir="ltr" className="text-xs text-[#A8B6D8] text-right">
                       {item.profile.email}
                     </div>
                     {item.profile.whatsapp_phone && (
-                      <div dir="ltr" className="text-[11px] font-mono text-[#5fd4a0] text-right nb-tabular">
+                      <div dir="ltr" className="text-[12px] font-mono text-[#34D399] text-right nb-tabular">
                         +{item.profile.whatsapp_phone}
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-xs text-[#c5cce0]">
+                  <td className="px-4 py-3 text-xs text-[#C9D6F5]">
                     {item.groups.map((g) => g.name).join(' · ')}
                   </td>
                   <td className="px-4 py-3 text-xs nb-tabular">
-                    <span className="font-bold text-[#5fd4a0]">{item.attendanceRate}%</span>
-                    <span className="text-[#8b93a7]">
+                    <span className="font-bold text-[#34D399]">{item.attendanceRate}%</span>
+                    <span className="text-[#A8B6D8]">
                       {' '}
                       · {item.attendedSessions}/{item.totalSessions} حصة · {item.totalMinutes} د
                     </span>
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs text-[#e7e9f0] nb-tabular">
+                  <td className="px-4 py-3 font-mono text-xs text-[#F4F7FF] nb-tabular">
                     {item.participationsCount}
                   </td>
-                  <td className="px-4 py-3 text-xs text-[#f2c25b] nb-tabular">{item.quizSummaryLabel}</td>
+                  <td className="px-4 py-3 text-xs text-[#FBBF24] nb-tabular">{item.quizSummaryLabel}</td>
                   <td className="px-4 py-3 text-left">
                     <div className="flex items-center justify-end gap-1.5">
                       <button
                         type="button"
                         onClick={() => openEditStudentModal(item.profile)}
-                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7aa2ff]/30 bg-[#7aa2ff]/12 px-2.5 text-xs font-bold text-[#7aa2ff] hover:bg-[#7aa2ff]/20 whitespace-nowrap cursor-pointer"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#2E7CF6]/30 bg-[#2E7CF6]/12 px-2.5 text-xs font-bold text-[#2E7CF6] hover:bg-[#2E7CF6]/20 whitespace-nowrap cursor-pointer"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                         <span>تعديل</span>
@@ -1305,7 +1305,7 @@ const StudentsTab: React.FC<{
                       <button
                         type="button"
                         onClick={() => openStudentDetailModal(item)}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#e7e9f0] hover:border-[#7aa2ff]/50 hover:text-[#7aa2ff] whitespace-nowrap cursor-pointer"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#F4F7FF] hover:border-[#2E7CF6]/50 hover:text-[#2E7CF6] whitespace-nowrap cursor-pointer"
                       >
                         <span>عرض التفاصيل</span>
                       </button>
@@ -1326,19 +1326,19 @@ const StudentsTab: React.FC<{
         >
           <form
             onSubmit={handleSaveStudentEdit}
-            className="w-full max-w-md rounded-2xl border border-white/15 bg-[#161922] p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0A1226] p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] pb-3">
               <div>
-                <h2 className="text-lg font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                <h2 className="text-lg font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
                   تعديل بيانات الطالب
                 </h2>
-                <p className="text-xs text-[#8b93a7]">{editingStudent.profile.full_name}</p>
+                <p className="text-xs text-[#A8B6D8]">{editingStudent.profile.full_name}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingStudent(null)}
-                className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#0f1117] text-[#8b93a7] hover:text-[#e7e9f0] cursor-pointer"
+                className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#050A18] text-[#A8B6D8] hover:text-[#F4F7FF] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1346,37 +1346,37 @@ const StudentsTab: React.FC<{
 
             <div className="space-y-3">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">الاسم الكامل</label>
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">الاسم الكامل</label>
                 <input
                   type="text"
                   required
                   value={editingStudent.fullName}
                   onChange={(e) => setEditingStudent({ ...editingStudent, fullName: e.target.value })}
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">البريد الإلكتروني</label>
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">البريد الإلكتروني</label>
                 <input
                   type="email"
                   dir="ltr"
                   required
                   value={editingStudent.email}
                   onChange={(e) => setEditingStudent({ ...editingStudent, email: e.target.value })}
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">رقم الواتساب</label>
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">رقم الواتساب</label>
                 <input
                   type="tel"
                   dir="ltr"
                   value={editingStudent.whatsapp}
                   onChange={(e) => setEditingStudent({ ...editingStudent, whatsapp: e.target.value })}
                   placeholder="01012345678 (أو اتركه فارغاً للإزالة)"
-                  className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                  className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                 />
               </div>
             </div>
@@ -1385,14 +1385,14 @@ const StudentsTab: React.FC<{
               <button
                 type="button"
                 onClick={() => setEditingStudent(null)}
-                className="h-9 rounded-xl border border-white/10 bg-[#1f2331] px-4 text-xs font-semibold text-[#e7e9f0] cursor-pointer"
+                className="h-9 rounded-xl border border-white/10 bg-[#101B36] px-4 text-xs font-semibold text-[#F4F7FF] cursor-pointer"
               >
                 إلغاء
               </button>
               <button
                 type="submit"
                 disabled={savingStudentEdit}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#7aa2ff] px-5 text-xs font-bold text-[#0b1020] hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2E7CF6] px-5 text-xs font-bold text-[#050A18] hover:brightness-110 disabled:opacity-50 cursor-pointer"
               >
                 <Check className="h-3.5 w-3.5" />
                 <span>{savingStudentEdit ? 'جارٍ الحفظ…' : 'حفظ التعديلات'}</span>
@@ -1410,21 +1410,21 @@ const StudentsTab: React.FC<{
         >
           <form
             onSubmit={handleCreateStudent}
-            className="w-full max-w-md rounded-2xl border border-white/15 bg-[#161922] p-6 shadow-2xl space-y-4 my-auto"
+            className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0A1226] p-6 shadow-2xl space-y-4 my-auto"
           >
             <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-3">
               <div>
-                <h2 className="text-lg font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                <h2 className="text-lg font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
                   إنشاء حساب طالب جديد
                 </h2>
-                <p className="text-xs text-[#8b93a7]">
+                <p className="text-xs text-[#A8B6D8]">
                   يُفعَّل الحساب فوراً ليتمكن الطالب من الدخول مباشرة بالبريد وكلمة المرور.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCreateStudentModal(null)}
-                className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#0f1117] text-[#8b93a7] hover:text-[#e7e9f0] cursor-pointer"
+                className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#050A18] text-[#A8B6D8] hover:text-[#F4F7FF] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1432,19 +1432,19 @@ const StudentsTab: React.FC<{
 
             <div className="space-y-3">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">الاسم الكامل للطالب</label>
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">الاسم الكامل للطالب</label>
                 <input
                   type="text"
                   required
                   value={createStudentModal.fullName}
                   onChange={(e) => setCreateStudentModal({ ...createStudentModal, fullName: e.target.value })}
                   placeholder="أحمد محمود"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">البريد الإلكتروني</label>
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">البريد الإلكتروني</label>
                 <input
                   type="email"
                   dir="ltr"
@@ -1452,13 +1452,13 @@ const StudentsTab: React.FC<{
                   value={createStudentModal.email}
                   onChange={(e) => setCreateStudentModal({ ...createStudentModal, email: e.target.value })}
                   placeholder="student@example.com"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                 />
               </div>
 
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label className="text-xs font-semibold text-[#8b93a7]">كلمة المرور (6 أحرف على الأقل)</label>
+                  <label className="text-xs font-semibold text-[#A8B6D8]">كلمة المرور (6 أحرف على الأقل)</label>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
@@ -1469,7 +1469,7 @@ const StudentsTab: React.FC<{
                           showPassword: true
                         })
                       }
-                      className="inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-[#7aa2ff] hover:bg-white/[0.1] cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-0.5 text-[12px] font-semibold text-[#2E7CF6] hover:bg-white/[0.1] cursor-pointer"
                     >
                       <KeyRound className="h-3 w-3" />
                       <span>توليد عشوائي</span>
@@ -1483,7 +1483,7 @@ const StudentsTab: React.FC<{
                             'تم نسخ بيانات دخول الطالب'
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-[#5fd4a0] hover:bg-white/[0.1] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-0.5 text-[12px] font-semibold text-[#34D399] hover:bg-white/[0.1] cursor-pointer"
                       >
                         <Copy className="h-3 w-3" />
                         <span>نسخ البيانات</span>
@@ -1500,7 +1500,7 @@ const StudentsTab: React.FC<{
                     value={createStudentModal.password}
                     onChange={(e) => setCreateStudentModal({ ...createStudentModal, password: e.target.value })}
                     placeholder="••••••"
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] pl-10 pr-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] pl-10 pr-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                   />
                   <button
                     type="button"
@@ -1511,7 +1511,7 @@ const StudentsTab: React.FC<{
                       })
                     }
                     title={createStudentModal.showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
-                    className="absolute left-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-[#8b93a7] hover:text-[#e7e9f0] cursor-pointer"
+                    className="absolute left-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-[#A8B6D8] hover:text-[#F4F7FF] cursor-pointer"
                   >
                     {createStudentModal.showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -1519,25 +1519,25 @@ const StudentsTab: React.FC<{
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">رقم الواتساب (اختياري)</label>
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">رقم الواتساب (اختياري)</label>
                 <input
                   type="tel"
                   dir="ltr"
                   value={createStudentModal.whatsapp}
                   onChange={(e) => setCreateStudentModal({ ...createStudentModal, whatsapp: e.target.value })}
                   placeholder="01012345678"
-                  className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                  className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">
                   إلحاق بالمجموعة (اختياري)
                 </label>
                 <select
                   value={createStudentModal.groupId}
                   onChange={(e) => setCreateStudentModal({ ...createStudentModal, groupId: e.target.value })}
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                 >
                   <option value="">بدون مجموعة حالياً</option>
                   {data.groups.map((g) => {
@@ -1562,14 +1562,14 @@ const StudentsTab: React.FC<{
               <button
                 type="button"
                 onClick={() => setCreateStudentModal(null)}
-                className="h-9 rounded-xl border border-white/10 bg-[#1f2331] px-4 text-xs font-semibold text-[#e7e9f0] cursor-pointer"
+                className="h-9 rounded-xl border border-white/10 bg-[#101B36] px-4 text-xs font-semibold text-[#F4F7FF] cursor-pointer"
               >
                 إلغاء
               </button>
               <button
                 type="submit"
                 disabled={creatingStudent}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#5fd4a0] px-5 text-xs font-bold text-[#071a12] hover:brightness-105 disabled:opacity-50 cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#34D399] px-5 text-xs font-bold text-[#06231A] hover:brightness-105 disabled:opacity-50 cursor-pointer"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 <span>{creatingStudent ? 'جارٍ الإنشاء…' : 'إنشاء حساب الطالب'}</span>
@@ -1894,15 +1894,15 @@ const GroupsTab: React.FC<{
   return (
     <div className="space-y-5">
       {/* Create Group Form */}
-      <section className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5 space-y-4">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+          <h2 className="text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
             إنشاء مجموعة دراسية جديدة
           </h2>
           <button
             type="button"
             onClick={() => setShowCreateAdvanced((v) => !v)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#7aa2ff] hover:border-[#7aa2ff]/40 cursor-pointer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#2E7CF6] hover:border-[#2E7CF6]/40 cursor-pointer"
           >
             <Calendar className="h-3.5 w-3.5" />
             <span>{showCreateAdvanced ? 'إخفاء المواعيد والإعدادات' : 'تحديد مواعيد كل حصة والتسعير'}</span>
@@ -1912,27 +1912,27 @@ const GroupsTab: React.FC<{
         <form onSubmit={handleCreateGroup} className="space-y-4">
           <div className="grid gap-3 md:grid-cols-12">
             <div className="md:col-span-4">
-              <label className="mb-1 block text-[11px] font-semibold text-[#8b93a7]">اسم المجموعة *</label>
+              <label className="mb-1 block text-[12px] font-semibold text-[#A8B6D8]">اسم المجموعة *</label>
               <input
                 type="text"
                 value={createForm.name}
                 onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
                 placeholder="مثال: الصف الثالث الثانوي — أ"
-                className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
               />
             </div>
             <div className="md:col-span-3">
-              <label className="mb-1 block text-[11px] font-semibold text-[#8b93a7]">المادة / الصف (اختياري)</label>
+              <label className="mb-1 block text-[12px] font-semibold text-[#A8B6D8]">المادة / الصف (اختياري)</label>
               <input
                 type="text"
                 value={createForm.subject}
                 onChange={(e) => setCreateForm({ ...createForm, subject: e.target.value })}
                 placeholder="مثال: الرياضيات البحتة"
-                className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
               />
             </div>
             <div className="md:col-span-2">
-              <label className="mb-1 block text-[11px] font-semibold text-[#8b93a7]">أقصى عدد طلاب</label>
+              <label className="mb-1 block text-[12px] font-semibold text-[#A8B6D8]">أقصى عدد طلاب</label>
               <input
                 type="number"
                 min={1}
@@ -1940,14 +1940,14 @@ const GroupsTab: React.FC<{
                 value={createForm.maxStudents}
                 onChange={(e) => setCreateForm({ ...createForm, maxStudents: e.target.value })}
                 placeholder="مفتوح"
-                className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
               />
             </div>
             <div className="md:col-span-3 flex items-end">
               <button
                 type="submit"
                 disabled={creating}
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#7aa2ff] px-4 text-xs font-bold text-[#0b1020] hover:brightness-110 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#2E7CF6] px-4 text-xs font-bold text-[#050A18] hover:brightness-110 disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 <span>{creating ? 'جارٍ الإنشاء…' : 'إنشاء المجموعة'}</span>
@@ -1956,7 +1956,7 @@ const GroupsTab: React.FC<{
           </div>
 
           {showCreateAdvanced && (
-            <div className="space-y-3 rounded-xl border border-white/[0.07] bg-[#0f1117] p-4">
+            <div className="space-y-3 rounded-xl border border-white/[0.07] bg-[#050A18] p-4">
               <GroupScheduleEditor
                 slots={createForm.scheduleSlots}
                 onChangeSlots={(scheduleSlots) => setCreateForm((p) => ({ ...p, scheduleSlots }))}
@@ -1999,7 +1999,7 @@ const GroupsTab: React.FC<{
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#8b93a7]">سياسة قبول الطلاب</label>
+                  <label className="mb-1 block text-[12px] font-semibold text-[#A8B6D8]">سياسة قبول الطلاب</label>
                   <select
                     value={createForm.autoApproveMode}
                     onChange={(e) =>
@@ -2008,7 +2008,7 @@ const GroupsTab: React.FC<{
                         autoApproveMode: e.target.value as GroupFormState['autoApproveMode']
                       })
                     }
-                    className="h-9 w-full rounded-lg border border-white/10 bg-[#161922] px-2.5 text-xs text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-white/10 bg-[#0A1226] px-2.5 text-xs text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                   >
                     <option value="default">حسب إعداد المعلم العام</option>
                     <option value="auto">قبول تلقائي لهذه المجموعة</option>
@@ -2016,34 +2016,34 @@ const GroupsTab: React.FC<{
                   </select>
                 </div>
                 <div className="flex items-end">
-                  <label className="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#161922] px-3 text-xs cursor-pointer">
-                    <span className="text-[#e7e9f0]">مفتوحة للتسجيل</span>
+                  <label className="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#0A1226] px-3 text-xs cursor-pointer">
+                    <span className="text-[#F4F7FF]">مفتوحة للتسجيل</span>
                     <input
                       type="checkbox"
                       checked={createForm.isOpenForJoin}
                       onChange={(e) => setCreateForm({ ...createForm, isOpenForJoin: e.target.checked })}
-                      className="accent-[#5fd4a0]"
+                      className="accent-[#34D399]"
                     />
                   </label>
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#8b93a7]">وصف المجموعة (اختياري)</label>
+                  <label className="mb-1 block text-[12px] font-semibold text-[#A8B6D8]">وصف المجموعة (اختياري)</label>
                   <input
                     type="text"
                     value={createForm.description}
                     onChange={(e) => setCreateForm({ ...createForm, description: e.target.value })}
                     placeholder="تفاصيل المنهج أو المستوى…"
-                    className="h-9 w-full rounded-lg border border-white/10 bg-[#161922] px-3 text-xs text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-white/10 bg-[#0A1226] px-3 text-xs text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#8b93a7]">ملاحظات للطلاب (اختياري)</label>
+                  <label className="mb-1 block text-[12px] font-semibold text-[#A8B6D8]">ملاحظات للطلاب (اختياري)</label>
                   <input
                     type="text"
                     value={createForm.teacherNotes}
                     onChange={(e) => setCreateForm({ ...createForm, teacherNotes: e.target.value })}
                     placeholder="مثال: إحضار الآلة الحاسبة…"
-                    className="h-9 w-full rounded-lg border border-white/10 bg-[#161922] px-3 text-xs text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-white/10 bg-[#0A1226] px-3 text-xs text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                   />
                 </div>
               </div>
@@ -2054,11 +2054,11 @@ const GroupsTab: React.FC<{
 
       {/* Groups Grid */}
       {data.groups.length === 0 ? (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-10 text-center space-y-2">
-          <FolderKanban className="mx-auto h-8 w-8 text-[#5b6378]" />
-          <div className="text-sm font-bold text-[#e7e9f0]">لا توجد مجموعات بعد</div>
-          <p className="text-xs text-[#8b93a7]">
-            أنشئ مجموعتك الأولى بالأعلى لتوليد كود دعوة تلقائي وتحديد نظام البث الذكي والمواعيد لطلابك.
+        <div className="nb-card p-10 text-center space-y-2">
+          <FolderKanban className="mx-auto h-8 w-8 text-[#7286B3]" />
+          <div className="text-sm font-bold text-[#F4F7FF]">أنشئ أول مجموعة ليك</div>
+          <p className="text-xs text-[#A8B6D8]">
+            اعمل أول مجموعة من النموذج اللي فوق، وخد كود الدعوة وابعته لطلابك عشان يبدأوا معاك.
           </p>
         </div>
       ) : (
@@ -2077,7 +2077,7 @@ const GroupsTab: React.FC<{
             return (
               <article
                 key={group.id}
-                className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#161922] p-5 space-y-4"
+                className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5 space-y-4"
               >
                 <div className="space-y-3">
                   {/* Top Title + Smart P2P / Daily Indicator */}
@@ -2085,49 +2085,49 @@ const GroupsTab: React.FC<{
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3
-                          className="text-lg font-bold text-[#e7e9f0] truncate"
+                          className="text-lg font-bold text-[#F4F7FF] truncate"
                           style={{ fontFamily: "'Cairo', sans-serif" }}
                         >
                           {group.name}
                         </h3>
                         {group.subject && (
-                          <span className="text-[12px] font-semibold text-[#7aa2ff]">
+                          <span className="text-[12px] font-semibold text-[#2E7CF6]">
                             · {group.subject}
                           </span>
                         )}
                         {!isOpen && (
-                          <span className="text-[12px] font-bold text-[#ff7b7b]">· مغلقة للانضمام</span>
+                          <span className="text-[12px] font-bold text-[#FB7185]">· مغلقة للانضمام</span>
                         )}
                       </div>
 
-                      <p className="text-xs text-[#8b93a7]">
+                      <p className="text-xs text-[#A8B6D8]">
                         {group.description || 'بدون وصف'} ·{' '}
                         <span
                           className={`nb-tabular font-bold ${
-                            isFull ? 'text-[#ff7b7b]' : 'text-[#e7e9f0]'
+                            isFull ? 'text-[#FB7185]' : 'text-[#F4F7FF]'
                           }`}
                         >
                           {maxStudents ? `${count} / ${maxStudents} طالب` : `${count} طالب (مفتوح)`}
                         </span>
-                        {isFull && <span className="text-[#ff7b7b] font-semibold"> (مكتملة)</span>}
+                        {isFull && <span className="text-[#FB7185] font-semibold"> (مكتملة)</span>}
                       </p>
 
                       {pricingText && (
-                        <div className="text-[11.5px] font-semibold text-[#f2c25b] nb-tabular">
+                        <div className="text-[11.5px] font-semibold text-[#FBBF24] nb-tabular">
                           {pricingText}
                         </div>
                       )}
 
                       {scheduleText && (
-                        <div className="flex items-start gap-1.5 text-xs text-[#c5cce0] nb-tabular">
-                          <Clock className="mt-0.5 h-3.5 w-3.5 text-[#f2c25b] shrink-0" />
+                        <div className="flex items-start gap-1.5 text-xs text-[#C9D6F5] nb-tabular">
+                          <Clock className="mt-0.5 h-3.5 w-3.5 text-[#FBBF24] shrink-0" />
                           <span>{scheduleText}</span>
                         </div>
                       )}
 
                       {group.teacher_notes && (
-                        <div className="rounded-lg border border-white/[0.06] bg-[#0f1117] px-2.5 py-1.5 text-[11px] text-[#8b93a7]">
-                          ملاحظة للطلاب: <span className="text-[#c5cce0]">{group.teacher_notes}</span>
+                        <div className="rounded-lg border border-white/[0.06] bg-[#050A18] px-2.5 py-1.5 text-[12px] text-[#A8B6D8]">
+                          ملاحظة للطلاب: <span className="text-[#C9D6F5]">{group.teacher_notes}</span>
                         </div>
                       )}
                     </div>
@@ -2135,19 +2135,19 @@ const GroupsTab: React.FC<{
                     {/* Smart Automatic Media Provider Indicator */}
                     <div
                       className={`inline-flex items-center gap-1.5 text-[11.5px] font-bold whitespace-nowrap shrink-0 ${
-                        isP2P ? 'text-[#5fd4a0]' : 'text-[#7aa2ff]'
+                        isP2P ? 'text-[#34D399]' : 'text-[#2E7CF6]'
                       }`}
                     >
                       {isP2P ? <Radio className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />}
-                      <span>{isP2P ? 'WebRTC P2P' : 'Daily.co SFU'}</span>
+                      <span>{isP2P ? 'مكالمة مباشرة' : 'بث جماعي'}</span>
                     </div>
                   </div>
 
                   {/* Invite Code & Quick Actions */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
-                    <div className="flex items-center gap-2 text-xs text-[#8b93a7]">
+                    <div className="flex items-center gap-2 text-xs text-[#A8B6D8]">
                       <span>كود الدعوة:</span>
-                      <span dir="ltr" className="font-mono font-bold text-[#f2c25b] nb-tabular">
+                      <span dir="ltr" className="font-mono font-bold text-[#FBBF24] nb-tabular">
                         {group.invite_code}
                       </span>
                     </div>
@@ -2158,9 +2158,9 @@ const GroupsTab: React.FC<{
                         onClick={() =>
                           void copyToClipboard(group.invite_code, `تم نسخ كود الدعوة: ${group.invite_code}`)
                         }
-                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#0f1117] px-2.5 text-xs font-semibold text-[#e7e9f0] hover:border-[#7aa2ff]/40 cursor-pointer whitespace-nowrap"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#050A18] px-2.5 text-xs font-semibold text-[#F4F7FF] hover:border-[#2E7CF6]/40 cursor-pointer whitespace-nowrap"
                       >
-                        <Copy className="h-3 w-3 text-[#7aa2ff]" />
+                        <Copy className="h-3 w-3 text-[#2E7CF6]" />
                         <span>نسخ الكود</span>
                       </button>
                       <button
@@ -2168,16 +2168,16 @@ const GroupsTab: React.FC<{
                         onClick={() =>
                           void copyToClipboard(buildJoinLink(group.invite_code), 'تم نسخ رابط دعوة المجموعة')
                         }
-                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#0f1117] px-2.5 text-xs font-semibold text-[#e7e9f0] hover:border-[#7aa2ff]/40 cursor-pointer whitespace-nowrap"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#050A18] px-2.5 text-xs font-semibold text-[#F4F7FF] hover:border-[#2E7CF6]/40 cursor-pointer whitespace-nowrap"
                       >
-                        <Link2 className="h-3 w-3 text-[#5fd4a0]" />
+                        <Link2 className="h-3 w-3 text-[#34D399]" />
                         <span>نسخ الرابط</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => openEditGroupModal(group)}
                         title="إعدادات وتعديل المجموعة"
-                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7aa2ff]/30 bg-[#7aa2ff]/12 px-2.5 text-xs font-bold text-[#7aa2ff] hover:bg-[#7aa2ff]/20 cursor-pointer whitespace-nowrap"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#2E7CF6]/30 bg-[#2E7CF6]/12 px-2.5 text-xs font-bold text-[#2E7CF6] hover:bg-[#2E7CF6]/20 cursor-pointer whitespace-nowrap"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                         <span>إعدادات</span>
@@ -2188,14 +2188,14 @@ const GroupsTab: React.FC<{
                             type="button"
                             disabled={busyGroupId === group.id}
                             onClick={() => void handleDeleteGroup(group.id)}
-                            className="h-8 rounded-lg bg-[#ff7b7b] px-2.5 text-xs font-bold text-[#0b1020] cursor-pointer"
+                            className="h-8 rounded-lg bg-[#FB7185] px-2.5 text-xs font-bold text-[#050A18] cursor-pointer"
                           >
                             تأكيد الحذف
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="h-8 rounded-lg border border-white/10 bg-[#0f1117] px-2 text-xs text-[#8b93a7] cursor-pointer"
+                            className="h-8 rounded-lg border border-white/10 bg-[#050A18] px-2 text-xs text-[#A8B6D8] cursor-pointer"
                           >
                             إلغاء
                           </button>
@@ -2205,7 +2205,7 @@ const GroupsTab: React.FC<{
                           type="button"
                           onClick={() => setConfirmDeleteId(group.id)}
                           title="حذف المجموعة"
-                          className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#0f1117] text-[#8b93a7] hover:border-[#ff7b7b]/40 hover:text-[#ff7b7b] cursor-pointer"
+                          className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#050A18] text-[#A8B6D8] hover:border-[#FB7185]/40 hover:text-[#FB7185] cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -2219,17 +2219,17 @@ const GroupsTab: React.FC<{
                   <button
                     type="button"
                     onClick={() => setExpandedMembersGroupId(membersExpanded ? null : group.id)}
-                    className="flex w-full items-center justify-between text-xs font-bold text-[#7aa2ff] hover:underline cursor-pointer"
+                    className="flex w-full items-center justify-between text-xs font-bold text-[#2E7CF6] hover:underline cursor-pointer"
                   >
                     <span>
-                      إدارة أعضاء المجموعة ({members.length}
+                      أعضاء المجموعة ({members.length}
                       {maxStudents ? ` / ${maxStudents}` : ''})
                     </span>
                     <span>{membersExpanded ? 'إخفاء' : 'عرض وإضافة'}</span>
                   </button>
 
                   {membersExpanded && (
-                    <div className="space-y-3 rounded-xl border border-white/[0.06] bg-[#0f1117] p-3">
+                    <div className="space-y-3 rounded-xl border border-white/[0.06] bg-[#050A18] p-3">
                       <div className="flex gap-2">
                         <input
                           type="email"
@@ -2239,13 +2239,13 @@ const GroupsTab: React.FC<{
                             setCardEmailInputs((prev) => ({ ...prev, [group.id]: e.target.value }))
                           }
                           placeholder="بريد الطالب لإضافته مباشرة…"
-                          className="h-9 flex-1 rounded-lg border border-white/10 bg-[#161922] px-3 text-xs text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                          className="h-9 flex-1 rounded-lg border border-white/10 bg-[#0A1226] px-3 text-xs text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                         />
                         <button
                           type="button"
                           disabled={busyGroupId === group.id}
                           onClick={() => void handleCardAddMember(group.id)}
-                          className="inline-flex h-9 items-center gap-1 rounded-lg bg-[#7aa2ff] px-3 text-xs font-bold text-[#0b1020] hover:brightness-110 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                          className="inline-flex h-9 items-center gap-1 rounded-lg bg-[#2E7CF6] px-3 text-xs font-bold text-[#050A18] hover:brightness-110 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           <UserPlus className="h-3.5 w-3.5" />
                           <span>إضافة</span>
@@ -2253,8 +2253,8 @@ const GroupsTab: React.FC<{
                       </div>
 
                       {members.length === 0 ? (
-                        <div className="py-2 text-center text-xs text-[#5b6378]">
-                          لا يوجد طلاب في هذه المجموعة بعد.
+                        <div className="py-2 text-center text-xs text-[#7286B3]">
+                          لسه مفيش طلاب في المجموعة دي — ابعتلهم كود الدعوة وينضموا على طول.
                         </div>
                       ) : (
                         <ul className="max-h-44 space-y-1.5 overflow-y-auto">
@@ -2263,13 +2263,13 @@ const GroupsTab: React.FC<{
                             return (
                               <li
                                 key={m.id}
-                                className="flex items-center justify-between gap-2 rounded-lg bg-[#161922] px-2.5 py-1.5 text-xs"
+                                className="flex items-center justify-between gap-2 rounded-lg bg-[#0A1226] px-2.5 py-1.5 text-xs"
                               >
                                 <div className="min-w-0">
-                                  <div className="truncate font-semibold text-[#e7e9f0]">
+                                  <div className="truncate font-semibold text-[#F4F7FF]">
                                     {prof?.full_name || 'طالب'}
                                   </div>
-                                  <div dir="ltr" className="truncate text-[11px] text-[#8b93a7] text-right">
+                                  <div dir="ltr" className="truncate text-[12px] text-[#A8B6D8] text-right">
                                     {prof?.email || m.student_id}
                                   </div>
                                 </div>
@@ -2278,7 +2278,7 @@ const GroupsTab: React.FC<{
                                   disabled={busyGroupId === group.id}
                                   onClick={() => void handleRemoveMember(group.id, m.student_id)}
                                   title="إزالة من المجموعة"
-                                  className="inline-flex h-7 items-center gap-1 rounded-md border border-[#ff7b7b]/30 bg-[#ff7b7b]/10 px-2 text-[11px] font-semibold text-[#ff7b7b] hover:bg-[#ff7b7b]/20 whitespace-nowrap shrink-0 cursor-pointer"
+                                  className="inline-flex h-7 items-center gap-1 rounded-md border border-[#FB7185]/30 bg-[#FB7185]/10 px-2 text-[12px] font-semibold text-[#FB7185] hover:bg-[#FB7185]/20 whitespace-nowrap shrink-0 cursor-pointer"
                                 >
                                   <UserMinus className="h-3 w-3" />
                                   <span>إزالة</span>
@@ -2305,21 +2305,21 @@ const GroupsTab: React.FC<{
         >
           <form
             onSubmit={handleSaveEdit}
-            className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#161922] p-6 shadow-2xl space-y-4 my-auto"
+            className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#0A1226] p-6 shadow-2xl space-y-4 my-auto"
           >
             <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] pb-3">
               <div>
-                <h2 className="text-lg font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                <h2 className="text-lg font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
                   إعدادات المجموعة — {editModal.name}
                 </h2>
-                <p className="text-xs text-[#8b93a7]">
+                <p className="text-xs text-[#A8B6D8]">
                   حدّد السعة القصوى، مواعيد الحصص الفردية، التسعير، وحالة استقبال طلاب جدد.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditModal(null)}
-                className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#0f1117] text-[#8b93a7] hover:text-[#e7e9f0] cursor-pointer"
+                className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#050A18] text-[#A8B6D8] hover:text-[#F4F7FF] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -2327,29 +2327,29 @@ const GroupsTab: React.FC<{
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">اسم المجموعة *</label>
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">اسم المجموعة *</label>
                 <input
                   type="text"
                   required
                   value={editModal.name}
                   onChange={(e) => setEditModal({ ...editModal, name: e.target.value })}
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">المادة / المرحلة الدراسية</label>
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">المادة / المرحلة الدراسية</label>
                 <input
                   type="text"
                   value={editModal.subject}
                   onChange={(e) => setEditModal({ ...editModal, subject: e.target.value })}
                   placeholder="مثال: الفيزياء — الصف الثالث"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">
                   أقصى عدد مسموح من الطلاب (فارغ = مفتوح)
                 </label>
                 <input
@@ -2359,12 +2359,12 @@ const GroupsTab: React.FC<{
                   value={editModal.maxStudents}
                   onChange={(e) => setEditModal({ ...editModal, maxStudents: e.target.value })}
                   placeholder="مثال: 25"
-                  className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                  className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">سياسة قبول الطلاب</label>
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">سياسة قبول الطلاب</label>
                 <select
                   value={editModal.autoApproveMode}
                   onChange={(e) =>
@@ -2373,7 +2373,7 @@ const GroupsTab: React.FC<{
                       autoApproveMode: e.target.value as GroupFormState['autoApproveMode']
                     })
                   }
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                 >
                   <option value="default">افتراضي (حسب إعداد ملف المعلم)</option>
                   <option value="auto">قبول تلقائي فوري لهذه المجموعة</option>
@@ -2415,33 +2415,33 @@ const GroupsTab: React.FC<{
 
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="flex items-end">
-                <label className="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs cursor-pointer">
-                  <span className="font-semibold text-[#e7e9f0]">مفتوحة للتسجيل</span>
+                <label className="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs cursor-pointer">
+                  <span className="font-semibold text-[#F4F7FF]">مفتوحة للتسجيل</span>
                   <input
                     type="checkbox"
                     checked={editModal.isOpenForJoin}
                     onChange={(e) => setEditModal({ ...editModal, isOpenForJoin: e.target.checked })}
-                    className="accent-[#5fd4a0]"
+                    className="accent-[#34D399]"
                   />
                 </label>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">وصف المجموعة</label>
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">وصف المجموعة</label>
                 <input
                   type="text"
                   value={editModal.description}
                   onChange={(e) => setEditModal({ ...editModal, description: e.target.value })}
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">ملاحظات للطلاب</label>
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">ملاحظات للطلاب</label>
                 <input
                   type="text"
                   value={editModal.teacherNotes}
                   onChange={(e) => setEditModal({ ...editModal, teacherNotes: e.target.value })}
                   placeholder="تظهر للطلاب عند التسجيل"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
                 />
               </div>
             </div>
@@ -2450,14 +2450,14 @@ const GroupsTab: React.FC<{
               <button
                 type="button"
                 onClick={() => setEditModal(null)}
-                className="h-9 rounded-xl border border-white/10 bg-[#1f2331] px-4 text-xs font-semibold text-[#e7e9f0] cursor-pointer"
+                className="h-9 rounded-xl border border-white/10 bg-[#101B36] px-4 text-xs font-semibold text-[#F4F7FF] cursor-pointer"
               >
                 إلغاء
               </button>
               <button
                 type="submit"
                 disabled={savingEdit}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#5fd4a0] px-5 text-xs font-bold text-[#071a12] hover:brightness-105 disabled:opacity-50 cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#34D399] px-5 text-xs font-bold text-[#06231A] hover:brightness-105 disabled:opacity-50 cursor-pointer"
               >
                 <Check className="h-3.5 w-3.5" />
                 <span>{savingEdit ? 'جارٍ الحفظ…' : 'حفظ إعدادات المجموعة'}</span>
@@ -2660,15 +2660,15 @@ const SessionsTab: React.FC<{
   return (
     <div className="space-y-6">
       {/* Create Session Card */}
-      <section className="rounded-2xl border border-white/[0.08] bg-[#161922] p-5 space-y-4">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+          <h2 className="text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
             إنشاء حصة تعليمية جديدة
           </h2>
-          <div className="text-xs font-semibold text-[#8b93a7]">
+          <div className="text-xs font-semibold text-[#A8B6D8]">
             نظام البث المختار:{' '}
-            <span className={derivedProvider === 'p2p' ? 'text-[#5fd4a0]' : 'text-[#7aa2ff]'}>
-              {derivedProvider === 'p2p' ? 'WebRTC P2P (مجاني)' : 'Daily.co SFU (فصل جماعي)'}
+            <span className={derivedProvider === 'p2p' ? 'text-[#34D399]' : 'text-[#2E7CF6]'}>
+              {derivedProvider === 'p2p' ? 'مكالمة مباشرة (لعدد صغير)' : 'بث جماعي (لفصل كامل)'}
             </span>
           </div>
         </div>
@@ -2676,22 +2676,22 @@ const SessionsTab: React.FC<{
         <form onSubmit={handleCreateSession} className="space-y-4">
           <div className="grid gap-3 md:grid-cols-12">
             <div className="md:col-span-5">
-              <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">عنوان الحصة</label>
+              <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">عنوان الحصة</label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="مثال: مراجعة التفاضل والتكامل — الحصة 4"
-                className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
               />
             </div>
 
             <div className="md:col-span-4">
-              <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">المجموعة (أو حصة حرة)</label>
+              <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">المجموعة (أو حصة حرة)</label>
               <select
                 value={groupId}
                 onChange={(e) => setGroupId(e.target.value)}
-                className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
               >
                 <option value="">حصة حرة بدون مجموعة</option>
                 {data.groups.map((g) => (
@@ -2703,13 +2703,13 @@ const SessionsTab: React.FC<{
             </div>
 
             <div className="md:col-span-3">
-              <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">توقيت البدء</label>
-              <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-[#0f1117] p-1">
+              <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">توقيت البدء</label>
+              <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-[#050A18] p-1">
                 <button
                   type="button"
                   onClick={() => setStartMode('live')}
                   className={`h-8 rounded-lg text-xs font-bold cursor-pointer ${
-                    startMode === 'live' ? 'bg-[#5fd4a0] text-[#0b1020]' : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                    startMode === 'live' ? 'bg-[#34D399] text-[#050A18]' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
                   }`}
                 >
                   فورية الآن
@@ -2718,7 +2718,7 @@ const SessionsTab: React.FC<{
                   type="button"
                   onClick={() => setStartMode('scheduled')}
                   className={`h-8 rounded-lg text-xs font-bold cursor-pointer ${
-                    startMode === 'scheduled' ? 'bg-[#7aa2ff] text-[#0b1020]' : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                    startMode === 'scheduled' ? 'bg-[#2E7CF6] text-[#050A18]' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
                   }`}
                 >
                   مجدولة
@@ -2730,54 +2730,54 @@ const SessionsTab: React.FC<{
           <div className="grid gap-3 md:grid-cols-12 items-end">
             {!groupId ? (
               <div className="md:col-span-4">
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">
                   نظام البث للحصة الحرة
                 </label>
-                <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-[#0f1117] p-1">
+                <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-[#050A18] p-1">
                   <button
                     type="button"
                     onClick={() => setFreeProvider('p2p')}
                     className={`h-8 rounded-lg text-xs font-bold cursor-pointer ${
-                      freeProvider === 'p2p' ? 'bg-[#5fd4a0] text-[#0b1020]' : 'text-[#8b93a7]'
+                      freeProvider === 'p2p' ? 'bg-[#34D399] text-[#050A18]' : 'text-[#A8B6D8]'
                     }`}
                   >
-                    WebRTC P2P
+                    مكالمة مباشرة
                   </button>
                   <button
                     type="button"
                     onClick={() => setFreeProvider('daily')}
                     className={`h-8 rounded-lg text-xs font-bold cursor-pointer ${
-                      freeProvider === 'daily' ? 'bg-[#7aa2ff] text-[#0b1020]' : 'text-[#8b93a7]'
+                      freeProvider === 'daily' ? 'bg-[#2E7CF6] text-[#050A18]' : 'text-[#A8B6D8]'
                     }`}
                   >
-                    Daily.co SFU
+                    بث جماعي
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="md:col-span-4 rounded-xl border border-white/[0.06] bg-[#0f1117] px-3 py-2 text-xs text-[#8b93a7]">
+              <div className="md:col-span-4 rounded-xl border border-white/[0.06] bg-[#050A18] px-3 py-2 text-xs text-[#A8B6D8]">
                 تحديد تلقائي حسب المجموعة ({selectedGroupCount} طلاب):{' '}
-                <strong className={derivedProvider === 'p2p' ? 'text-[#5fd4a0]' : 'text-[#7aa2ff]'}>
-                  {derivedProvider === 'p2p' ? 'P2P (< 3 طلاب)' : 'Daily.co (≥ 3 طلاب)'}
+                <strong className={derivedProvider === 'p2p' ? 'text-[#34D399]' : 'text-[#2E7CF6]'}>
+                  {derivedProvider === 'p2p' ? 'مكالمة مباشرة (أقل من 3 طلاب)' : 'بث جماعي (3 طلاب أو أكتر)'}
                 </strong>
               </div>
             )}
 
             {startMode === 'scheduled' && (
               <div className="md:col-span-4">
-                <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">موعد الحصة</label>
+                <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">موعد الحصة</label>
                 <input
                   type="datetime-local"
                   dir="ltr"
                   value={scheduledAt}
                   onChange={(e) => setScheduledAt(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                 />
               </div>
             )}
 
             <div className="md:col-span-2">
-              <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">مدة الحصة (د)</label>
+              <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">مدة الحصة (د)</label>
               <input
                 type="number"
                 min={10}
@@ -2785,25 +2785,25 @@ const SessionsTab: React.FC<{
                 dir="ltr"
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(e.target.value)}
-                className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
               />
             </div>
 
             <div className="md:col-span-2">
-              <label className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">سعر الحصة (اختياري)</label>
+              <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">سعر الحصة (اختياري)</label>
               <input
                 type="number"
                 min={0}
                 dir="ltr"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
               />
             </div>
 
             <div className="md:col-span-4">
-              <label className="flex h-10 items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs cursor-pointer">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[#f2c25b]">
+              <label className="flex h-10 items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs cursor-pointer">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#FBBF24]">
                   <Ticket className="h-3.5 w-3.5" />
                   <span>تتطلب كوبون دفع للدخول</span>
                 </span>
@@ -2811,19 +2811,19 @@ const SessionsTab: React.FC<{
                   type="checkbox"
                   checked={requiresCoupon}
                   onChange={(e) => setRequiresCoupon(e.target.checked)}
-                  className="accent-[#f2c25b]"
+                  className="accent-[#FBBF24]"
                 />
               </label>
             </div>
 
             {/* Policy Switches */}
-            <div className="md:col-span-8 flex flex-wrap items-center gap-4 rounded-xl border border-white/[0.06] bg-[#0f1117] px-3.5 py-2.5 text-xs">
+            <div className="md:col-span-8 flex flex-wrap items-center gap-4 rounded-xl border border-white/[0.06] bg-[#050A18] px-3.5 py-2.5 text-xs">
               <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={waitingRoom}
                   onChange={(e) => setWaitingRoom(e.target.checked)}
-                  className="accent-[#7aa2ff]"
+                  className="accent-[#2E7CF6]"
                 />
                 <span>تفعيل غرفة الانتظار</span>
               </label>
@@ -2832,7 +2832,7 @@ const SessionsTab: React.FC<{
                   type="checkbox"
                   checked={studentsCanDraw}
                   onChange={(e) => setStudentsCanDraw(e.target.checked)}
-                  className="accent-[#7aa2ff]"
+                  className="accent-[#2E7CF6]"
                 />
                 <span>السماح للطلاب بالرسم افتراضياً</span>
               </label>
@@ -2841,7 +2841,7 @@ const SessionsTab: React.FC<{
                   type="checkbox"
                   checked={chatEnabled}
                   onChange={(e) => setChatEnabled(e.target.checked)}
-                  className="accent-[#7aa2ff]"
+                  className="accent-[#2E7CF6]"
                 />
                 <span>تفعيل الشات</span>
               </label>
@@ -2850,7 +2850,7 @@ const SessionsTab: React.FC<{
                   type="checkbox"
                   checked={followTeacher}
                   onChange={(e) => setFollowTeacher(e.target.checked)}
-                  className="accent-[#7aa2ff]"
+                  className="accent-[#2E7CF6]"
                 />
                 <span>متابعة شاشة المعلم</span>
               </label>
@@ -2858,16 +2858,16 @@ const SessionsTab: React.FC<{
           </div>
 
           {/* Pre-selected Student Allowed Tools from TOOL_DEFS */}
-          <div className="rounded-xl border border-white/[0.06] bg-[#0f1117] p-3.5 space-y-2.5">
+          <div className="rounded-xl border border-white/[0.06] bg-[#050A18] p-3.5 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#e7e9f0]">
+              <span className="text-xs font-bold text-[#F4F7FF]">
                 الأدوات المسموحة للطلاب مسبقاً ({allowedTools.length} من {TOOL_DEFS.length})
               </span>
-              <div className="flex items-center gap-2 text-[11px]">
+              <div className="flex items-center gap-2 text-[12px]">
                 <button
                   type="button"
                   onClick={() => setAllowedTools(DEFAULT_STUDENT_TOOLS)}
-                  className="rounded-md border border-white/10 bg-[#161922] px-2 py-1 text-[#8b93a7] hover:text-[#e7e9f0] cursor-pointer"
+                  className="rounded-md border border-white/10 bg-[#0A1226] px-2 py-1 text-[#A8B6D8] hover:text-[#F4F7FF] cursor-pointer"
                 >
                   تحديد وتصفح فقط
                 </button>
@@ -2876,14 +2876,14 @@ const SessionsTab: React.FC<{
                   onClick={() =>
                     setAllowedTools(['selection', 'hand', 'freedraw', 'rectangle', 'ellipse', 'arrow', 'line', 'text', 'image', 'eraser', 'laser'])
                   }
-                  className="rounded-md border border-white/10 bg-[#161922] px-2 py-1 text-[#8b93a7] hover:text-[#e7e9f0] cursor-pointer"
+                  className="rounded-md border border-white/10 bg-[#0A1226] px-2 py-1 text-[#A8B6D8] hover:text-[#F4F7FF] cursor-pointer"
                 >
                   أدوات الرسم الأساسية
                 </button>
                 <button
                   type="button"
                   onClick={() => setAllowedTools(TOOL_DEFS.map((t) => t.id))}
-                  className="rounded-md border border-white/10 bg-[#161922] px-2 py-1 text-[#7aa2ff] hover:bg-[#1f2331] cursor-pointer"
+                  className="rounded-md border border-white/10 bg-[#0A1226] px-2 py-1 text-[#2E7CF6] hover:bg-[#101B36] cursor-pointer"
                 >
                   تحديد الكل
                 </button>
@@ -2900,12 +2900,12 @@ const SessionsTab: React.FC<{
                     onClick={() => toggleTool(t.id)}
                     className={`flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                       active
-                        ? 'border-[#7aa2ff]/50 bg-[#7aa2ff]/15 text-[#e7e9f0]'
-                        : 'border-white/[0.06] bg-[#161922] text-[#8b93a7] hover:text-[#e7e9f0]'
+                        ? 'border-[#2E7CF6]/50 bg-[#2E7CF6]/15 text-[#F4F7FF]'
+                        : 'border-white/[0.06] bg-[#0A1226] text-[#A8B6D8] hover:text-[#F4F7FF]'
                     }`}
                   >
                     <span className="truncate">{t.name}</span>
-                    {active && <Check className="h-3 w-3 shrink-0 text-[#7aa2ff]" />}
+                    {active && <Check className="h-3 w-3 shrink-0 text-[#2E7CF6]" />}
                   </button>
                 );
               })}
@@ -2916,7 +2916,7 @@ const SessionsTab: React.FC<{
             <button
               type="submit"
               disabled={creating}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#7aa2ff] px-5 text-xs font-bold text-[#0b1020] hover:brightness-110 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2E7CF6] px-5 text-xs font-bold text-[#050A18] hover:brightness-110 disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>{creating ? 'جارٍ إنشاء الحصة…' : startMode === 'live' ? 'إنشاء الحصة الآن' : 'حفظ الحصة المجدولة'}</span>
@@ -2927,10 +2927,10 @@ const SessionsTab: React.FC<{
 
       {/* Filter & Sessions List */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+        <h3 className="text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
           قائمة الحصص ({filteredSessions.length})
         </h3>
-        <div className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#161922] p-1 text-xs">
+        <div className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#0A1226] p-1 text-xs">
           {(
             [
               ['all', 'الكل'],
@@ -2944,7 +2944,7 @@ const SessionsTab: React.FC<{
               type="button"
               onClick={() => setStatusFilter(id)}
               className={`h-8 rounded-lg px-3 font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                statusFilter === id ? 'bg-[#7aa2ff] text-[#0b1020]' : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                statusFilter === id ? 'bg-[#2E7CF6] text-[#050A18]' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
               }`}
             >
               {lbl}
@@ -2954,10 +2954,10 @@ const SessionsTab: React.FC<{
       </div>
 
       {filteredSessions.length === 0 ? (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-10 text-center space-y-2">
-          <Video className="mx-auto h-8 w-8 text-[#5b6378]" />
-          <div className="text-sm font-bold text-[#e7e9f0]">لا توجد حصص في هذا القسم</div>
-          <p className="text-xs text-[#8b93a7]">أنشئ حصة جديدة من النموذج بالأعلى لتظهر هنا مع رابط الدعوة الفوري.</p>
+        <div className="nb-card p-10 text-center space-y-2">
+          <Video className="mx-auto h-8 w-8 text-[#7286B3]" />
+          <div className="text-sm font-bold text-[#F4F7FF]">لسه مفيش حصص هنا</div>
+          <p className="text-xs text-[#A8B6D8]">اعمل حصة جديدة من النموذج اللي فوق، وهتلاقيها هنا جاهزة برابط الدعوة لطلابك.</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -2970,43 +2970,43 @@ const SessionsTab: React.FC<{
             return (
               <article
                 key={s.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#161922] p-4 sm:p-5 lg:flex-row lg:items-center"
+                className="flex flex-col justify-between gap-4 nb-card p-4 sm:p-5 lg:flex-row lg:items-center"
               >
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span
                       className={`font-bold ${
                         s.status === 'live'
-                          ? 'text-[#5fd4a0]'
+                          ? 'nb-live-pulse text-[#34D399]'
                           : s.status === 'scheduled'
-                          ? 'text-[#7aa2ff]'
-                          : 'text-[#8b93a7]'
+                          ? 'text-[#2E7CF6]'
+                          : 'text-[#A8B6D8]'
                       }`}
                     >
                       {sessionStatusText(s.status)}
                     </span>
-                    <span className="text-[#5b6378]">·</span>
-                    <span className="text-[#c5cce0]">{gName}</span>
-                    <span className="text-[#5b6378]">·</span>
-                    <span className={s.media_provider === 'p2p' ? 'text-[#5fd4a0]' : 'text-[#7aa2ff]'}>
-                      {s.media_provider === 'p2p' ? 'WebRTC P2P' : 'Daily.co SFU'}
+                    <span className="text-[#7286B3]">·</span>
+                    <span className="text-[#C9D6F5]">{gName}</span>
+                    <span className="text-[#7286B3]">·</span>
+                    <span className={s.media_provider === 'p2p' ? 'text-[#34D399]' : 'text-[#2E7CF6]'}>
+                      {s.media_provider === 'p2p' ? 'مكالمة مباشرة' : 'بث جماعي'}
                     </span>
-                    <span className="text-[#5b6378]">·</span>
-                    <span dir="ltr" className="font-mono text-[#f2c25b] nb-tabular">
+                    <span className="text-[#7286B3]">·</span>
+                    <span dir="ltr" className="font-mono text-[#FBBF24] nb-tabular">
                       {s.room_code}
                     </span>
                   </div>
 
                   <h4
-                    className="text-base font-bold text-[#e7e9f0] truncate"
+                    className="text-base font-bold text-[#F4F7FF] truncate"
                     style={{ fontFamily: "'Cairo', sans-serif" }}
                   >
                     {s.title}
                   </h4>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#8b93a7] nb-tabular">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#A8B6D8] nb-tabular">
                     <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5 text-[#5b6378]" />
+                      <Calendar className="h-3.5 w-3.5 text-[#7286B3]" />
                       {s.scheduled_at
                         ? `موعد: ${formatArDateTime(s.scheduled_at)}`
                         : `أُنشئت: ${formatArDateTime(s.created_at)}`}
@@ -3024,7 +3024,7 @@ const SessionsTab: React.FC<{
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleEnterOrStartSession(s)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#7aa2ff] px-3.5 text-xs font-bold text-[#0b1020] hover:brightness-110 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2E7CF6] px-3.5 text-xs font-bold text-[#050A18] hover:brightness-110 disabled:opacity-50 whitespace-nowrap cursor-pointer"
                     >
                       <Play className="h-3.5 w-3.5" />
                       <span>{s.status === 'live' ? 'دخول الحصة' : 'بدء ودخول الحصة'}</span>
@@ -3035,7 +3035,7 @@ const SessionsTab: React.FC<{
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleReactivateSession(s, false)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#5fd4a0]/40 bg-[#5fd4a0]/15 px-3.5 text-xs font-bold text-[#5fd4a0] hover:bg-[#5fd4a0]/25 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#34D399]/40 bg-[#34D399]/15 px-3.5 text-xs font-bold text-[#34D399] hover:bg-[#34D399]/25 disabled:opacity-50 whitespace-nowrap cursor-pointer"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         <span>إعادة تفعيل الحصة</span>
@@ -3044,7 +3044,7 @@ const SessionsTab: React.FC<{
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleReactivateSession(s, true)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#5fd4a0] px-3 text-xs font-bold text-[#071a12] hover:brightness-105 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#34D399] px-3 text-xs font-bold text-[#06231A] hover:brightness-105 disabled:opacity-50 whitespace-nowrap cursor-pointer"
                       >
                         <Play className="h-3.5 w-3.5" />
                         <span>تفعيل ودخول</span>
@@ -3057,9 +3057,9 @@ const SessionsTab: React.FC<{
                     onClick={() =>
                       void copyToClipboard(buildJoinLink(s.room_code), `تم نسخ رابط دعوة الحصة (${s.room_code})`)
                     }
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#e7e9f0] hover:border-[#7aa2ff]/50 whitespace-nowrap cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#F4F7FF] hover:border-[#2E7CF6]/50 whitespace-nowrap cursor-pointer"
                   >
-                    <Link2 className="h-3.5 w-3.5 text-[#5fd4a0]" />
+                    <Link2 className="h-3.5 w-3.5 text-[#34D399]" />
                     <span>نسخ رابط الدعوة</span>
                   </button>
 
@@ -3068,7 +3068,7 @@ const SessionsTab: React.FC<{
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleEndSession(s)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#ff7b7b]/30 bg-[#ff7b7b]/10 px-3 text-xs font-semibold text-[#ff7b7b] hover:bg-[#ff7b7b]/20 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#FB7185]/30 bg-[#FB7185]/10 px-3 text-xs font-semibold text-[#FB7185] hover:bg-[#FB7185]/20 disabled:opacity-50 whitespace-nowrap cursor-pointer"
                     >
                       <Square className="h-3 w-3" />
                       <span>إنهاء الحصة</span>
@@ -3081,7 +3081,7 @@ const SessionsTab: React.FC<{
                     title={
                       latestSnap
                         ? `فتح لقطة ${formatArDateTime(latestSnap.created_at)}`
-                        : 'لا توجد لقطة .nboard محفوظة لهذه الحصة بعد'
+                        : 'لسه مفيش لقطة سبورة محفوظة للحصة دي'
                     }
                     onClick={() => {
                       if (!latestSnap) return;
@@ -3089,10 +3089,10 @@ const SessionsTab: React.FC<{
                         `/room/${encodeURIComponent(s.room_code)}?snapshot=${encodeURIComponent(latestSnap.id)}`
                       );
                     }}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs font-semibold text-[#e7e9f0] hover:border-[#f2c25b]/50 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs font-semibold text-[#F4F7FF] hover:border-[#FBBF24]/50 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer"
                   >
-                    <Layers className="h-3.5 w-3.5 text-[#f2c25b]" />
-                    <span>{latestSnap ? 'فتح آخر لقطة .nboard' : 'لا توجد لقطة'}</span>
+                    <Layers className="h-3.5 w-3.5 text-[#FBBF24]" />
+                    <span>{latestSnap ? 'افتح آخر لقطة للسبورة' : 'لسه مفيش لقطة'}</span>
                   </button>
 
                   <button
@@ -3100,8 +3100,8 @@ const SessionsTab: React.FC<{
                     onClick={() => setPreQuizModalSession(s)}
                     className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap cursor-pointer ${
                       data.preQuizSessionIds.has(s.id)
-                        ? 'border-[#f2c25b]/50 bg-[#f2c25b]/15 text-[#f2c25b]'
-                        : 'border-white/10 bg-[#0f1117] text-[#e7e9f0] hover:border-[#f2c25b]/50'
+                        ? 'border-[#FBBF24]/50 bg-[#FBBF24]/15 text-[#FBBF24]'
+                        : 'border-white/10 bg-[#050A18] text-[#F4F7FF] hover:border-[#FBBF24]/50'
                     }`}
                   >
                     <ClipboardCheck className="h-3.5 w-3.5" />
@@ -3114,14 +3114,14 @@ const SessionsTab: React.FC<{
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleDeleteSession(s.id)}
-                        className="h-9 rounded-xl bg-[#ff7b7b] px-3 text-xs font-bold text-[#0b1020] cursor-pointer"
+                        className="h-9 rounded-xl bg-[#FB7185] px-3 text-xs font-bold text-[#050A18] cursor-pointer"
                       >
                         تأكيد الحذف
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="h-9 rounded-xl border border-white/10 bg-[#0f1117] px-2.5 text-xs text-[#8b93a7] cursor-pointer"
+                        className="h-9 rounded-xl border border-white/10 bg-[#050A18] px-2.5 text-xs text-[#A8B6D8] cursor-pointer"
                       >
                         إلغاء
                       </button>
@@ -3131,7 +3131,7 @@ const SessionsTab: React.FC<{
                       type="button"
                       onClick={() => setConfirmDeleteId(s.id)}
                       title="حذف الحصة"
-                      className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-[#0f1117] text-[#8b93a7] hover:border-[#ff7b7b]/40 hover:text-[#ff7b7b] cursor-pointer"
+                      className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-[#050A18] text-[#A8B6D8] hover:border-[#FB7185]/40 hover:text-[#FB7185] cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -3357,12 +3357,12 @@ const StudentRequestsTab: React.FC<{
     <div className="space-y-5">
       {/* Settings Strip: Auto-Approve Toggle + Teacher WhatsApp */}
       <section className="grid gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-6 rounded-2xl border border-white/[0.08] bg-[#161922] p-5 flex items-center justify-between gap-4">
+        <div className="lg:col-span-6 rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5 flex items-center justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-sm font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+            <h2 className="text-sm font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
               القبول التلقائي للطلاب الجدد
             </h2>
-            <p className="text-xs leading-relaxed text-[#8b93a7]">
+            <p className="text-xs leading-relaxed text-[#A8B6D8]">
               {autoApprove
                 ? 'مفعّل: يُقبل الطالب فوراً ويُضاف إلى المجموعة التي اختارها عند التسجيل.'
                 : 'معطّل: يصل الطلب هنا وتستلم رسالة تأكيد واتساب من الطالب قبل قبوله.'}
@@ -3376,8 +3376,8 @@ const StudentRequestsTab: React.FC<{
             onClick={() => void handleToggleAutoApprove()}
             className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
               autoApprove
-                ? 'border-[#5fd4a0]/60 bg-[#5fd4a0]'
-                : 'border-white/15 bg-[#0f1117]'
+                ? 'border-[#34D399]/60 bg-[#34D399]'
+                : 'border-white/15 bg-[#050A18]'
             }`}
           >
             <span
@@ -3390,21 +3390,21 @@ const StudentRequestsTab: React.FC<{
 
         <form
           onSubmit={handleSaveWhatsapp}
-          className="lg:col-span-6 rounded-2xl border border-white/[0.08] bg-[#161922] p-5 space-y-2.5"
+          className="lg:col-span-6 rounded-2xl border border-white/[0.08] bg-[#0A1226] p-5 space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor="teacher-wa-quick" className="text-sm font-bold text-[#e7e9f0]">
+            <label htmlFor="teacher-wa-quick" className="text-sm font-bold text-[#F4F7FF]">
               رقم الواتساب لاستقبال تأكيدات الطلاب
             </label>
             {normalizedPreview && (
-              <span dir="ltr" className="text-[11px] font-mono text-[#5fd4a0]">
+              <span dir="ltr" className="text-[12px] font-mono text-[#34D399]">
                 wa.me/{normalizedPreview}
               </span>
             )}
           </div>
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <Phone className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5b6378]" />
+              <Phone className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7286B3]" />
               <input
                 id="teacher-wa-quick"
                 type="tel"
@@ -3412,13 +3412,13 @@ const StudentRequestsTab: React.FC<{
                 value={whatsappInput}
                 onChange={(e) => setWhatsappInput(e.target.value)}
                 placeholder="01012345678"
-                className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] pr-10 pl-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#050A18] pr-10 pl-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={savingPhone}
-              className="h-10 rounded-xl bg-[#7aa2ff] px-4 text-xs font-bold text-[#0b1020] hover:brightness-110 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="h-10 rounded-xl bg-[#2E7CF6] px-4 text-xs font-bold text-[#050A18] hover:brightness-110 disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
               {savingPhone ? 'جارٍ الحفظ…' : 'حفظ الرقم'}
             </button>
@@ -3428,10 +3428,10 @@ const StudentRequestsTab: React.FC<{
 
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+        <h3 className="text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
           طلبات انضمام الطلاب ({filteredRequests.length})
         </h3>
-        <div className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#161922] p-1 text-xs">
+        <div className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#0A1226] p-1 text-xs">
           {(
             [
               ['pending', `قيد الانتظار (${pendingCount})`],
@@ -3445,7 +3445,7 @@ const StudentRequestsTab: React.FC<{
               type="button"
               onClick={() => setFilterStatus(id)}
               className={`h-8 rounded-lg px-3 font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                filterStatus === id ? 'bg-[#7aa2ff] text-[#0b1020]' : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                filterStatus === id ? 'bg-[#2E7CF6] text-[#050A18]' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
               }`}
             >
               {lbl}
@@ -3456,11 +3456,11 @@ const StudentRequestsTab: React.FC<{
 
       {/* Requests List */}
       {filteredRequests.length === 0 ? (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#161922] p-10 text-center space-y-2">
-          <Inbox className="mx-auto h-8 w-8 text-[#5b6378]" />
-          <div className="text-sm font-bold text-[#e7e9f0]">لا توجد طلبات في هذا القسم</div>
-          <p className="text-xs text-[#8b93a7]">
-            عند تسجيل طالب جديد واختيار إحدى مجموعاتك سيظهر طلبه هنا للمراجعة أو القبول التلقائي.
+        <div className="nb-card p-10 text-center space-y-2">
+          <Inbox className="mx-auto h-8 w-8 text-[#7286B3]" />
+          <div className="text-sm font-bold text-[#F4F7FF]">مفيش طلبات مستنية دلوقتي</div>
+          <p className="text-xs text-[#A8B6D8]">
+            أول ما طالب جديد يختار مجموعتك، طلبه هيوصلك هنا عشان تقبله ويدخل على طول.
           </p>
         </div>
       ) : (
@@ -3477,20 +3477,20 @@ const StudentRequestsTab: React.FC<{
             return (
               <article
                 key={req.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#161922] p-4 sm:p-5 lg:flex-row lg:items-center"
+                className="flex flex-col justify-between gap-4 nb-card p-4 sm:p-5 lg:flex-row lg:items-center"
               >
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="text-base font-bold text-[#e7e9f0]">
+                    <h4 className="text-base font-bold text-[#F4F7FF]">
                       {student?.full_name || 'طالب جديد'}
                     </h4>
                     <span
-                      className={`rounded-lg border px-2 py-0.5 text-[11px] font-bold ${
+                      className={`rounded-lg border px-2 py-0.5 text-[12px] font-bold ${
                         req.status === 'approved'
-                          ? 'border-[#5fd4a0]/35 bg-[#5fd4a0]/12 text-[#5fd4a0]'
+                          ? 'border-[#34D399]/35 bg-[#34D399]/12 text-[#34D399]'
                           : req.status === 'pending'
-                          ? 'border-[#f2c25b]/35 bg-[#f2c25b]/12 text-[#f2c25b]'
-                          : 'border-[#ff7b7b]/35 bg-[#ff7b7b]/12 text-[#ff7b7b]'
+                          ? 'border-[#FBBF24]/35 bg-[#FBBF24]/12 text-[#FBBF24]'
+                          : 'border-[#FB7185]/35 bg-[#FB7185]/12 text-[#FB7185]'
                       }`}
                     >
                       {req.status === 'approved'
@@ -3499,14 +3499,14 @@ const StudentRequestsTab: React.FC<{
                         ? 'بانتظار الموافقة'
                         : 'مرفوض'}
                     </span>
-                    <span className="rounded-lg border border-[#7aa2ff]/30 bg-[#7aa2ff]/10 px-2 py-0.5 text-[11px] font-semibold text-[#7aa2ff]">
+                    <span className="rounded-lg border border-[#2E7CF6]/30 bg-[#2E7CF6]/10 px-2 py-0.5 text-[12px] font-semibold text-[#2E7CF6]">
                       {groupName}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#8b93a7]">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#A8B6D8]">
                     {student?.email && (
-                      <span dir="ltr" className="font-mono text-[#c5cce0]">
+                      <span dir="ltr" className="font-mono text-[#C9D6F5]">
                         {student.email}
                       </span>
                     )}
@@ -3517,13 +3517,13 @@ const StudentRequestsTab: React.FC<{
                           target="_blank"
                           rel="noopener noreferrer"
                           dir="ltr"
-                          className="inline-flex items-center gap-1 font-mono text-[#5fd4a0] hover:underline no-underline nb-tabular"
+                          className="inline-flex items-center gap-1 font-mono text-[#34D399] hover:underline no-underline nb-tabular"
                         >
                           <MessageCircle className="h-3.5 w-3.5" />
                           <span>+{student.whatsapp_phone}</span>
                         </a>
                       ) : (
-                        <span dir="ltr" className="font-mono text-[#5fd4a0] nb-tabular">
+                        <span dir="ltr" className="font-mono text-[#34D399] nb-tabular">
                           +{student.whatsapp_phone}
                         </span>
                       ))}
@@ -3531,7 +3531,7 @@ const StudentRequestsTab: React.FC<{
                   </div>
 
                   {req.student_note && (
-                    <div className="text-xs text-[#c5cce0]">ملاحظة الطالب: {req.student_note}</div>
+                    <div className="text-xs text-[#C9D6F5]">ملاحظة الطالب: {req.student_note}</div>
                   )}
                 </div>
 
@@ -3541,7 +3541,7 @@ const StudentRequestsTab: React.FC<{
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleReviewRequest(req.id, 'approve')}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#5fd4a0] px-4 text-xs font-bold text-[#071a12] hover:brightness-105 disabled:opacity-50 cursor-pointer"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#34D399] px-4 text-xs font-bold text-[#06231A] hover:brightness-105 disabled:opacity-50 cursor-pointer"
                     >
                       <Check className="h-3.5 w-3.5" />
                       <span>قبول</span>
@@ -3555,7 +3555,7 @@ const StudentRequestsTab: React.FC<{
                         setRejectTarget(req);
                         setRejectReason('');
                       }}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#ff7b7b]/35 bg-[#ff7b7b]/12 px-4 text-xs font-bold text-[#ff7b7b] hover:bg-[#ff7b7b]/20 disabled:opacity-50 cursor-pointer"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#FB7185]/35 bg-[#FB7185]/12 px-4 text-xs font-bold text-[#FB7185] hover:bg-[#FB7185]/20 disabled:opacity-50 cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
                       <span>رفض مع سبب</span>
@@ -3574,13 +3574,13 @@ const StudentRequestsTab: React.FC<{
           dir="rtl"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#161922] p-6 shadow-2xl space-y-4">
-            <h2 className="text-lg font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0A1226] p-6 shadow-2xl space-y-4">
+            <h2 className="text-lg font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
               رفض طلب انضمام الطالب
             </h2>
-            <p className="text-xs leading-relaxed text-[#8b93a7]">
+            <p className="text-xs leading-relaxed text-[#A8B6D8]">
               اكتب سبباً واضحاً يظهر للطالب{' '}
-              <strong className="text-[#e7e9f0]">
+              <strong className="text-[#F4F7FF]">
                 {data.profilesMap.get(rejectTarget.student_id)?.full_name || 'الطالب'}
               </strong>{' '}
               في شاشة حالة الحساب.
@@ -3590,13 +3590,13 @@ const StudentRequestsTab: React.FC<{
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               placeholder="مثال: المجموعة المختارة غير مناسبة للمستوى الحالي، يرجى التسجيل في مجموعة أخرى…"
-              className="w-full rounded-xl border border-white/10 bg-[#0f1117] p-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+              className="w-full rounded-xl border border-white/10 bg-[#050A18] p-3 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
             />
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setRejectTarget(null)}
-                className="h-9 rounded-xl border border-white/10 bg-[#1f2331] px-4 text-xs font-semibold text-[#e7e9f0] cursor-pointer"
+                className="h-9 rounded-xl border border-white/10 bg-[#101B36] px-4 text-xs font-semibold text-[#F4F7FF] cursor-pointer"
               >
                 إلغاء
               </button>
@@ -3604,7 +3604,7 @@ const StudentRequestsTab: React.FC<{
                 type="button"
                 disabled={busyReqId === rejectTarget.id}
                 onClick={() => void handleReviewRequest(rejectTarget.id, 'reject', rejectReason)}
-                className="h-9 rounded-xl bg-[#ff7b7b] px-4 text-xs font-bold text-[#0b1020] hover:brightness-105 disabled:opacity-50 cursor-pointer"
+                className="h-9 rounded-xl bg-[#FB7185] px-4 text-xs font-bold text-[#050A18] hover:brightness-105 disabled:opacity-50 cursor-pointer"
               >
                 {busyReqId === rejectTarget.id ? 'جارٍ التنفيذ…' : 'تأكيد الرفض'}
               </button>

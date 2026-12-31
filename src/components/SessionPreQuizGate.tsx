@@ -96,21 +96,21 @@ export const SessionPreQuizGate: React.FC<SessionPreQuizGateProps> = ({
   const secs = secondsLeft % 60;
 
   return (
-    <div dir="rtl" className="min-h-screen w-full overflow-y-auto bg-[#070B16] px-4 py-8 text-[#EEF2FF]">
+    <div dir="rtl" className="min-h-screen w-full overflow-y-auto bg-[#050A18] px-4 py-8 text-[#F4F7FF]">
       <div className="mx-auto max-w-3xl space-y-5">
         {/* Top Banner */}
-        <div className="rounded-2xl border border-[#f2c25b]/35 bg-[#161922] p-5 shadow-2xl">
+        <div className="rounded-2xl border border-[#FBBF24]/35 bg-[#0A1226] p-5 shadow-2xl">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#f2c25b]">
+              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#FBBF24]">
                 <ClipboardCheck className="h-4 w-4" />
                 <span>اختبار مصغر مطلوب قبل دخول غرفة الانتظار</span>
               </div>
-              <h1 className="text-xl font-extrabold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+              <h1 className="text-xl font-extrabold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
                 {quiz.title || quizState.session_title}
               </h1>
-              <p className="text-xs text-[#8b93a7]">
-                الحصة: <strong className="text-[#e7e9f0]">{quizState.session_title}</strong>
+              <p className="text-xs text-[#A8B6D8]">
+                الحصة: <strong className="text-[#F4F7FF]">{quizState.session_title}</strong>
                 {quiz.description ? ` — ${quiz.description}` : ''}
               </p>
             </div>
@@ -121,8 +121,8 @@ export const SessionPreQuizGate: React.FC<SessionPreQuizGateProps> = ({
                   dir="ltr"
                   className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 font-mono text-sm font-bold nb-tabular ${
                     secondsLeft <= 15
-                      ? 'border-[#ff7b7b]/50 bg-[#ff7b7b]/15 text-[#ff7b7b]'
-                      : 'border-[#7aa2ff]/35 bg-[#0f1117] text-[#7aa2ff]'
+                      ? 'border-[#FB7185]/50 bg-[#FB7185]/15 text-[#FB7185]'
+                      : 'border-[#2E7CF6]/35 bg-[#050A18] text-[#2E7CF6]'
                   }`}
                 >
                   <Clock className="h-4 w-4" />
@@ -134,7 +134,7 @@ export const SessionPreQuizGate: React.FC<SessionPreQuizGateProps> = ({
               <button
                 type="button"
                 onClick={onExit}
-                className="h-9 rounded-xl border border-white/10 bg-[#0f1117] px-3.5 text-xs font-semibold text-[#c5cce0] hover:text-white cursor-pointer"
+                className="h-9 rounded-xl border border-white/10 bg-[#050A18] px-3.5 text-xs font-semibold text-[#C9D6F5] hover:text-white cursor-pointer"
               >
                 رجوع
               </button>
@@ -142,8 +142,8 @@ export const SessionPreQuizGate: React.FC<SessionPreQuizGateProps> = ({
           </div>
 
           {quiz.require_pass && (
-            <div className="mt-3 text-xs text-[#c5cce0] nb-tabular">
-              شرط الدخول لغرفة الانتظار: تحقيق <strong className="text-[#5fd4a0]">{quiz.pass_score_percent}%</strong> على الأقل.
+            <div className="mt-3 text-xs text-[#C9D6F5] nb-tabular">
+              شرط الدخول لغرفة الانتظار: تحقيق <strong className="text-[#34D399]">{quiz.pass_score_percent}%</strong> على الأقل.
             </div>
           )}
         </div>
@@ -153,24 +153,24 @@ export const SessionPreQuizGate: React.FC<SessionPreQuizGateProps> = ({
           <div
             className={`rounded-2xl border p-5 space-y-3 ${
               result.passed
-                ? 'border-[#5fd4a0]/45 bg-[#5fd4a0]/12'
-                : 'border-[#ff7b7b]/45 bg-[#ff7b7b]/12'
+                ? 'border-[#34D399]/45 bg-[#34D399]/12'
+                : 'border-[#FB7185]/45 bg-[#FB7185]/12'
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 {result.passed ? (
-                  <CheckCircle2 className="h-7 w-7 text-[#5fd4a0]" />
+                  <CheckCircle2 className="h-7 w-7 text-[#34D399]" />
                 ) : (
-                  <XCircle className="h-7 w-7 text-[#ff7b7b]" />
+                  <XCircle className="h-7 w-7 text-[#FB7185]" />
                 )}
                 <div>
-                  <div className="text-base font-extrabold text-[#e7e9f0]">
+                  <div className="text-base font-extrabold text-[#F4F7FF]">
                     {result.passed
                       ? 'أحسنت! تم إتمام الاختبار بنجاح'
                       : 'لم تصل بعد لنسبة النجاح المطلوبة'}
                   </div>
-                  <div className="text-xs text-[#c5cce0] nb-tabular">
+                  <div className="text-xs text-[#C9D6F5] nb-tabular">
                     الدرجة: {result.score} / {result.max_score} ({result.percent}%)
                   </div>
                 </div>
@@ -180,7 +180,7 @@ export const SessionPreQuizGate: React.FC<SessionPreQuizGateProps> = ({
                 <button
                   type="button"
                   onClick={onPassed}
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#5fd4a0] px-5 text-xs font-bold text-[#071a12] cursor-pointer"
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#34D399] px-5 text-xs font-bold text-[#06231A] cursor-pointer"
                 >
                   <span>دخول غرفة الانتظار الآن</span>
                 </button>
@@ -188,7 +188,7 @@ export const SessionPreQuizGate: React.FC<SessionPreQuizGateProps> = ({
                 <button
                   type="button"
                   onClick={handleRetry}
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#7aa2ff] px-5 text-xs font-bold text-[#0b1020] cursor-pointer"
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2E7CF6] px-5 text-xs font-bold text-[#050A18] cursor-pointer"
                 >
                   <RotateCcw className="h-4 w-4" />
                   <span>إعادة محاولة الاختبار</span>
@@ -217,7 +217,7 @@ export const SessionPreQuizGate: React.FC<SessionPreQuizGateProps> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#5fd4a0] px-6 text-xs font-bold text-[#071a12] hover:brightness-110 disabled:opacity-50 cursor-pointer"
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#34D399] px-6 text-xs font-bold text-[#06231A] hover:brightness-110 disabled:opacity-50 cursor-pointer"
               >
                 <Send className="h-4 w-4" />
                 <span>{submitting ? 'جارٍ إرسال الإجابات…' : 'إرسال الاختبار ودخول غرفة الانتظار'}</span>

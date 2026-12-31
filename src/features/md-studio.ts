@@ -11,47 +11,47 @@ const h = (...args: any[]) => window.React.createElement(...args);
 
 const MD_CSS = `
   @import url('${GF_URL}');
-  body{background:#1b1e27;color:#e7e9f0;font-family:'Tajawal',sans-serif;margin:0;padding:18px 24px;direction:rtl;text-align:right;font-size:15px;line-height:1.85}
+  body{background:#0A1226;color:#F4F7FF;font-family:'Tajawal',sans-serif;margin:0;padding:18px 24px;direction:rtl;text-align:right;font-size:15px;line-height:1.85}
   h1,h2,h3,h4,h5,h6{line-height:1.35;margin:1.1em 0 .5em}
-  h1{font-family:'Lalezar',cursive;font-weight:400;color:#f2c25b;font-size:2.1em;border-bottom:2px solid #f2c25b33;padding-bottom:6px}
-  h2{font-family:'Cairo',sans-serif;font-weight:700;color:#7aa2ff;font-size:1.6em}
-  h3{font-family:'Changa',sans-serif;font-weight:700;color:#5fd4a0;font-size:1.35em}
+  h1{font-family:'Lalezar',cursive;font-weight:400;color:#FBBF24;font-size:2.1em;border-bottom:2px solid #FBBF2433;padding-bottom:6px}
+  h2{font-family:'Cairo',sans-serif;font-weight:700;color:#2E7CF6;font-size:1.6em}
+  h3{font-family:'Changa',sans-serif;font-weight:700;color:#34D399;font-size:1.35em}
   h4{font-family:'El Messiri',sans-serif;color:#ff8f8f;font-size:1.2em}
   h5{font-family:'Reem Kufi',sans-serif;color:#c49bff;font-size:1.08em}
   h6{font-family:'Rakkas',cursive;color:#ffae5c;font-size:1em}
-  a{color:#7aa2ff} hr{border:none;border-top:1px dashed #2f3443;margin:18px 0}
-  blockquote{border-right:3px solid #7aa2ff;margin:10px 0;padding:6px 14px;background:#232734;border-radius:8px;color:#b8c0d0}
-  code{background:#11131a;border:1px solid #2f3443;border-radius:5px;padding:1px 6px;font-family:ui-monospace,monospace;font-size:13px;direction:ltr;unicode-bidi:embed}
-  pre{background:#11131a;border:1px solid #2f3443;border-radius:10px;padding:14px;overflow:auto;direction:ltr;text-align:left}
+  a{color:#2E7CF6} hr{border:none;border-top:1px dashed #16244A;margin:18px 0}
+  blockquote{border-right:3px solid #2E7CF6;margin:10px 0;padding:6px 14px;background:#101B36;border-radius:8px;color:#b8c0d0}
+  code{background:#11131a;border:1px solid #16244A;border-radius:5px;padding:1px 6px;font-family:ui-monospace,monospace;font-size:13px;direction:ltr;unicode-bidi:embed}
+  pre{background:#11131a;border:1px solid #16244A;border-radius:10px;padding:14px;overflow:auto;direction:ltr;text-align:left}
   pre code{border:none;background:none;padding:0;color:#c9d1e3}
   table{border-collapse:collapse;margin:12px 0;width:100%;border-radius:8px;overflow:hidden}
-  th,td{border:1px solid #2f3443;padding:7px 12px} th{background:#232734;color:#f2c25b}
+  th,td{border:1px solid #16244A;padding:7px 12px} th{background:#101B36;color:#FBBF24}
   tr:nth-child(even){background:#20242f}
   img{max-width:100%;border-radius:8px}
   ul.contains-task-list,li.task-list-item{list-style:none}
-  input[type=checkbox]{accent-color:#7aa2ff;margin-left:6px}
+  input[type=checkbox]{accent-color:#2E7CF6;margin-left:6px}
   .katex{direction:ltr;unicode-bidi:isolate;font-size:1.1em}
   .nb-math{overflow-x:auto;overflow-y:hidden;margin:14px 0;padding:8px 6px;direction:ltr;text-align:center;border-radius:10px;background:rgba(122,162,255,.05)}
   .nb-math .katex-display{margin:0}
   .nb-tex-err,.nb-tex-raw{color:#ff8f8f;font-family:ui-monospace,monospace;font-size:13px;border-bottom:1px dashed #ff8f8f;direction:ltr;unicode-bidi:isolate}
   .katex .mord.text{font-family:'Tajawal',sans-serif}
-  .nb-diagram{margin:16px 0;padding:16px;background:#161922;border:1px solid #2f3443;border-radius:12px;overflow:auto;text-align:center;direction:ltr}
-  .nb-diagram pre.mermaid{background:none;border:none;margin:0;padding:0;color:#5b6378;white-space:pre-wrap;text-align:left;font-size:12px}
+  .nb-diagram{margin:16px 0;padding:16px;background:#0A1226;border:1px solid #16244A;border-radius:12px;overflow:auto;text-align:center;direction:ltr}
+  .nb-diagram pre.mermaid{background:none;border:none;margin:0;padding:0;color:#7286B3;white-space:pre-wrap;text-align:left;font-size:12px}
   .nb-mmd svg{max-width:100%;height:auto}
   .nb-mmd{animation:nbIn .35s ease}
   pre.mermaid.nb-err{color:#c9d1e3}
   pre.mermaid.nb-err::before{content:"خطأ في صياغة Mermaid — " attr(data-err);display:block;direction:rtl;text-align:right;color:#ff8f8f;
     font-family:'Tajawal',sans-serif;font-size:13px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed #5c2e2e;white-space:normal}
-  .markmap{position:relative;margin:16px 0;background:#161922;border:1px solid #2f3443;border-radius:12px;overflow:hidden;direction:ltr;
-    color:#e7e9f0;font-family:'Tajawal',sans-serif;
-    --markmap-text-color:#e7e9f0;--markmap-a-color:#7aa2ff;--markmap-a-hover-color:#a9c1ff;--markmap-code-bg:#11131a;
-    --markmap-code-color:#c9d1e3;--markmap-circle-open-bg:#1b1e27;--markmap-highlight-bg:#3a3420;--markmap-font:500 15px/20px Tajawal,Cairo,sans-serif}
+  .markmap{position:relative;margin:16px 0;background:#0A1226;border:1px solid #16244A;border-radius:12px;overflow:hidden;direction:ltr;
+    color:#F4F7FF;font-family:'Tajawal',sans-serif;
+    --markmap-text-color:#F4F7FF;--markmap-a-color:#2E7CF6;--markmap-a-hover-color:#a9c1ff;--markmap-code-bg:#11131a;
+    --markmap-code-color:#c9d1e3;--markmap-circle-open-bg:#0A1226;--markmap-highlight-bg:#3a3420;--markmap-font:500 15px/20px Tajawal,Cairo,sans-serif}
   .markmap > svg{width:100%;height:min(440px,72vh);display:block;animation:nbIn .35s ease}
-  .markmap-foreign{color:#e7e9f0}
-  .markmap .mm-toolbar{position:absolute;right:10px;bottom:10px;background:#232734;border:1px solid #2f3443;border-radius:8px;color:#e7e9f0}
+  .markmap-foreign{color:#F4F7FF}
+  .markmap .mm-toolbar{position:absolute;right:10px;bottom:10px;background:#101B36;border:1px solid #16244A;border-radius:8px;color:#F4F7FF}
   .markmap .mm-toolbar svg{width:16px;height:16px}
   .markmap .mm-toolbar-brand{display:none}
-  .nb-loading{color:#5b6378;font-size:12px;padding:30px;text-align:center}
+  .nb-loading{color:#7286B3;font-size:12px;padding:30px;text-align:center}
   @keyframes nbIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
   ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#333a4c;border-radius:4px}`;
 
@@ -179,16 +179,16 @@ const MERMAID_BOOT = `
   var F = "Tajawal, Cairo, sans-serif";
   mermaid.initialize({ startOnLoad:false, theme:"dark", securityLevel:"strict", fontFamily:F,
     flowchart:{ curve:"basis", htmlLabels:true }, mindmap:{ padding:12 },
-    themeVariables:{ darkMode:true, fontFamily:F, background:"#161922", primaryColor:"#26314f", primaryTextColor:"#e7e9f0",
-      primaryBorderColor:"#7aa2ff", secondaryColor:"#2b2440", secondaryBorderColor:"#c49bff", tertiaryColor:"#1d2b29",
-      tertiaryBorderColor:"#5fd4a0", lineColor:"#8b93a7", textColor:"#e7e9f0", mainBkg:"#26314f", nodeBorder:"#7aa2ff",
-      clusterBkg:"#1f2331", clusterBorder:"#3a4258", titleColor:"#f2c25b", edgeLabelBackground:"#232734",
-      actorBkg:"#26314f", actorBorder:"#7aa2ff", actorTextColor:"#e7e9f0", signalColor:"#c9d1e3", signalTextColor:"#e7e9f0",
-      noteBkgColor:"#3a3420", noteTextColor:"#f2e3b5", noteBorderColor:"#f2c25b",
-      pie1:"#7aa2ff", pie2:"#5fd4a0", pie3:"#f2c25b", pie4:"#ff8f8f", pie5:"#c49bff", pie6:"#ffae5c", pie7:"#3bc9db",
-      pieTitleTextColor:"#f2c25b", pieSectionTextColor:"#0f1117", pieLegendTextColor:"#e7e9f0", pieStrokeColor:"#161922",
-      taskBkgColor:"#26314f", taskBorderColor:"#7aa2ff", activeTaskBkgColor:"#5fd4a0", doneTaskBkgColor:"#3a4258",
-      sectionBkgColor:"#1b1e27", altSectionBkgColor:"#20242f", gridColor:"#2f3443", todayLineColor:"#ff8f8f" } });
+    themeVariables:{ darkMode:true, fontFamily:F, background:"#0A1226", primaryColor:"#26314f", primaryTextColor:"#F4F7FF",
+      primaryBorderColor:"#2E7CF6", secondaryColor:"#2b2440", secondaryBorderColor:"#c49bff", tertiaryColor:"#1d2b29",
+      tertiaryBorderColor:"#34D399", lineColor:"#A8B6D8", textColor:"#F4F7FF", mainBkg:"#26314f", nodeBorder:"#2E7CF6",
+      clusterBkg:"#1f2331", clusterBorder:"#3a4258", titleColor:"#FBBF24", edgeLabelBackground:"#101B36",
+      actorBkg:"#26314f", actorBorder:"#2E7CF6", actorTextColor:"#F4F7FF", signalColor:"#c9d1e3", signalTextColor:"#F4F7FF",
+      noteBkgColor:"#3a3420", noteTextColor:"#f2e3b5", noteBorderColor:"#FBBF24",
+      pie1:"#2E7CF6", pie2:"#34D399", pie3:"#FBBF24", pie4:"#ff8f8f", pie5:"#c49bff", pie6:"#ffae5c", pie7:"#3bc9db",
+      pieTitleTextColor:"#FBBF24", pieSectionTextColor:"#050A18", pieLegendTextColor:"#F4F7FF", pieStrokeColor:"#0A1226",
+      taskBkgColor:"#26314f", taskBorderColor:"#2E7CF6", activeTaskBkgColor:"#34D399", doneTaskBkgColor:"#3a4258",
+      sectionBkgColor:"#0A1226", altSectionBkgColor:"#20242f", gridColor:"#16244A", todayLineColor:"#ff8f8f" } });
   var els = [].slice.call(document.querySelectorAll("pre.mermaid"));
   for (var i = 0; i < els.length; i++){
     var el = els[i], src = el.textContent, id = "nbm" + i + "x" + Date.now();
@@ -238,7 +238,7 @@ export function createMdBlock(md: string, x?: number, y?: number): void {
   saveRegs();
   const pos = x === undefined || y === undefined ? viewCenter(620, 460) : { x, y };
   addElements(
-    [newEl({ type: 'embeddable', link: 'nboard://md/' + id, x: pos.x, y: pos.y, width: 620, height: 460, strokeColor: '#7aa2ff', validated: true })],
+    [newEl({ type: 'embeddable', link: 'nboard://md/' + id, x: pos.x, y: pos.y, width: 620, height: 460, strokeColor: '#2E7CF6', validated: true })],
     true
   );
   toast('تمت إضافة كتلة Markdown', 'ok');
@@ -520,7 +520,7 @@ export function openEmbedDialog(): void {
     if (!url) return toast('أدخل رابطاً أولاً', 'err');
     if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
     const p = viewCenter(640, 400);
-    addElements([newEl({ type: 'embeddable', link: url, x: p.x, y: p.y, width: 640, height: 400, strokeColor: '#5fd4a0', validated: true })], true);
+    addElements([newEl({ type: 'embeddable', link: url, x: p.x, y: p.y, width: 640, height: 400, strokeColor: '#34D399', validated: true })], true);
     nbCloseModal();
     toast('تم تضمين الصفحة', 'ok');
   };
@@ -556,7 +556,7 @@ export function createHtmlBlock(htmlText: string, x?: number, y?: number, name?:
 
 export function renderEmbeddable(element: NbElement): any {
   const link = element.link || '';
-  const style = { width: '100%', height: '100%', border: 'none', borderRadius: '8px', background: '#1b1e27' };
+  const style = { width: '100%', height: '100%', border: 'none', borderRadius: '8px', background: '#0A1226' };
   if (link.startsWith('nboard://pdf/')) {
     return renderPdfEmbedNode(link.slice(13), element);
   }
@@ -567,7 +567,7 @@ export function renderEmbeddable(element: NbElement): any {
     return h('iframe', {
       style,
       sandbox: HTML_SANDBOX,
-      srcDoc: htmlReg[link.slice(14)] || "<body style='background:#1b1e27;color:#ff7b7b;font-family:sans-serif'>missing html</body>"
+      srcDoc: htmlReg[link.slice(14)] || "<body style='background:#0A1226;color:#FB7185;font-family:sans-serif'>missing html</body>"
     });
   }
   return null;

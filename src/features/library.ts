@@ -328,7 +328,7 @@ export async function saveElementsToLibrary(targets: NbElement[], opts: { silent
           fontSize: e.fontSize || 20,
           fontFamily: e.fontFamily || 1,
           textAlign: e.textAlign || 'right',
-          strokeColor: e.strokeColor || '#e7e9f0',
+          strokeColor: e.strokeColor || '#F4F7FF',
           lineHeight: e.lineHeight || 1.25,
           createdAt: Date.now()
         });
@@ -466,7 +466,7 @@ function insertLibItem(tabId: LibTabId, item: LibItem): void {
           verticalAlign: 'top',
           lineHeight: lh,
           baseline: Math.round(fs * 0.9),
-          strokeColor: item.strokeColor || '#e7e9f0',
+          strokeColor: item.strokeColor || '#F4F7FF',
           backgroundColor: 'transparent',
           autoResize: true,
           customData: RTL_RE.test(txt) ? { nbRtl: true } : undefined
@@ -482,7 +482,7 @@ function insertLibItem(tabId: LibTabId, item: LibItem): void {
       const w = item.width || 640;
       const h0 = item.height || 400;
       const p = viewCenter(w, h0);
-      addElements([newEl({ type: 'embeddable', link: item.url, x: p.x, y: p.y, width: w, height: h0, strokeColor: '#5fd4a0', validated: true })], true);
+      addElements([newEl({ type: 'embeddable', link: item.url, x: p.x, y: p.y, width: w, height: h0, strokeColor: '#34D399', validated: true })], true);
       toast('تم تضمين الرابط من المكتبة', 'ok');
     }
   } else if (tabId === 'markdown') {
@@ -522,7 +522,7 @@ function renderLibraryAddBox(): void {
         fontSize: 20,
         fontFamily: 1,
         textAlign: RTL_RE.test(val) ? 'right' : 'left',
-        strokeColor: '#e7e9f0',
+        strokeColor: '#F4F7FF',
         lineHeight: 1.25,
         createdAt: Date.now()
       });
@@ -602,7 +602,7 @@ function renderLibraryGrid(): void {
       else thumb.innerHTML = ic('shapes', 32);
     } else if (libActiveTab === 'text') {
       const p = el('div', { class: 'txt-prev' });
-      p.style.color = item.strokeColor || '#e7e9f0';
+      p.style.color = item.strokeColor || '#F4F7FF';
       p.textContent = item.text || '';
       thumb.appendChild(p);
     } else if (libActiveTab === 'embed') {

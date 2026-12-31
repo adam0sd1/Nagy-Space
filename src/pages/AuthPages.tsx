@@ -184,40 +184,40 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
 
     const cleanEmail = email.trim();
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setErrorMsg('أدخل بريداً إلكترونياً صحيحاً.');
+      setErrorMsg('اكتب بريدك الإلكتروني صح عشان نعرف نوصلك.');
       return;
     }
     if (password.length < 6) {
-      setErrorMsg('كلمة المرور يجب أن تتكون من 6 أحرف على الأقل.');
+      setErrorMsg('كلمة المرور لازم تكون 6 حروف على الأقل.');
       return;
     }
 
     if (mode === 'register') {
       if (fullName.trim().length < 2) {
-        setErrorMsg('أدخل الاسم الكامل (حرفان على الأقل).');
+        setErrorMsg('اكتب اسمك الكامل عشان المستر يعرفك.');
         return;
       }
 
       if (role === 'teacher') {
         if (!isValidWhatsAppPhone(whatsappPhone)) {
-          setErrorMsg('أدخل رقم واتساب صحيحاً للمعلم (10 إلى 15 رقماً، مثل 01012345678).');
+          setErrorMsg('اكتب رقم واتساب صحيح (من 10 إلى 15 رقمًا، مثل 01012345678) عشان طلبات طلابك توصلك.');
           return;
         }
       } else {
         if (!selectedTeacherId || !selectedGroupId) {
-          setErrorMsg('يرجى اختيار المعلم والمجموعة الدراسية التي ترغب بالانضمام إليها.');
+          setErrorMsg('اختار المستر والمجموعة اللي عايز تنضم ليها الأول.');
           return;
         }
         if (selectedGroup?.is_open_for_join === false) {
-          setErrorMsg('التسجيل في هذه المجموعة مغلق حالياً من قِبل المعلم. اختر مجموعة أخرى.');
+          setErrorMsg('المجموعة دي مقفولة دلوقتي. اختار مجموعة تانية وكمّل.');
           return;
         }
         if (selectedGroup?.is_full) {
-          setErrorMsg('اكتمل العدد الأقصى للطلاب في هذه المجموعة. اختر مجموعة أخرى.');
+          setErrorMsg('المجموعة دي اكتملت. اختار مجموعة تانية وكمّل.');
           return;
         }
         if (whatsappPhone.trim() && !isValidWhatsAppPhone(whatsappPhone)) {
-          setErrorMsg('صيغة رقم الواتساب غير صحيحة.');
+          setErrorMsg('رقم الواتساب شكله مش صح، راجعه وجرّب تاني.');
           return;
         }
       }
@@ -257,7 +257,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
             url: buildWhatsAppUrl(selectedTeacher.whatsapp_phone, msg)
           });
         }
-        setInfoMsg('تم إنشاء حسابك بنجاح! تفقد بريدك الإلكتروني لتأكيد الحساب ثم سجّل الدخول.');
+        setInfoMsg('حسابك اتعمل يا بطل! افتح بريدك وأكّد الحساب، وبعدين ادخل حصتك.');
         setMode('login');
         return;
       }
@@ -278,46 +278,93 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
   const normalizedPreview = normalizeWhatsApp(whatsappPhone);
 
   return (
-    <main dir="rtl" className="min-h-[calc(100vh-4rem)] bg-[#070B16] px-4 py-12 text-[#EEF2FF]">
-      <div className="mx-auto max-w-md">
-        <div className="rounded-2xl border border-[#94B3FF]/15 bg-[#0F172C] p-6 sm:p-7 shadow-[0_24px_64px_-18px_rgba(3,9,28,0.88)]">
-          <div className="mb-6 text-center space-y-2">
+    <main
+      dir="rtl"
+      className="nb-starfield relative min-h-[calc(100vh-4rem)] overflow-hidden bg-[#050A18] px-4 py-10 text-[#F4F7FF] sm:py-12"
+    >
+      <img
+        src="/hero-orbit.webp"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 lg:hidden"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#050A18]/70 via-[#050A18]/85 to-[#050A18] lg:hidden"
+      />
+      <div className="relative mx-auto grid max-w-5xl items-stretch gap-6 lg:grid-cols-[1fr_28rem]">
+        <aside className="relative hidden overflow-hidden rounded-3xl border border-[#38BDF8]/15 lg:flex">
+          <img
+            src="/hero-orbit.webp"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#050A18] via-[#050A18]/55 to-[#050A18]/10"
+          />
+          <div className="relative flex flex-col justify-end gap-4 p-8">
+            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#FBBF24]/35 bg-[#050A18]/70 px-3 py-1.5 text-xs font-bold text-[#FBBF24]">
+              <span aria-hidden="true" className="nb-live-pulse h-2 w-2 rounded-full bg-[#FBBF24]" />
+              حصص فيزياء حية على الهواء
+            </span>
+            <p
+              className="text-3xl font-extrabold leading-snug text-[#F4F7FF]"
+              style={{ fontFamily: "'Cairo', sans-serif" }}
+            >
+              رحلة البطل
+              <br />
+              في مدار الفيزياء
+            </p>
+            <ul className="space-y-2 text-sm leading-relaxed text-[#A8B6D8]">
+              <li>حصص حية على سبورة تفاعلية مع المستر</li>
+              <li>تحديات ونقاط تخليك دايمًا في المنافسة</li>
+              <li>مساعد ذكي يجاوبك في أي وقت</li>
+            </ul>
+          </div>
+        </aside>
+        <div className="nb-card relative p-6 sm:p-7">
+          <div className="mb-6 text-center space-y-2.5">
             <div className="flex justify-center">
-              <BrandLogo size="md" showWordmark={false} />
+              <BrandLogo size="md" showWordmark showSubtitle />
             </div>
-            <h1 className="text-2xl font-extrabold text-[#EEF2FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-              {mode === 'login' ? 'أهلاً بعودتك إلى Nagy Space' : 'انضم إلى منصة Nagy Space'}
+            <h1
+              className="pt-1 text-2xl font-extrabold text-[#F4F7FF] sm:text-3xl"
+              style={{ fontFamily: "'Cairo', sans-serif" }}
+            >
+              {mode === 'login' ? 'أهلاً بعودتك يا بطل' : 'اعمل حسابك وابدأ رحلتك'}
             </h1>
-            <p className="text-sm text-[#93A4C8]">
+            <p className="text-sm leading-relaxed text-[#A8B6D8]">
               {mode === 'login'
-                ? 'ادخل إلى مجموعاتك وحصصك المباشرة على السبورة التفاعلية'
-                : 'اختر دورك التعليمي وابدأ رحلتك التفاعلية في Nagy Space'}
+                ? 'حصتك ومساحتك ونقاطك مستنيينك — يلا نكمّل الرحلة.'
+                : 'دقيقة واحدة وتبقى جوه مدار الفيزياء مع مسترك وصحابك.'}
             </p>
           </div>
 
           {!isConfigured && (
-            <div className="mb-5 rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/10 p-3.5 text-xs leading-relaxed text-[#FBBF24]">
-              لم يتم ضبط مفاتيح Supabase في ملف البيئة بعد (<span dir="ltr" className="font-mono">SUPABASE_URL</span>). يمكنك تجربة{' '}
-              <HashLink to="/room/local" className="underline font-bold text-[#EEF2FF]">
-                السبورة الحرة المحلية
+            <div className="mb-5 rounded-xl border border-[#FBBF24]/30 bg-[#FBBF24]/10 p-3.5 text-sm leading-relaxed text-[#FBBF24]">
+              الخدمة بتتجهز، جرّب تاني بعد شوية. وفي الوقت ده تقدر{' '}
+              <HashLink to="/room/local" className="underline font-bold text-[#F4F7FF]">
+                تجرّب السبورة
               </HashLink>{' '}
-              فوراً بدون تسجيل دخول.
+              من غير حساب.
             </div>
           )}
 
           {/* Segmented Tabs */}
-          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-[#070B16] p-1 border border-[#94B3FF]/10">
+          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-[#050A18] p-1 border border-[#38BDF8]/10">
             <button
               type="button"
               onClick={() => {
                 setMode('login');
                 setErrorMsg('');
               }}
-              className={`h-10 rounded-lg text-xs font-bold transition-colors duration-150 cursor-pointer ${
-                mode === 'login' ? 'bg-[#2D7DFF] text-white shadow' : 'text-[#93A4C8] hover:text-[#EEF2FF]'
+              className={`min-h-[44px] rounded-lg text-sm font-bold transition-colors duration-150 cursor-pointer ${
+                mode === 'login' ? 'bg-[#2E7CF6] text-white shadow' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
               }`}
             >
-              تسجيل الدخول
+              ادخل حصتك
             </button>
             <button
               type="button"
@@ -325,32 +372,32 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                 setMode('register');
                 setErrorMsg('');
               }}
-              className={`h-10 rounded-lg text-xs font-bold transition-colors duration-150 cursor-pointer ${
-                mode === 'register' ? 'bg-[#2D7DFF] text-white shadow' : 'text-[#93A4C8] hover:text-[#EEF2FF]'
+              className={`min-h-[44px] rounded-lg text-sm font-bold transition-colors duration-150 cursor-pointer ${
+                mode === 'register' ? 'bg-[#2E7CF6] text-white shadow' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
               }`}
             >
-              إنشاء حساب
+              اعمل حسابك
             </button>
           </div>
 
           {errorMsg && (
-            <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#ff7b7b]/30 bg-[#ff7b7b]/10 p-3 text-xs text-[#ff7b7b]">
+            <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#FB7185]/30 bg-[#FB7185]/10 p-3.5 text-sm leading-relaxed text-[#FB7185]">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {infoMsg && (
-            <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#5fd4a0]/30 bg-[#5fd4a0]/10 p-3 text-xs text-[#5fd4a0]">
+            <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#34D399]/30 bg-[#34D399]/10 p-3.5 text-sm leading-relaxed text-[#34D399]">
               <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{infoMsg}</span>
             </div>
           )}
 
           {pendingConfirmationWa && (
-            <div className="mb-4 rounded-xl border border-[#5fd4a0]/30 bg-[#5fd4a0]/10 p-3.5 space-y-2.5">
-              <div className="text-xs font-bold text-[#5fd4a0]">
-                تأكيد طلب الانضمام مع أ. {pendingConfirmationWa.teacherName} ({pendingConfirmationWa.groupName})
+            <div className="mb-4 rounded-xl border border-[#34D399]/30 bg-[#34D399]/10 p-3.5 space-y-2.5">
+              <div className="text-sm font-bold text-[#34D399]">
+                خطوة أخيرة يا بطل: أكّد طلبك مع {pendingConfirmationWa.teacherName} ({pendingConfirmationWa.groupName})
               </div>
               <div className="flex flex-wrap gap-2">
                 {pendingConfirmationWa.url && (
@@ -358,19 +405,19 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                     href={pendingConfirmationWa.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#25D366] px-3 text-xs font-bold text-[#062413] no-underline"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#25D366] px-3.5 text-sm font-bold text-[#062413] no-underline"
                   >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    <span>إرسال رسالة واتساب للمعلم</span>
+                    <MessageCircle className="h-4 w-4" />
+                    <span>ابعت للمستر على واتساب</span>
                   </a>
                 )}
                 <button
                   type="button"
-                  onClick={() => void copyToClipboard(pendingConfirmationWa.message, 'تم نسخ نص الرسالة')}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-[#1f2331] px-3 text-xs font-semibold text-[#e7e9f0] cursor-pointer"
+                  onClick={() => void copyToClipboard(pendingConfirmationWa.message, 'اتنسخت الرسالة، ابعتها للمستر')}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#101B36] px-3.5 text-sm font-semibold text-[#F4F7FF] cursor-pointer"
                 >
-                  <Copy className="h-3.5 w-3.5 text-[#7aa2ff]" />
-                  <span>نسخ الرسالة</span>
+                  <Copy className="h-4 w-4 text-[#38BDF8]" />
+                  <span>انسخ الرسالة</span>
                 </button>
               </div>
             </div>
@@ -381,15 +428,15 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
             type="button"
             disabled={googleSubmitting || !isConfigured}
             onClick={() => void handleGoogleSignIn()}
-            className="mb-4 inline-flex h-10 w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-[#0f1117] px-4 text-xs font-bold text-[#e7e9f0] hover:border-[#7aa2ff]/50 hover:bg-[#1a1f2d] disabled:opacity-50 transition-colors cursor-pointer"
+            className="mb-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-[#050A18] px-4 text-sm font-bold text-[#F4F7FF] hover:border-[#38BDF8]/50 hover:bg-[#101B36] disabled:opacity-50 transition-colors cursor-pointer"
           >
             <GoogleMark />
-            <span>{googleSubmitting ? 'جارٍ التحويل إلى Google…' : 'المتابعة باستخدام Google'}</span>
+            <span>{googleSubmitting ? 'لحظة، بنحوّلك إلى Google…' : 'كمّل بحساب Google'}</span>
           </button>
 
           <div className="relative mb-4 flex items-center justify-center">
             <div className="h-px w-full bg-white/[0.08]" />
-            <span className="bg-[#161922] px-3 text-[11px] text-[#5b6378] whitespace-nowrap">أو بالبريد الإلكتروني</span>
+            <span className="bg-[#0A1226] px-3 text-xs text-[#A8B6D8] whitespace-nowrap">أو ببريدك الإلكتروني</span>
             <div className="h-px w-full bg-white/[0.08]" />
           </div>
 
@@ -397,7 +444,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
             {mode === 'register' && (
               <>
                 <div>
-                  <span className="mb-2 block text-xs font-semibold text-[#8b93a7]">نوع الحساب</span>
+                  <span className="mb-2 block text-sm font-semibold text-[#A8B6D8]">أنت مين في الرحلة دي؟</span>
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
                       type="button"
@@ -405,15 +452,15 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                         setRole('teacher');
                         setErrorMsg('');
                       }}
-                      className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 text-center transition-colors cursor-pointer ${
+                      className={`flex min-h-[44px] flex-col items-center gap-1.5 rounded-xl border p-4 text-center transition-colors cursor-pointer ${
                         role === 'teacher'
-                          ? 'border-[#7aa2ff] bg-[#7aa2ff]/12 text-[#e7e9f0]'
-                          : 'border-white/10 bg-[#0f1117] text-[#8b93a7] hover:border-white/20'
+                          ? 'border-[#38BDF8] bg-[#2E7CF6]/15 text-[#F4F7FF]'
+                          : 'border-white/10 bg-[#050A18] text-[#A8B6D8] hover:border-[#38BDF8]/40'
                       }`}
                     >
-                      <GraduationCap className={`h-5 w-5 ${role === 'teacher' ? 'text-[#7aa2ff]' : 'text-[#8b93a7]'}`} />
-                      <span className="text-xs font-bold">معلم</span>
-                      <span className="text-[11px] text-[#5b6378]">إنشاء الحصص والمجموعات</span>
+                      <GraduationCap className={`h-6 w-6 ${role === 'teacher' ? 'text-[#38BDF8]' : 'text-[#A8B6D8]'}`} />
+                      <span className="text-sm font-bold">أنا مستر</span>
+                      <span className="text-xs leading-relaxed text-[#A8B6D8]">أبني حصصي ومجموعاتي وأتابع أبطالي</span>
                     </button>
 
                     <button
@@ -422,32 +469,32 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                         setRole('student');
                         setErrorMsg('');
                       }}
-                      className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 text-center transition-colors cursor-pointer ${
+                      className={`flex min-h-[44px] flex-col items-center gap-1.5 rounded-xl border p-4 text-center transition-colors cursor-pointer ${
                         role === 'student'
-                          ? 'border-[#7aa2ff] bg-[#7aa2ff]/12 text-[#e7e9f0]'
-                          : 'border-white/10 bg-[#0f1117] text-[#8b93a7] hover:border-white/20'
+                          ? 'border-[#FBBF24] bg-[#FBBF24]/10 text-[#F4F7FF]'
+                          : 'border-white/10 bg-[#050A18] text-[#A8B6D8] hover:border-[#FBBF24]/40'
                       }`}
                     >
-                      <Users className={`h-5 w-5 ${role === 'student' ? 'text-[#7aa2ff]' : 'text-[#8b93a7]'}`} />
-                      <span className="text-xs font-bold">طالب</span>
-                      <span className="text-[11px] text-[#5b6378]">الانضمام للفصول والمشاركة</span>
+                      <Users className={`h-6 w-6 ${role === 'student' ? 'text-[#FBBF24]' : 'text-[#A8B6D8]'}`} />
+                      <span className="text-sm font-bold">أنا بطل</span>
+                      <span className="text-xs leading-relaxed text-[#A8B6D8]">أدخل حصصي وأجمع نقاطي وأتحدى صحابي</span>
                     </button>
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="auth-name" className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
-                    الاسم الكامل
+                  <label htmlFor="auth-name" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
+                    اسمك الكامل
                   </label>
                   <div className="relative">
-                    <User className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5b6378]" />
+                    <User className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7286B3]" />
                     <input
                       id="auth-name"
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="مثال: أ. أحمد ناجي"
-                      className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] pr-10 pl-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                      placeholder="مثال: أحمد محمد"
+                      className="h-12 w-full rounded-xl border border-white/10 bg-[#050A18] pr-10 pl-3 text-base text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#38BDF8] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -455,11 +502,11 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                 {role === 'teacher' ? (
                   <>
                     <div>
-                      <label htmlFor="auth-wa-teacher" className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
-                        رقم الواتساب (مطلوب لاستقبال طلبات الطلاب)
+                      <label htmlFor="auth-wa-teacher" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
+                        رقم واتسابك (طلبات طلابك هتوصلك عليه)
                       </label>
                       <div className="relative">
-                        <Phone className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5b6378]" />
+                        <Phone className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7286B3]" />
                         <input
                           id="auth-wa-teacher"
                           type="tel"
@@ -467,38 +514,38 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                           value={whatsappPhone}
                           onChange={(e) => setWhatsappPhone(e.target.value)}
                           placeholder="01012345678 أو 201012345678"
-                          className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] pr-10 pl-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                          className="nb-tabular h-12 w-full rounded-xl border border-white/10 bg-[#050A18] pr-10 pl-3 text-base text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#38BDF8] focus:outline-none"
                         />
                       </div>
                       {normalizedPreview && (
-                        <div className="mt-1 text-[11px] text-[#5fd4a0]" dir="ltr">
-                          رابط الواتساب: wa.me/{normalizedPreview}
+                        <div className="mt-1 text-xs text-[#34D399]" dir="ltr">
+                          wa.me/{normalizedPreview}
                         </div>
                       )}
                     </div>
-                    <div className="rounded-xl border border-[#f2c25b]/25 bg-[#f2c25b]/10 p-3 text-xs leading-relaxed text-[#f2c25b]">
-                      حساب المعلم الجديد يخضع لمراجعة إدارة المنصة قبل التفعيل الكامل.
+                    <div className="rounded-xl border border-[#FBBF24]/25 bg-[#FBBF24]/10 p-3.5 text-sm leading-relaxed text-[#FBBF24]">
+                      طلبك هيوصل للإدارة للمراجعة الأول، وبعد الموافقة هتقدر تبني مجموعاتك وتبدأ حصصك.
                     </div>
                   </>
                 ) : (
                   <>
                     <div>
-                      <label htmlFor="auth-teacher" className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
-                        اختر المعلم
+                      <label htmlFor="auth-teacher" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
+                        اختر المستر
                       </label>
                       <select
                         id="auth-teacher"
                         disabled={directoryLoading}
                         value={selectedTeacherId}
                         onChange={(e) => handleTeacherChange(e.target.value)}
-                        className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                        className="h-12 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-base text-[#F4F7FF] focus:border-[#38BDF8] focus:outline-none"
                       >
                         <option value="">
                           {directoryLoading
-                            ? 'جارٍ تحميل قائمة المعلمين…'
+                            ? 'لحظة، بنجهز قائمة المسترين…'
                             : directory.length === 0
-                            ? 'لا يوجد معلمون متاحون حالياً'
-                            : '— اختر المعلم —'}
+                            ? 'لسه مفيش مسترين متاحين دلوقتي'
+                            : '— اختر المستر —'}
                         </option>
                         {directory.map((t) => (
                           <option key={t.teacher_id} value={t.teacher_id}>
@@ -509,22 +556,22 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                     </div>
 
                     <div>
-                      <label htmlFor="auth-group" className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
-                        اختر المجموعة الدراسية
+                      <label htmlFor="auth-group" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
+                        اختر مجموعتك
                       </label>
                       <select
                         id="auth-group"
                         disabled={!selectedTeacherId || availableGroups.length === 0}
                         value={selectedGroupId}
                         onChange={(e) => setSelectedGroupId(e.target.value)}
-                        className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-sm text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none disabled:opacity-50"
+                        className="h-12 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-base text-[#F4F7FF] focus:border-[#38BDF8] focus:outline-none disabled:opacity-50"
                       >
                         <option value="">
                           {!selectedTeacherId
-                            ? 'اختر المعلم أولاً'
+                            ? 'اختر المستر الأول'
                             : availableGroups.length === 0
-                            ? 'لا توجد مجموعات لهذا المعلم بعد'
-                            : '— اختر المجموعة —'}
+                            ? 'لسه مفيش مجموعات للمستر ده'
+                            : '— اختر مجموعتك —'}
                         </option>
                         {availableGroups.map((g) => {
                           const closed = g.is_open_for_join === false;
@@ -549,44 +596,44 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                       const modes = getEffectiveGroupPaymentModes(selectedGroup);
                       const pricingText = formatGroupPricingSummary(selectedGroup);
                       return (
-                        <div className="rounded-xl border border-white/[0.08] bg-[#0f1117] p-3 text-xs text-[#8b93a7] space-y-2 nb-tabular">
+                        <div className="rounded-xl border border-white/[0.08] bg-[#050A18] p-3.5 text-sm leading-relaxed text-[#A8B6D8] space-y-2 nb-tabular">
                           <div>
-                            السعة:{' '}
-                            <strong className="text-[#e7e9f0]">
+                            الطلاب المسجلون الآن:{' '}
+                            <strong className="text-[#F4F7FF]">
                               {selectedGroup.max_students
-                                ? `${selectedGroup.current_students_count ?? 0} / ${selectedGroup.max_students} طالب`
-                                : `${selectedGroup.current_students_count ?? 0} طالب (مفتوح)`}
+                                ? `${selectedGroup.current_students_count ?? 0} من ${selectedGroup.max_students} طالبًا`
+                                : `${selectedGroup.current_students_count ?? 0} طالبًا، والعدد مفتوح`}
                             </strong>
                           </div>
                           {formatGroupScheduleSlots(selectedGroup) && (
-                            <div className="text-[#c5cce0]">
-                              المواعيد: {formatGroupScheduleSlots(selectedGroup)}
+                            <div className="text-[#C9D6F5]">
+                              مواعيد الحصص: {formatGroupScheduleSlots(selectedGroup)}
                             </div>
                           )}
                           {pricingText && (
-                            <div className="text-[#f2c25b] font-semibold">{pricingText}</div>
+                            <div className="text-[#FBBF24] font-semibold">{pricingText}</div>
                           )}
                           {modes.showPaymentChoice && (
                             <div className="space-y-1.5 border-t border-white/[0.06] pt-2">
-                              <div className="text-[11px] font-bold text-[#c5cce0]">
-                                طريقة الدفع المناسبة لك عند الاشتراك:
+                              <div className="text-sm font-bold text-[#C9D6F5]">
+                                اختر طريقة الدفع التي تناسبك:
                               </div>
                               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 {modes.allowBundle && (
                                   <button
                                     type="button"
                                     onClick={() => setPaymentPlan('bundle')}
-                                    className={`flex flex-col items-start gap-0.5 rounded-lg border p-2.5 text-right transition-colors cursor-pointer ${
+                                    className={`flex min-h-[44px] flex-col items-start gap-0.5 rounded-lg border p-3 text-right transition-colors cursor-pointer ${
                                       paymentPlan === 'bundle'
-                                        ? 'border-[#f2c25b] bg-[#f2c25b]/12 text-[#e7e9f0]'
-                                        : 'border-white/10 bg-[#161922] text-[#8b93a7]'
+                                        ? 'border-[#FBBF24] bg-[#FBBF24]/12 text-[#F4F7FF]'
+                                        : 'border-white/10 bg-[#0A1226] text-[#A8B6D8]'
                                     }`}
                                   >
-                                    <span className="font-bold text-[#e7e9f0]">
-                                      باقة {modes.bundleCount} حصص مرة واحدة
+                                    <span className="font-bold text-[#F4F7FF]">
+                                      ادفع باقة {modes.bundleCount} حصص دفعة واحدة
                                     </span>
-                                    <span className="text-[11px] text-[#f2c25b]">
-                                      {modes.bundlePrice > 0 ? `${modes.bundlePrice} ج.م` : 'بكوبون الباقة'}
+                                    <span className="text-xs text-[#FBBF24]">
+                                      {modes.bundlePrice > 0 ? `${modes.bundlePrice} ج.م` : 'أو استخدم كوبون الباقة'}
                                     </span>
                                   </button>
                                 )}
@@ -594,15 +641,15 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                                   <button
                                     type="button"
                                     onClick={() => setPaymentPlan('per_session')}
-                                    className={`flex flex-col items-start gap-0.5 rounded-lg border p-2.5 text-right transition-colors cursor-pointer ${
+                                    className={`flex min-h-[44px] flex-col items-start gap-0.5 rounded-lg border p-3 text-right transition-colors cursor-pointer ${
                                       paymentPlan === 'per_session'
-                                        ? 'border-[#7aa2ff] bg-[#7aa2ff]/12 text-[#e7e9f0]'
-                                        : 'border-white/10 bg-[#161922] text-[#8b93a7]'
+                                        ? 'border-[#38BDF8] bg-[#2E7CF6]/12 text-[#F4F7FF]'
+                                        : 'border-white/10 bg-[#0A1226] text-[#A8B6D8]'
                                     }`}
                                   >
-                                    <span className="font-bold text-[#e7e9f0]">الدفع حصة بحصة</span>
-                                    <span className="text-[11px] text-[#7aa2ff]">
-                                      {modes.perSessionPrice > 0 ? `${modes.perSessionPrice} ج.م / حصة` : 'عند الحضور'}
+                                    <span className="font-bold text-[#F4F7FF]">ادفع كل حصة وحدها</span>
+                                    <span className="text-xs text-[#38BDF8]">
+                                      {modes.perSessionPrice > 0 ? `${modes.perSessionPrice} ج.م للحصة الواحدة` : 'تدفع عند حضور الحصة'}
                                     </span>
                                   </button>
                                 )}
@@ -610,7 +657,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                             </div>
                           )}
                           {selectedGroup.teacher_notes && (
-                            <div className="text-[#c5cce0]">ملاحظة: {selectedGroup.teacher_notes}</div>
+                            <div className="text-[#C9D6F5]">ملاحظة من المستر: {selectedGroup.teacher_notes}</div>
                           )}
                         </div>
                       );
@@ -618,24 +665,24 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
 
                     {selectedTeacher && (
                       <div
-                        className={`rounded-xl border p-3 text-xs leading-relaxed ${
+                        className={`rounded-xl border p-3.5 text-sm leading-relaxed ${
                           (selectedGroup?.auto_approve ?? selectedTeacher.auto_approve_students)
-                            ? 'border-[#5fd4a0]/30 bg-[#5fd4a0]/10 text-[#5fd4a0]'
-                            : 'border-[#f2c25b]/30 bg-[#f2c25b]/10 text-[#f2c25b]'
+                            ? 'border-[#34D399]/30 bg-[#34D399]/10 text-[#34D399]'
+                            : 'border-[#FBBF24]/30 bg-[#FBBF24]/10 text-[#FBBF24]'
                         }`}
                       >
                         {(selectedGroup?.auto_approve ?? selectedTeacher.auto_approve_students)
-                          ? 'القبول التلقائي مفعّل لهذه المجموعة — سيتم تفعيل حسابك ودخولك مباشرة.'
-                          : 'الانضمام يخضع لمراجعة المعلم يدوياً — بعد التسجيل يمكنك إرسال رسالة تأكيد على واتساب للمعلم.'}
+                          ? 'تمام يا بطل! هتدخل مجموعتك على طول من غير انتظار.'
+                          : 'طلبك هيوصل للمستر للمراجعة، وبعد التسجيل تقدر تبعتله تأكيد على واتساب.'}
                       </div>
                     )}
 
                     <div>
-                      <label htmlFor="auth-wa-student" className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
-                        رقم الواتساب (اختياري للتواصل)
+                      <label htmlFor="auth-wa-student" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
+                        رقم واتسابك (اختياري، عشان المستر يوصلك)
                       </label>
                       <div className="relative">
-                        <Phone className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5b6378]" />
+                        <Phone className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7286B3]" />
                         <input
                           id="auth-wa-student"
                           type="tel"
@@ -643,7 +690,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                           value={whatsappPhone}
                           onChange={(e) => setWhatsappPhone(e.target.value)}
                           placeholder="01012345678"
-                          className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] pr-10 pl-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                          className="nb-tabular h-12 w-full rounded-xl border border-white/10 bg-[#050A18] pr-10 pl-3 text-base text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#38BDF8] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -653,11 +700,11 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
             )}
 
             <div>
-              <label htmlFor="auth-email" className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
-                البريد الإلكتروني
+              <label htmlFor="auth-email" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
+                بريدك الإلكتروني
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5b6378]" />
+                <Mail className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7286B3]" />
                 <input
                   id="auth-email"
                   type="email"
@@ -666,17 +713,17 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] pr-10 pl-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-12 w-full rounded-xl border border-white/10 bg-[#050A18] pr-10 pl-3 text-base text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#38BDF8] focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="auth-pass" className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
+              <label htmlFor="auth-pass" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
                 كلمة المرور
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5b6378]" />
+                <Lock className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7286B3]" />
                 <input
                   id="auth-pass"
                   type="password"
@@ -685,7 +732,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] pr-10 pl-3 text-sm text-[#e7e9f0] placeholder:text-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+                  className="h-12 w-full rounded-xl border border-white/10 bg-[#050A18] pr-10 pl-3 text-base text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#38BDF8] focus:outline-none"
                 />
               </div>
             </div>
@@ -693,19 +740,22 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
             <button
               type="submit"
               disabled={submitting || !isConfigured}
-              className="mt-2 h-11 w-full rounded-xl bg-[#2D7DFF] text-sm font-bold text-white shadow-[0_8px_22px_-6px_rgba(45,125,255,0.6)] hover:bg-[#4D8DFF] disabled:opacity-50 transition-colors duration-150 cursor-pointer"
+              className="nb-btn-primary mt-2 min-h-[52px] w-full text-base disabled:opacity-50 cursor-pointer"
             >
               {submitting
-                ? 'جارٍ المعالجة…'
+                ? 'لحظة واحدة…'
                 : mode === 'login'
-                ? 'تسجيل الدخول'
-                : 'إنشاء الحساب'}
+                ? 'ادخل حصتك'
+                : 'اعمل حسابك وابدأ رحلتك'}
             </button>
           </form>
 
-          <div className="mt-6 border-t border-[#94B3FF]/[0.1] pt-4 text-center">
-            <HashLink to="/room/local" className="text-xs font-semibold text-[#93A4C8] hover:text-[#4D8DFF] no-underline">
-              متابعة مباشرة إلى السبورة الحرة المحلية بدون تسجيل ←
+          <div className="mt-6 border-t border-[#38BDF8]/[0.1] pt-3 text-center">
+            <HashLink
+              to="/room/local"
+              className="inline-flex min-h-[44px] items-center px-2 text-sm font-semibold text-[#A8B6D8] hover:text-[#38BDF8] no-underline"
+            >
+              عايز تجرّب الأول؟ جرّب السبورة من غير حساب ←
             </HashLink>
           </div>
         </div>

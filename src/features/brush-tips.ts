@@ -286,7 +286,7 @@ export function buildBrushGeom(e: NbElement, overrideTip?: BrushTipId): BrushGeo
   const sw = Math.max(0.5, e.strokeWidth || 1);
   const baseW = Math.max(3.5, sw * 3.4);
   const effCol = effectiveStroke(e);
-  const col = !effCol || effCol === 'transparent' ? '#7aa2ff' : effCol;
+  const col = !effCol || effCol === 'transparent' ? '#2E7CF6' : effCol;
   const opacity = (e.opacity == null ? 100 : e.opacity) / 100;
   const pts = smoothSubdivide(rawPts, tip === 'chalk' ? 4.5 : 3.2);
 
@@ -620,7 +620,7 @@ export function scheduleCommitNewBrushStrokes(elements: NbElement[], appState: N
           ? eff
           : curState.currentItemStrokeColor && curState.currentItemStrokeColor !== 'transparent'
             ? curState.currentItemStrokeColor
-            : '#e7e9f0';
+            : '#F4F7FF';
       return bump({
         ...e,
         strokeColor: 'transparent',
@@ -653,7 +653,7 @@ export function applyBrushTipToElements(tip: BrushTipId, targets: NbElement[]): 
     const a = animOf(e);
     const hasAnimMask = Boolean(a && a.mask);
     const curEff = effectiveStroke(e);
-    const resolvedOrig = curEff && curEff !== 'transparent' ? curEff : '#e7e9f0';
+    const resolvedOrig = curEff && curEff !== 'transparent' ? curEff : '#F4F7FF';
     if (tip === 'classic') {
       const nextCustom = { ...(e.customData || {}) };
       delete nextCustom.nbBrush;
@@ -764,7 +764,7 @@ export function renderBrushPreviewSvg(tip: BrushTipId): string {
     }
     case 'fountain_pen': {
       const d = variableWidthPolygonPath([[8, 16], [20, 10], [34, 14], [48, 17], [64, 8], [76, 12], [85, 10]], 4.2);
-      return `<svg viewBox="0 0 92 26"><path d="${d}" fill="#7aa2ff"/></svg>`;
+      return `<svg viewBox="0 0 92 26"><path d="${d}" fill="#2E7CF6"/></svg>`;
     }
     case 'highlighter':
       return `<svg viewBox="0 0 92 26"><path d="M10,13 L82,13" stroke="#facc15" stroke-width="11" stroke-linecap="square" stroke-opacity="0.45"/><line x1="12" y1="13" x2="80" y2="13" stroke="#fde047" stroke-width="1" stroke-opacity="0.5"/></svg>`;
@@ -780,6 +780,6 @@ export function renderBrushPreviewSvg(tip: BrushTipId): string {
     case 'neon_brush':
       return `<svg viewBox="0 0 92 26"><path d="${wave}" fill="none" stroke="#38bdf8" stroke-width="7.5" stroke-linecap="round" stroke-opacity="0.42"/><path d="${wave}" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-opacity="0.85"/><path d="${wave}" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg>`;
     case 'double_calligraphy':
-      return `<svg viewBox="0 0 92 26"><path d="M8,10 Q32,4 50,11 T84,8" fill="none" stroke="#5fd4a0" stroke-width="2" stroke-linecap="round"/><path d="M8,17 Q32,11 50,18 T84,15" fill="none" stroke="#5fd4a0" stroke-width="2" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 92 26"><path d="M8,10 Q32,4 50,11 T84,8" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round"/><path d="M8,17 Q32,11 50,18 T84,15" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round"/></svg>`;
   }
 }

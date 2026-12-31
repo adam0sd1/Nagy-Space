@@ -22,7 +22,7 @@ export function newEl(extra?: Partial<NbElement>): NbElement {
       width: 100,
       height: 100,
       angle: 0,
-      strokeColor: '#e7e9f0',
+      strokeColor: '#F4F7FF',
       backgroundColor: 'transparent',
       fillStyle: 'solid',
       strokeWidth: 1,

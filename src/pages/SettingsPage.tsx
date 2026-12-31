@@ -50,7 +50,7 @@ export const SettingsPage: React.FC = () => {
 
   const refreshDevices = useCallback(async () => {
     if (!navigator.mediaDevices?.enumerateDevices) {
-      setDeviceErr('المتصفح الحالي لا يدعم واجهة أجهزة الصوت والفيديو.');
+      setDeviceErr('المتصفح ده مش بيدعم الصوت والكاميرا. جرّب متصفح تاني عشان حصتك تشتغل صح.');
       return;
     }
     try {
@@ -70,7 +70,7 @@ export const SettingsPage: React.FC = () => {
         saveMediaPrefs({ audioInputId: selectedAudioId, videoInputId: nextId });
       }
     } catch {
-      setDeviceErr('تعذر قراءة قائمة الأجهزة المتصلة.');
+      setDeviceErr('مقدرناش نقرا أجهزتك. حدّث الصفحة وجرّب تاني.');
     }
   }, [selectedAudioId, selectedVideoId]);
 
@@ -139,7 +139,7 @@ export const SettingsPage: React.FC = () => {
       };
       micRafRef.current = requestAnimationFrame(tick);
     } catch (err: any) {
-      setDeviceErr(err?.message || 'تم رفض إذن الميكروفون أو تعذر تشغيله. تحقق من أذونات المتصفح.');
+      setDeviceErr('الميكروفون مش شغال. اسمح للمتصفح باستخدامه وجرّب تاني.');
       stopMicTest();
     }
   };
@@ -165,7 +165,7 @@ export const SettingsPage: React.FC = () => {
         }
       });
     } catch (err: any) {
-      setDeviceErr(err?.message || 'تم رفض إذن الكاميرا أو تعذر فتحها. تحقق من أذونات المتصفح.');
+      setDeviceErr('الكاميرا مش شغالة. اسمح للمتصفح باستخدامها وجرّب تاني.');
       stopCamTest();
     }
   };
@@ -192,7 +192,7 @@ export const SettingsPage: React.FC = () => {
         }
       });
     } catch (err: any) {
-      setDeviceErr(err?.message || 'لم يتم منح إذن مشاركة الشاشة أو تم إلغاء الاختيار.');
+      setDeviceErr('مشاركة الشاشة مكملتش. جرّب تاني واختار الشاشة اللي عايز تعرضها.');
       stopScreenTest();
     }
   };
@@ -230,38 +230,38 @@ export const SettingsPage: React.FC = () => {
   }, [activeTab]);
 
   return (
-    <main dir="rtl" className="min-h-[calc(100vh-4rem)] bg-[#070B16] px-4 py-10 text-[#EEF2FF] sm:px-6">
+    <main dir="rtl" className="min-h-[calc(100vh-4rem)] nb-starfield bg-[#050A18] px-4 py-10 text-[#F4F7FF] sm:px-6">
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-extrabold text-[#EEF2FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-              الإعدادات العامة
+            <h1 className="text-2xl font-extrabold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+              إعداداتي
             </h1>
-            <p className="mt-1 text-sm text-[#93A4C8]">
-              فحص الميكروفون والكاميرا، وتخصيص لوحات السبورة والخطوط العربية والأدوات.
+            <p className="mt-1 text-sm leading-relaxed text-[#A8B6D8]">
+              ظبط صوتك وكاميرتك وسبورتك في Nagy-Space قبل ما حصتك تبدأ، عشان تدخل وانت جاهز.
             </p>
           </div>
 
-          <div className="inline-flex rounded-xl border border-[#94B3FF]/15 bg-[#0F172C] p-1 self-start">
+          <div className="inline-flex rounded-xl border border-[#38BDF8]/15 bg-[#0A1226] p-1 self-start">
             <button
               type="button"
               onClick={() => setActiveTab('av')}
-              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
-                activeTab === 'av' ? 'bg-[#2D7DFF] text-white' : 'text-[#93A4C8] hover:text-[#EEF2FF]'
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 text-sm font-bold transition-colors cursor-pointer ${
+                activeTab === 'av' ? 'bg-[#2E7CF6] text-white' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
               }`}
             >
-              <Mic className="h-3.5 w-3.5" />
-              <span>الصوت والكاميرا</span>
+              <Mic className="h-4 w-4" />
+              <span>صوتي وكاميرتي</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('board')}
-              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
-                activeTab === 'board' ? 'bg-[#2D7DFF] text-white' : 'text-[#93A4C8] hover:text-[#EEF2FF]'
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 text-sm font-bold transition-colors cursor-pointer ${
+                activeTab === 'board' ? 'bg-[#2E7CF6] text-white' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
               }`}
             >
-              <Sliders className="h-3.5 w-3.5" />
-              <span>السبورة والخطوط والأدوات</span>
+              <Sliders className="h-4 w-4" />
+              <span>سبورتي وأدواتي</span>
             </button>
           </div>
         </div>
@@ -269,47 +269,48 @@ export const SettingsPage: React.FC = () => {
         {activeTab === 'av' ? (
           <div className="space-y-6">
             {deviceErr && (
-              <div className="rounded-xl border border-[#ff7b7b]/30 bg-[#ff7b7b]/10 p-3.5 text-xs text-[#ff7b7b]">
+              <div className="rounded-xl border border-[#FB7185]/30 bg-[#FB7185]/10 p-3.5 text-sm leading-relaxed text-[#FB7185]">
                 {deviceErr}
               </div>
             )}
 
             <div className="grid gap-6 lg:grid-cols-2">
               {/* Microphone Card */}
-              <section className="rounded-2xl border border-white/10 bg-[#161922] p-5 space-y-4">
+              <section className="nb-card p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <Mic className="h-4 w-4 text-[#7aa2ff]" />
-                    <h2 className="text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                      الميكروفون ومستوى الصوت
+                    <Mic className="h-4 w-4 text-[#38BDF8]" />
+                    <h2 className="text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                      صوتك والميكروفون
                     </h2>
                   </div>
                   <div className="flex items-center gap-2">
                     <span
-                      className={`text-[11px] font-semibold ${
+                      className={`text-xs font-semibold ${
                         micPerm === 'granted'
-                          ? 'text-[#5fd4a0]'
+                          ? 'text-[#34D399]'
                           : micPerm === 'denied'
-                          ? 'text-[#ff7b7b]'
-                          : 'text-[#8b93a7]'
+                          ? 'text-[#FB7185]'
+                          : 'text-[#A8B6D8]'
                       }`}
                     >
-                      {micPerm === 'granted' ? 'مصرّح به' : micPerm === 'denied' ? 'مرفوض' : 'يُطلب عند التشغيل'}
+                      {micPerm === 'granted' ? 'جاهز' : micPerm === 'denied' ? 'محظور من المتصفح' : 'هنطلب إذنك عند التشغيل'}
                     </span>
                     <button
                       type="button"
                       onClick={() => void refreshDevices()}
-                      title="تحديث الأجهزة"
-                      className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 bg-[#1f2331] text-[#8b93a7] hover:text-[#e7e9f0] cursor-pointer"
+                      title="حدّث قائمة الأجهزة"
+                      aria-label="حدّث قائمة الأجهزة"
+                      className="grid h-11 w-11 place-items-center rounded-lg border border-white/10 bg-[#101B36] text-[#A8B6D8] hover:text-[#F4F7FF] cursor-pointer"
                     >
-                      <RefreshCw className="h-3.5 w-3.5" />
+                      <RefreshCw className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="sel-mic" className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
-                    مصدر الإدخال الصوتي
+                  <label htmlFor="sel-mic" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
+                    اختر الميكروفون
                   </label>
                   <select
                     id="sel-mic"
@@ -320,7 +321,7 @@ export const SettingsPage: React.FC = () => {
                       saveMediaPrefs({ audioInputId: val, videoInputId: selectedVideoId });
                       if (micTesting) stopMicTest();
                     }}
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                    className="h-12 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-base text-[#F4F7FF] focus:border-[#38BDF8] focus:outline-none"
                   >
                     {audioDevices.length ? (
                       audioDevices.map((d, i) => (
@@ -334,18 +335,18 @@ export const SettingsPage: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="space-y-2 rounded-xl border border-white/[0.06] bg-[#0f1117] p-3.5">
-                  <div className="flex items-center justify-between text-xs text-[#8b93a7]">
-                    <span>مؤشر التقاط الصوت المباشر</span>
-                    <span className="font-mono nb-tabular text-[#7aa2ff]">{micLevel}%</span>
+                <div className="space-y-2 rounded-xl border border-white/[0.06] bg-[#050A18] p-3.5">
+                  <div className="flex items-center justify-between text-sm text-[#A8B6D8]">
+                    <span>مستوى صوتك دلوقتي</span>
+                    <span className="font-mono nb-tabular text-[#38BDF8]">{micLevel}%</span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#1f2331]">
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#101B36]">
                     <div
                       className="h-full rounded-full transition-[width] duration-75"
                       style={{
                         width: `${micLevel}%`,
                         background:
-                          micLevel > 75 ? '#f2c25b' : micLevel > 25 ? '#5fd4a0' : '#7aa2ff'
+                          micLevel > 75 ? '#FBBF24' : micLevel > 25 ? '#34D399' : '#2E7CF6'
                       }}
                     />
                   </div>
@@ -354,45 +355,45 @@ export const SettingsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => (micTesting ? stopMicTest() : void startMicTest())}
-                  className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                  className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors cursor-pointer ${
                     micTesting
-                      ? 'border border-[#ff7b7b]/40 bg-[#ff7b7b]/15 text-[#ff7b7b]'
-                      : 'bg-[#7aa2ff] text-[#0b1020] hover:brightness-110'
+                      ? 'border border-[#FB7185]/40 bg-[#FB7185]/15 text-[#FB7185]'
+                      : 'bg-[#2E7CF6] text-white hover:brightness-110'
                   }`}
                 >
                   {micTesting ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                  <span>{micTesting ? 'إيقاف اختبار الميكروفون' : 'بدء اختبار الميكروفون'}</span>
+                  <span>{micTesting ? 'وقّف اختبار الصوت' : 'جرّب صوتك'}</span>
                 </button>
               </section>
 
               {/* Camera Card */}
-              <section className="rounded-2xl border border-white/10 bg-[#161922] p-5 space-y-4">
+              <section className="nb-card p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <Video className="h-4 w-4 text-[#5fd4a0]" />
-                    <h2 className="text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                      الكاميرا والمعاينة المرئية
+                    <Video className="h-4 w-4 text-[#34D399]" />
+                    <h2 className="text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                      كاميرتك
                     </h2>
                   </div>
                   <div className="flex items-center gap-2">
                     <span
-                      className={`text-[11px] font-semibold ${
+                      className={`text-xs font-semibold ${
                         camPerm === 'granted'
-                          ? 'text-[#5fd4a0]'
+                          ? 'text-[#34D399]'
                           : camPerm === 'denied'
-                          ? 'text-[#ff7b7b]'
-                          : 'text-[#8b93a7]'
+                          ? 'text-[#FB7185]'
+                          : 'text-[#A8B6D8]'
                       }`}
                     >
-                      {camPerm === 'granted' ? 'مصرّح بها' : camPerm === 'denied' ? 'مرفوضة' : 'تُطلب عند التشغيل'}
+                      {camPerm === 'granted' ? 'جاهزة' : camPerm === 'denied' ? 'محظورة من المتصفح' : 'هنطلب إذنك عند التشغيل'}
                     </span>
-                    {camInfo && <span className="font-mono text-[11px] text-[#8b93a7] nb-tabular">{camInfo}</span>}
+                    {camInfo && <span className="font-mono text-xs text-[#A8B6D8] nb-tabular">{camInfo}</span>}
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="sel-cam" className="mb-1.5 block text-xs font-semibold text-[#8b93a7]">
-                    جهاز الكاميرا
+                  <label htmlFor="sel-cam" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
+                    اختر الكاميرا
                   </label>
                   <select
                     id="sel-cam"
@@ -403,7 +404,7 @@ export const SettingsPage: React.FC = () => {
                       saveMediaPrefs({ audioInputId: selectedAudioId, videoInputId: val });
                       if (camTesting) stopCamTest();
                     }}
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0] focus:border-[#7aa2ff] focus:outline-none"
+                    className="h-12 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-base text-[#F4F7FF] focus:border-[#38BDF8] focus:outline-none"
                   >
                     {videoDevices.length ? (
                       videoDevices.map((d, i) => (
@@ -417,7 +418,7 @@ export const SettingsPage: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/[0.06] bg-[#0f1117] grid place-items-center">
+                <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/[0.06] bg-[#050A18] grid place-items-center">
                   <video
                     ref={videoElRef}
                     autoPlay
@@ -426,9 +427,9 @@ export const SettingsPage: React.FC = () => {
                     className={`h-full w-full object-cover ${camTesting ? 'block' : 'hidden'}`}
                   />
                   {!camTesting && (
-                    <div className="flex flex-col items-center gap-2 text-xs text-[#5b6378]">
+                    <div className="flex flex-col items-center gap-2 px-4 text-center text-sm text-[#A8B6D8]">
                       <VideoOff className="h-6 w-6" />
-                      <span>اضغط «تشغيل المعاينة» للتحقق من الصورة</span>
+                      <span>شغّل الكاميرا وشوف صورتك قبل الحصة</span>
                     </div>
                   )}
                 </div>
@@ -436,48 +437,48 @@ export const SettingsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => (camTesting ? stopCamTest() : void startCamTest())}
-                  className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                  className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors cursor-pointer ${
                     camTesting
-                      ? 'border border-[#ff7b7b]/40 bg-[#ff7b7b]/15 text-[#ff7b7b]'
-                      : 'border border-white/15 bg-[#1f2331] text-[#e7e9f0] hover:bg-[#282d3e]'
+                      ? 'border border-[#FB7185]/40 bg-[#FB7185]/15 text-[#FB7185]'
+                      : 'border border-white/15 bg-[#101B36] text-[#F4F7FF]'
                   }`}
                 >
-                  {camTesting ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4 text-[#5fd4a0]" />}
+                  {camTesting ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4 text-[#34D399]" />}
                   <span>
                     {camTesting
-                      ? 'إيقاف الكاميرا'
+                      ? 'وقّف الكاميرا'
                       : camPerm === 'granted'
-                      ? 'تشغيل المعاينة'
-                      : 'طلب الإذن وتشغيل المعاينة'}
+                      ? 'شغّل كاميرتي'
+                      : 'اسمح وشغّل كاميرتي'}
                   </span>
                 </button>
               </section>
             </div>
 
             {/* Screen Share On-Demand Permission & Preview Card */}
-            <section className="rounded-2xl border border-white/10 bg-[#161922] p-5 space-y-4">
+            <section className="nb-card p-5 space-y-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2.5">
-                  <MonitorUp className="h-4 w-4 text-[#7aa2ff]" />
+                  <MonitorUp className="h-4 w-4 text-[#38BDF8]" />
                   <div>
-                    <h2 className="text-base font-bold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                      مشاركة الشاشة (عند الاستخدام)
+                    <h2 className="text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+                      مشاركة شاشتك
                     </h2>
-                    <p className="text-xs text-[#8b93a7]">
-                      يُطلب إذن مشاركة الشاشة من المتصفح لحظة النقر فقط لاختيار النافذة أو الشاشة المطلوبة.
+                    <p className="text-sm leading-relaxed text-[#A8B6D8]">
+                      لما تضغط الزر، المتصفح هيطلب منك تختار الشاشة أو النافذة اللي عايز تعرضها.
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  {screenInfo && <span className="font-mono text-[11px] text-[#8b93a7] nb-tabular">{screenInfo}</span>}
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#8b93a7]">
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#7aa2ff]" />
-                    <span>يُطلب عند المشاركة</span>
+                  {screenInfo && <span className="font-mono text-xs text-[#A8B6D8] nb-tabular">{screenInfo}</span>}
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A8B6D8]">
+                    <ShieldCheck className="h-4 w-4 text-[#38BDF8]" />
+                    <span>هنطلب إذنك عند المشاركة</span>
                   </span>
                 </div>
               </div>
 
-              <div className="relative aspect-video max-h-64 w-full overflow-hidden rounded-xl border border-white/[0.06] bg-[#0f1117] grid place-items-center">
+              <div className="relative aspect-video max-h-64 w-full overflow-hidden rounded-xl border border-white/[0.06] bg-[#050A18] grid place-items-center">
                 <video
                   ref={screenElRef}
                   autoPlay
@@ -486,9 +487,9 @@ export const SettingsPage: React.FC = () => {
                   className={`h-full w-full object-contain ${screenTesting ? 'block' : 'hidden'}`}
                 />
                 {!screenTesting && (
-                  <div className="flex flex-col items-center gap-2 text-xs text-[#5b6378]">
+                  <div className="flex flex-col items-center gap-2 px-4 text-center text-sm text-[#A8B6D8]">
                     <MonitorOff className="h-6 w-6" />
-                    <span>اضغط «طلب الإذن ومشاركة الشاشة» لاختبار العرض</span>
+                    <span>جرّب مشاركة شاشتك هنا قبل الحصة</span>
                   </div>
                 )}
               </div>
@@ -496,19 +497,19 @@ export const SettingsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => (screenTesting ? stopScreenTest() : void startScreenTest())}
-                className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl text-xs font-bold transition-colors cursor-pointer sm:w-auto sm:px-6 ${
+                className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors cursor-pointer sm:w-auto sm:px-6 ${
                   screenTesting
-                    ? 'border border-[#ff7b7b]/40 bg-[#ff7b7b]/15 text-[#ff7b7b]'
-                    : 'border border-white/15 bg-[#1f2331] text-[#e7e9f0] hover:bg-[#282d3e]'
+                    ? 'border border-[#FB7185]/40 bg-[#FB7185]/15 text-[#FB7185]'
+                    : 'border border-white/15 bg-[#101B36] text-[#F4F7FF]'
                 }`}
               >
-                {screenTesting ? <MonitorOff className="h-4 w-4" /> : <MonitorUp className="h-4 w-4 text-[#7aa2ff]" />}
-                <span>{screenTesting ? 'إيقاف مشاركة الشاشة' : 'طلب الإذن ومشاركة الشاشة'}</span>
+                {screenTesting ? <MonitorOff className="h-4 w-4" /> : <MonitorUp className="h-4 w-4 text-[#38BDF8]" />}
+                <span>{screenTesting ? 'وقّف مشاركة الشاشة' : 'جرّب مشاركة شاشتك'}</span>
               </button>
             </section>
           </div>
         ) : (
-          <section className="rounded-2xl border border-white/10 bg-[#161922] p-5 sm:p-6">
+          <section className="nb-card p-5 sm:p-6">
             <div ref={boardHostRef} className="nb-settings-embedded" />
           </section>
         )}

@@ -231,7 +231,7 @@ export function insertAiDiagram(diagram: any): void {
     const height = Math.max(64, Math.min(200, Number(n.height) || 88));
     const x = (Number(n.x) || 0) + dx;
     const y = (Number(n.y) || 0) + dy;
-    const strokeColor = /^#[0-9a-f]{3,8}$/i.test(n.strokeColor || '') ? n.strokeColor : '#7aa2ff';
+    const strokeColor = /^#[0-9a-f]{3,8}$/i.test(n.strokeColor || '') ? n.strokeColor : '#2E7CF6';
     const backgroundColor = /^#[0-9a-f]{3,8}$/i.test(n.backgroundColor || '') ? n.backgroundColor : '#1b2438';
     const shapeId = uid();
     const textId = uid();
@@ -272,7 +272,7 @@ export function insertAiDiagram(diagram: any): void {
       verticalAlign: 'middle',
       lineHeight: 1.25,
       baseline: Math.round(fontSize * 0.9),
-      strokeColor: '#e7e9f0',
+      strokeColor: '#F4F7FF',
       backgroundColor: 'transparent',
       containerId: shapeId,
       autoResize: true,
@@ -308,7 +308,7 @@ export function insertAiDiagram(diagram: any): void {
         [0, 0],
         [ex - sx, ey - sy]
       ],
-      strokeColor: '#8b93a7',
+      strokeColor: '#A8B6D8',
       strokeWidth: 2,
       roughness: 0,
       roundness: { type: 2 },

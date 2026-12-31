@@ -1044,7 +1044,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
       <FloatingWindow
         id="camera"
         title="الكاميرا"
-        icon={<Video className="h-3.5 w-3.5 text-[#5fd4a0]" />}
+        icon={<Video className="h-3.5 w-3.5 text-[#34D399]" />}
         open={camActive}
         onClose={() => {
           stopCamera();
@@ -1053,14 +1053,14 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
         defaultLayout={{ x: defaultCamX, y: defaultCamY, w: 310, h: 245 }}
         minW={220}
         minH={175}
-        bodyClassName="!p-0 !flex !flex-col !overflow-hidden bg-[#0b0d12]"
+        bodyClassName="!p-0 !flex !flex-col !overflow-hidden bg-[#050A18]"
         headerExtra={
           camInfo ? (
-            <span className="font-mono text-[10px] text-[#8b93a7] nb-tabular px-1">{camInfo}</span>
+            <span className="font-mono text-[12px] text-[#A8B6D8] nb-tabular px-1">{camInfo}</span>
           ) : null
         }
       >
-        <div className="relative flex-1 min-h-0 bg-[#0b0d12]">
+        <div className="relative flex-1 min-h-0 bg-[#050A18]">
           <video
             ref={camVideoRef}
             autoPlay
@@ -1069,14 +1069,14 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
             className="h-full w-full object-cover"
           />
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-[#161922] px-2.5 py-1.5 text-[11px]">
+        <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-[#0A1226] px-2.5 py-1.5 text-[12px]">
           <button
             type="button"
             onClick={() => (micActive ? stopMic() : void startMic())}
             className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold transition-colors cursor-pointer ${
               micActive
-                ? 'bg-[#5fd4a0]/15 text-[#5fd4a0]'
-                : 'bg-[#1f2331] text-[#c5cce0] hover:bg-[#282d3e]'
+                ? 'bg-[#34D399]/15 text-[#34D399]'
+                : 'bg-[#101B36] text-[#C9D6F5] hover:bg-[#16244A]'
             }`}
           >
             {micActive ? <Mic className="h-3.5 w-3.5" /> : <MicOff className="h-3.5 w-3.5" />}
@@ -1088,7 +1088,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
               stopCamera();
               toast('تم إيقاف الكاميرا');
             }}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#ff7b7b]/15 px-2.5 py-1 font-semibold text-[#ff7b7b] hover:bg-[#ff7b7b]/25 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#FB7185]/15 px-2.5 py-1 font-semibold text-[#FB7185] hover:bg-[#FB7185]/25 cursor-pointer"
           >
             <VideoOff className="h-3.5 w-3.5" />
             <span>إيقاف</span>
@@ -1100,7 +1100,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
       <FloatingWindow
         id="screen"
         title="مشاركة الشاشة"
-        icon={<MonitorUp className="h-3.5 w-3.5 text-[#7aa2ff]" />}
+        icon={<MonitorUp className="h-3.5 w-3.5 text-[#2E7CF6]" />}
         open={screenActive}
         onClose={() => {
           stopScreen();
@@ -1109,14 +1109,14 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
         defaultLayout={{ x: defaultScreenX, y: defaultScreenY, w: 500, h: 350 }}
         minW={280}
         minH={220}
-        bodyClassName="!p-0 !flex !flex-col !overflow-hidden bg-[#0b0d12]"
+        bodyClassName="!p-0 !flex !flex-col !overflow-hidden bg-[#050A18]"
         headerExtra={
           screenInfo ? (
-            <span className="font-mono text-[10px] text-[#8b93a7] nb-tabular px-1">{screenInfo}</span>
+            <span className="font-mono text-[12px] text-[#A8B6D8] nb-tabular px-1">{screenInfo}</span>
           ) : null
         }
       >
-        <div className="relative flex-1 min-h-0 bg-[#0b0d12]">
+        <div className="relative flex-1 min-h-0 bg-[#050A18]">
           <video
             ref={screenVideoRef}
             autoPlay
@@ -1125,17 +1125,17 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
             className="h-full w-full object-contain"
           />
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-[#161922] px-2.5 py-1.5 text-[11px]">
-          <span className="truncate text-[#8b93a7]" title={screenSourceLabel}>
-            المصدر: <b className="text-[#e7e9f0]">{screenSourceLabel}</b>
+        <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-[#0A1226] px-2.5 py-1.5 text-[12px]">
+          <span className="truncate text-[#A8B6D8]" title={screenSourceLabel}>
+            المصدر: <b className="text-[#F4F7FF]">{screenSourceLabel}</b>
           </span>
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => void startScreenShare()}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#1f2331] px-2.5 py-1 font-semibold text-[#e7e9f0] hover:bg-[#282d3e] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#101B36] px-2.5 py-1 font-semibold text-[#F4F7FF] hover:bg-[#16244A] cursor-pointer"
             >
-              <RefreshCw className="h-3 w-3 text-[#7aa2ff]" />
+              <RefreshCw className="h-3 w-3 text-[#2E7CF6]" />
               <span>تبديل</span>
             </button>
             <button
@@ -1144,7 +1144,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                 stopScreen();
                 toast('تم إيقاف مشاركة الشاشة');
               }}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#ff7b7b]/15 px-2.5 py-1 font-semibold text-[#ff7b7b] hover:bg-[#ff7b7b]/25 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#FB7185]/15 px-2.5 py-1 font-semibold text-[#FB7185] hover:bg-[#FB7185]/25 cursor-pointer"
             >
               <MonitorOff className="h-3 w-3" />
               <span>إيقاف</span>
@@ -1157,7 +1157,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
       <FloatingWindow
         id="chat"
         title="شات المجموعة والمعلم"
-        icon={<MessageSquare className="h-3.5 w-3.5 text-[#7aa2ff]" />}
+        icon={<MessageSquare className="h-3.5 w-3.5 text-[#2E7CF6]" />}
         open={chatOpen}
         onClose={() => setChatOpen(false)}
         defaultLayout={{ x: defaultChatX, y: defaultChatY, w: 350, h: 460 }}
@@ -1166,19 +1166,19 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
         stopKeyboardPropagation
         bodyClassName="!p-0 !flex !flex-col !overflow-hidden"
         headerExtra={
-          <span className="font-mono text-[10px] text-[#8b93a7] nb-tabular px-1">
+          <span className="font-mono text-[12px] text-[#A8B6D8] nb-tabular px-1">
             {messages.length}
           </span>
         }
       >
         {/* Filter & Audience Bar */}
-        <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#161922]/80 px-2.5 py-2 shrink-0">
-          <div className="flex items-center gap-1 rounded-lg bg-[#0f1117] p-0.5 text-[11px]">
+        <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#0A1226]/80 px-2.5 py-2 shrink-0">
+          <div className="flex items-center gap-1 rounded-lg bg-[#050A18] p-0.5 text-[12px]">
             <button
               type="button"
               onClick={() => setChatFilter('all')}
               className={`rounded-md px-2 py-1 font-semibold transition-colors cursor-pointer ${
-                chatFilter === 'all' ? 'bg-[#1f2331] text-[#e7e9f0]' : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                chatFilter === 'all' ? 'bg-[#101B36] text-[#F4F7FF]' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
               }`}
             >
               الكل
@@ -1187,7 +1187,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
               type="button"
               onClick={() => setChatFilter('group')}
               className={`rounded-md px-2 py-1 font-semibold transition-colors cursor-pointer ${
-                chatFilter === 'group' ? 'bg-[#7aa2ff]/20 text-[#7aa2ff]' : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                chatFilter === 'group' ? 'bg-[#2E7CF6]/20 text-[#2E7CF6]' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
               }`}
             >
               المجموعة
@@ -1196,7 +1196,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
               type="button"
               onClick={() => setChatFilter('private')}
               className={`rounded-md px-2 py-1 font-semibold transition-colors cursor-pointer ${
-                chatFilter === 'private' ? 'bg-[#5fd4a0]/20 text-[#5fd4a0]' : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                chatFilter === 'private' ? 'bg-[#34D399]/20 text-[#34D399]' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
               }`}
             >
               {effectiveIsTeacher ? 'خاص / طالب' : 'المعلم'}
@@ -1207,7 +1207,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
               type="button"
               onClick={clearChat}
               title="مسح الشات"
-              className="grid h-7 w-7 place-items-center rounded-lg text-[#8b93a7] hover:bg-white/10 hover:text-[#ff7b7b] cursor-pointer"
+              className="grid h-7 w-7 place-items-center rounded-lg text-[#A8B6D8] hover:bg-white/10 hover:text-[#FB7185] cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -1220,7 +1220,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
           className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2.5 select-text"
         >
           {visibleMessages.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-xs text-[#5b6378] px-4">
+            <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-xs text-[#7286B3] px-4">
               <Users className="h-6 w-6 opacity-70" />
               <p className="leading-5">
                 لا توجد رسائل بعد في {chatFilter === 'private' ? (effectiveIsTeacher ? 'الرسائل الخاصة' : 'محادثة المعلم') : 'شات المجموعة'}. اكتب رسالتك بالأسفل للتواصل الفوري.
@@ -1232,18 +1232,18 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                 key={msg.id}
                 className={`flex flex-col gap-1 rounded-xl border p-2.5 text-xs ${
                   msg.isSelf
-                    ? 'border-[#7aa2ff]/30 bg-[#7aa2ff]/10'
-                    : 'border-white/10 bg-[#0f1117]/80'
+                    ? 'border-[#2E7CF6]/30 bg-[#2E7CF6]/10'
+                    : 'border-white/10 bg-[#050A18]/80'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 text-[10.5px]">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="font-bold text-[#e7e9f0] truncate">{msg.senderName}</span>
+                    <span className="font-bold text-[#F4F7FF] truncate">{msg.senderName}</span>
                     <span
                       className={`rounded px-1.5 py-0.5 text-[9.5px] font-semibold ${
                         msg.senderRole === 'teacher'
-                          ? 'bg-[#f2c25b]/15 text-[#f2c25b]'
-                          : 'bg-white/10 text-[#8b93a7]'
+                          ? 'bg-[#FBBF24]/15 text-[#FBBF24]'
+                          : 'bg-white/10 text-[#A8B6D8]'
                       }`}
                     >
                       {msg.senderRole === 'teacher' ? 'معلم' : msg.senderRole === 'student' ? 'طالب' : 'مشارك'}
@@ -1251,10 +1251,10 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                     <span
                       className={`rounded px-1.5 py-0.5 text-[9.5px] font-semibold ${
                         msg.target === 'student'
-                          ? 'bg-[#f2c25b]/15 text-[#f2c25b]'
+                          ? 'bg-[#FBBF24]/15 text-[#FBBF24]'
                           : msg.target === 'teacher'
-                          ? 'bg-[#5fd4a0]/15 text-[#5fd4a0]'
-                          : 'bg-[#7aa2ff]/15 text-[#7aa2ff]'
+                          ? 'bg-[#34D399]/15 text-[#34D399]'
+                          : 'bg-[#2E7CF6]/15 text-[#2E7CF6]'
                       }`}
                     >
                       {msg.target === 'student'
@@ -1266,12 +1266,12 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                         : 'للمجموعة'}
                     </span>
                   </div>
-                  <span className="font-mono text-[10px] text-[#5b6378] nb-tabular shrink-0">
+                  <span className="font-mono text-[12px] text-[#7286B3] nb-tabular shrink-0">
                     {formatChatTime(msg.createdAt)}
                   </span>
                 </div>
                 {msg.text && (
-                  <p className="whitespace-pre-wrap break-words leading-5 text-[#e7e9f0]">{msg.text}</p>
+                  <p className="whitespace-pre-wrap break-words leading-5 text-[#F4F7FF]">{msg.text}</p>
                 )}
                 {msg.attachments && msg.attachments.length > 0 && (
                   <div className="mt-1 space-y-1.5">
@@ -1285,13 +1285,13 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                       return (
                         <div
                           key={att.id}
-                          className="rounded-lg border border-white/10 bg-[#161922]/90 p-2 space-y-1.5"
+                          className="rounded-lg border border-white/10 bg-[#0A1226]/90 p-2 space-y-1.5"
                         >
                           {isImg && (
                             <img
                               src={safeUrl}
                               alt={att.name}
-                              className="max-h-40 w-full rounded-md object-contain bg-[#0b0d12]"
+                              className="max-h-40 w-full rounded-md object-contain bg-[#050A18]"
                             />
                           )}
                           {isVid && (
@@ -1303,7 +1303,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                                 e.currentTarget.volume = boardVolume01;
                                 e.currentTarget.muted = boardVolume01 <= 0;
                               }}
-                              className="max-h-44 w-full rounded-md bg-[#0b0d12]"
+                              className="max-h-44 w-full rounded-md bg-[#050A18]"
                             />
                           )}
                           {isAud && (
@@ -1318,13 +1318,13 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                               className="w-full h-8"
                             />
                           )}
-                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <div className="flex items-center justify-between gap-2 text-[12px]">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <AttIcon className="h-3.5 w-3.5 shrink-0 text-[#7aa2ff]" />
-                              <span className="truncate font-semibold text-[#e7e9f0]" title={att.name}>
+                              <AttIcon className="h-3.5 w-3.5 shrink-0 text-[#2E7CF6]" />
+                              <span className="truncate font-semibold text-[#F4F7FF]" title={att.name}>
                                 {att.name}
                               </span>
-                              <span className="font-mono text-[10px] text-[#8b93a7] nb-tabular shrink-0">
+                              <span className="font-mono text-[12px] text-[#A8B6D8] nb-tabular shrink-0">
                                 {formatFileSize(att.size)}
                               </span>
                             </div>
@@ -1335,7 +1335,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title="تنزيل الملف"
-                                className="inline-flex h-6 items-center gap-1 rounded-md bg-white/10 px-2 text-[10px] font-semibold text-[#e7e9f0] hover:bg-[#7aa2ff] hover:text-[#0b1020] shrink-0"
+                                className="inline-flex h-6 items-center gap-1 rounded-md bg-white/10 px-2 text-[12px] font-semibold text-[#F4F7FF] hover:bg-[#2E7CF6] hover:text-[#050A18] shrink-0"
                               >
                                 <Download className="h-3 w-3" />
                                 <span>تنزيل</span>
@@ -1353,15 +1353,15 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
         </div>
 
         {/* Composer */}
-        <div className="border-t border-white/10 bg-[#161922] p-2.5 space-y-2 shrink-0">
-          <div className="flex items-center justify-between gap-2 text-[11px] text-[#8b93a7]">
+        <div className="border-t border-white/10 bg-[#0A1226] p-2.5 space-y-2 shrink-0">
+          <div className="flex items-center justify-between gap-2 text-[12px] text-[#A8B6D8]">
             <span>إرسال إلى:</span>
-            <div className="flex items-center gap-1 rounded-lg bg-[#0f1117] p-0.5">
+            <div className="flex items-center gap-1 rounded-lg bg-[#050A18] p-0.5">
               <button
                 type="button"
                 onClick={() => setChatTarget('group')}
                 className={`rounded-md px-2.5 py-1 font-semibold transition-colors cursor-pointer ${
-                  chatTarget === 'group' ? 'bg-[#7aa2ff] text-[#0b1020]' : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                  chatTarget === 'group' ? 'bg-[#2E7CF6] text-[#050A18]' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
                 }`}
               >
                 المجموعة
@@ -1371,7 +1371,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                   type="button"
                   onClick={() => setChatTarget('student')}
                   className={`rounded-md px-2.5 py-1 font-semibold transition-colors cursor-pointer ${
-                    chatTarget === 'student' ? 'bg-[#f2c25b] text-[#0b1020]' : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                    chatTarget === 'student' ? 'bg-[#FBBF24] text-[#050A18]' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
                   }`}
                 >
                   طالب محدد
@@ -1381,7 +1381,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                   type="button"
                   onClick={() => setChatTarget('teacher')}
                   className={`rounded-md px-2.5 py-1 font-semibold transition-colors cursor-pointer ${
-                    chatTarget === 'teacher' ? 'bg-[#5fd4a0] text-[#0b1020]' : 'text-[#8b93a7] hover:text-[#e7e9f0]'
+                    chatTarget === 'teacher' ? 'bg-[#34D399] text-[#050A18]' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
                   }`}
                 >
                   المعلم
@@ -1396,7 +1396,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                 <select
                   value={selectedStudentId}
                   onChange={(e) => setSelectedStudentId(e.target.value)}
-                  className="h-8 w-full rounded-lg border border-[#f2c25b]/35 bg-[#0f1117] px-2.5 text-xs text-[#e7e9f0] focus:border-[#f2c25b] focus:outline-none"
+                  className="h-8 w-full rounded-lg border border-[#FBBF24]/35 bg-[#050A18] px-2.5 text-xs text-[#F4F7FF] focus:border-[#FBBF24] focus:outline-none"
                 >
                   {students.map((s) => (
                     <option key={s.userId} value={s.userId}>
@@ -1406,7 +1406,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                   ))}
                 </select>
               ) : (
-                <div className="w-full rounded-lg border border-white/10 bg-[#0f1117] px-2.5 py-1.5 text-[11px] text-[#8b93a7]">
+                <div className="w-full rounded-lg border border-white/10 bg-[#050A18] px-2.5 py-1.5 text-[12px] text-[#A8B6D8]">
                   لا يوجد طلاب منضمون في الغرفة حالياً لاختيار طالب
                 </div>
               )}
@@ -1418,20 +1418,20 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
               {pendingFiles.map((f, idx) => (
                 <div
                   key={`${f.name}-${idx}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#7aa2ff]/35 bg-[#7aa2ff]/10 px-2 py-1 text-[10.5px] text-[#e7e9f0] max-w-full"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#2E7CF6]/35 bg-[#2E7CF6]/10 px-2 py-1 text-[10.5px] text-[#F4F7FF] max-w-full"
                 >
-                  <Paperclip className="h-3 w-3 shrink-0 text-[#7aa2ff]" />
+                  <Paperclip className="h-3 w-3 shrink-0 text-[#2E7CF6]" />
                   <span className="truncate max-w-[140px]" title={f.name}>
                     {f.name}
                   </span>
-                  <span className="font-mono text-[9.5px] text-[#8b93a7] nb-tabular shrink-0">
+                  <span className="font-mono text-[9.5px] text-[#A8B6D8] nb-tabular shrink-0">
                     {formatFileSize(f.size)}
                   </span>
                   <button
                     type="button"
                     onClick={() => setPendingFiles((prev) => prev.filter((_, i) => i !== idx))}
                     title="إزالة المرفق"
-                    className="text-[#8b93a7] hover:text-[#ff7b7b] cursor-pointer"
+                    className="text-[#A8B6D8] hover:text-[#FB7185] cursor-pointer"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -1455,9 +1455,9 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
           />
 
           {isRecordingVoice && (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-[#ff7b7b]/40 bg-[#ff7b7b]/12 px-2.5 py-1.5 text-[11px]">
-              <div className="flex items-center gap-2 font-semibold text-[#ff7b7b]">
-                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#ff7b7b]" />
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-[#FB7185]/40 bg-[#FB7185]/12 px-2.5 py-1.5 text-[12px]">
+              <div className="flex items-center gap-2 font-semibold text-[#FB7185]">
+                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#FB7185]" />
                 <span>جارٍ تسجيل رسالة صوتية…</span>
                 <span className="font-mono nb-tabular">
                   {String(Math.floor(voiceRecordSec / 60)).padStart(2, '0')}:
@@ -1468,7 +1468,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                 <button
                   type="button"
                   onClick={() => void attachRecordedVoice()}
-                  className="inline-flex h-6 items-center gap-1 rounded bg-[#1f2331] px-2 text-[10px] font-semibold text-[#e7e9f0] hover:bg-[#282d3e] cursor-pointer"
+                  className="inline-flex h-6 items-center gap-1 rounded bg-[#101B36] px-2 text-[12px] font-semibold text-[#F4F7FF] hover:bg-[#16244A] cursor-pointer"
                 >
                   <Square className="h-2.5 w-2.5 fill-current" />
                   <span>إيقاف</span>
@@ -1477,7 +1477,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                   type="button"
                   onClick={cancelVoiceRecording}
                   title="إلغاء"
-                  className="grid h-6 w-6 place-items-center rounded bg-black/30 text-[#ff7b7b] hover:bg-[#ff7b7b]/25 cursor-pointer"
+                  className="grid h-6 w-6 place-items-center rounded bg-black/30 text-[#FB7185] hover:bg-[#FB7185]/25 cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -1490,7 +1490,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
               type="button"
               onClick={() => chatFileInputRef.current?.click()}
               title="إرفاق أي نوع من الملفات"
-              className="grid h-10 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#0f1117] text-[#c5cce0] hover:border-[#7aa2ff]/50 hover:text-[#7aa2ff] cursor-pointer"
+              className="grid h-10 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#050A18] text-[#C9D6F5] hover:border-[#2E7CF6]/50 hover:text-[#2E7CF6] cursor-pointer"
             >
               <Paperclip className="h-4 w-4" />
             </button>
@@ -1503,8 +1503,8 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
               title={isRecordingVoice ? 'إيقاف التسجيل' : 'تسجيل رسالة صوتية (Voice Note)'}
               className={`grid h-10 w-9 shrink-0 place-items-center rounded-xl border transition disabled:opacity-40 cursor-pointer ${
                 isRecordingVoice
-                  ? 'border-[#ff7b7b]/60 bg-[#ff7b7b]/20 text-[#ff7b7b]'
-                  : 'border-white/10 bg-[#0f1117] text-[#c5cce0] hover:border-[#5fd4a0]/50 hover:text-[#5fd4a0]'
+                  ? 'border-[#FB7185]/60 bg-[#FB7185]/20 text-[#FB7185]'
+                  : 'border-white/10 bg-[#050A18] text-[#C9D6F5] hover:border-[#34D399]/50 hover:text-[#34D399]'
               }`}
             >
               {isRecordingVoice ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-4 w-4" />}
@@ -1529,7 +1529,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                   ? 'اكتب رسالة موجّهة للمعلم...'
                   : 'اكتب رسالة للمجموعة...'
               }
-              className="w-0 min-w-0 flex-1 resize-none rounded-xl border border-white/10 bg-[#0f1117] px-3 py-2 text-xs text-[#e7e9f0] placeholder-[#5b6378] focus:border-[#7aa2ff] focus:outline-none"
+              className="w-0 min-w-0 flex-1 resize-none rounded-xl border border-white/10 bg-[#050A18] px-3 py-2 text-xs text-[#F4F7FF] placeholder-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
             />
             <button
               type="button"
@@ -1540,7 +1540,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                 (effectiveIsTeacher && chatTarget === 'student' && !selectedStudent)
               }
               title="إرسال"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#7aa2ff] text-[#0b1020] hover:brightness-110 disabled:opacity-40 cursor-pointer"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#2E7CF6] text-[#050A18] hover:brightness-110 disabled:opacity-40 cursor-pointer"
             >
               <Send className="h-4 w-4" />
             </button>
@@ -1556,12 +1556,12 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
           onClick={() => setPermModal(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-white/12 bg-[#161922] p-5 text-[#e7e9f0] shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl border border-white/12 bg-[#0A1226] p-5 text-[#F4F7FF] shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#ff7b7b]/35 bg-[#ff7b7b]/12 text-[#ff7b7b]">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#FB7185]/35 bg-[#FB7185]/12 text-[#FB7185]">
                   <AlertCircle className="h-5 w-5" />
                 </div>
                 <div>
@@ -1572,13 +1572,13 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                       ? 'تعذر تشغيل الكاميرا'
                       : 'تعذر تشغيل الميكروفون'}
                   </h3>
-                  <p className="text-[11px] text-[#8b93a7]">إدارة الصلاحيات والأذونات</p>
+                  <p className="text-[12px] text-[#A8B6D8]">إدارة الصلاحيات والأذونات</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setPermModal(null)}
-                className="grid h-8 w-8 place-items-center rounded-lg text-[#8b93a7] hover:bg-white/10 hover:text-[#e7e9f0] cursor-pointer"
+                className="grid h-8 w-8 place-items-center rounded-lg text-[#A8B6D8] hover:bg-white/10 hover:text-[#F4F7FF] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1587,7 +1587,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
             <p className="text-xs leading-6 text-[#cfd6ea]">{permModal.message}</p>
 
             {permModal.policyBlocked && permModal.kind === 'screen' && (
-              <div className="space-y-2 rounded-xl border border-[#7aa2ff]/25 bg-[#0f1117] p-3 text-xs text-[#b5bdd0]">
+              <div className="space-y-2 rounded-xl border border-[#2E7CF6]/25 bg-[#050A18] p-3 text-xs text-[#b5bdd0]">
                 <p className="leading-5">
                   المعاينة الحالية تعمل داخل إطار مضمّن يقيّد التقاط سطح المكتب الكامل. يمكنك فتح الغرفة في تبويب مستقل أو بث مساحة السبورة مباشرة:
                 </p>
@@ -1596,9 +1596,9 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                     href={window.location.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-[#1f2331] px-3 text-[11px] font-semibold text-[#e7e9f0] hover:bg-[#282d3e]"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-[#101B36] px-3 text-[12px] font-semibold text-[#F4F7FF] hover:bg-[#16244A]"
                   >
-                    <ExternalLink className="h-3.5 w-3.5 text-[#7aa2ff]" />
+                    <ExternalLink className="h-3.5 w-3.5 text-[#2E7CF6]" />
                     <span>فتح في تبويب مستقل</span>
                   </a>
                   <button
@@ -1608,7 +1608,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                         toast('تم نسخ رابط الغرفة', 'ok');
                       });
                     }}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-[#1f2331] px-3 text-[11px] font-semibold text-[#e7e9f0] hover:bg-[#282d3e] cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-[#101B36] px-3 text-[12px] font-semibold text-[#F4F7FF] hover:bg-[#16244A] cursor-pointer"
                   >
                     <Copy className="h-3.5 w-3.5" />
                     <span>نسخ الرابط</span>
@@ -1621,7 +1621,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
               <button
                 type="button"
                 onClick={() => setPermModal(null)}
-                className="h-9 rounded-xl border border-white/10 bg-[#1f2331] px-4 text-xs font-semibold text-[#c5cce0] hover:bg-[#282d3e] cursor-pointer"
+                className="h-9 rounded-xl border border-white/10 bg-[#101B36] px-4 text-xs font-semibold text-[#C9D6F5] hover:bg-[#16244A] cursor-pointer"
               >
                 إغلاق
               </button>
@@ -1629,7 +1629,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                 <button
                   type="button"
                   onClick={startBoardCanvasShare}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#5fd4a0]/40 bg-[#5fd4a0]/15 px-4 text-xs font-bold text-[#5fd4a0] hover:bg-[#5fd4a0]/25 cursor-pointer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#34D399]/40 bg-[#34D399]/15 px-4 text-xs font-bold text-[#34D399] hover:bg-[#34D399]/25 cursor-pointer"
                 >
                   <MonitorUp className="h-3.5 w-3.5" />
                   <span>بث السبورة كبديل</span>
@@ -1642,7 +1642,7 @@ export const RoomMediaControls: React.FC<RoomMediaControlsProps> = ({
                   else if (permModal.kind === 'camera') void startCamera();
                   else void startScreenShare();
                 }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#7aa2ff] px-4 text-xs font-bold text-[#0b1020] hover:brightness-110 cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2E7CF6] px-4 text-xs font-bold text-[#050A18] hover:brightness-110 cursor-pointer"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>إعادة المحاولة</span>

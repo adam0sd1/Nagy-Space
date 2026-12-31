@@ -348,7 +348,7 @@ function renderAnimRec(rec: AnimRec, e: NbElement, a: NbAnimConfig): void {
   rec.svg.setAttribute('preserveAspectRatio', 'none');
 
   const strokeSrc = effectiveStroke(e);
-  const raw = !strokeSrc || strokeSrc === 'transparent' ? '#7aa2ff' : strokeSrc;
+  const raw = !strokeSrc || strokeSrc === 'transparent' ? '#2E7CF6' : strokeSrc;
   let hsl = colorHsl(raw);
   if (hsl.s < 0.18) hsl = { h: 220, s: 0.9, l: 0.66 };
   const L = Math.min(0.72, Math.max(0.52, hsl.l));
@@ -589,7 +589,7 @@ export function setAnim(
       if (next.on && next.mask && canHideBase) {
         const eff = effectiveStroke(e);
         if (!next.origStroke || (eff && eff !== 'transparent')) {
-          next.origStroke = eff && eff !== 'transparent' ? eff : next.origStroke || '#7aa2ff';
+          next.origStroke = eff && eff !== 'transparent' ? eff : next.origStroke || '#2E7CF6';
         }
         strokeColor = 'transparent';
         if (e.type === 'line' || e.type === 'arrow') {

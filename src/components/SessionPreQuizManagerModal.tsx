@@ -168,34 +168,34 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
 
   return (
     <div dir="rtl" className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-5 backdrop-blur-sm">
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#161922] shadow-2xl">
+      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0A1226] shadow-2xl">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-5 py-4">
           <div>
-            <h3 className="flex items-center gap-2 text-base font-extrabold text-[#e7e9f0]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-              <ClipboardCheck className="h-5 w-5 text-[#f2c25b]" />
+            <h3 className="flex items-center gap-2 text-base font-extrabold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+              <ClipboardCheck className="h-5 w-5 text-[#FBBF24]" />
               <span>اختبار الدخول المصغر قبل غرفة الانتظار — {session.title}</span>
             </h3>
-            <p className="text-xs text-[#8b93a7]">
+            <p className="text-xs text-[#A8B6D8]">
               يظهر هذا الاختبار للطلاب تلقائياً فور محاولة دخول الحصة وقبل إدراجهم في غرفة الانتظار.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-[#0f1117] text-[#8b93a7] hover:text-white cursor-pointer"
+            className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-[#050A18] text-[#A8B6D8] hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Sub-tabs */}
-        <div className="flex items-center gap-2 border-b border-white/[0.08] bg-[#0f1117] px-5 py-2.5 text-xs">
+        <div className="flex items-center gap-2 border-b border-white/[0.08] bg-[#050A18] px-5 py-2.5 text-xs">
           <button
             type="button"
             onClick={() => setActiveView('setup')}
             className={`h-8 rounded-lg px-3.5 font-bold cursor-pointer ${
-              activeView === 'setup' ? 'bg-[#7aa2ff] text-[#0b1020]' : 'text-[#8b93a7] hover:text-white'
+              activeView === 'setup' ? 'bg-[#2E7CF6] text-[#050A18]' : 'text-[#A8B6D8] hover:text-white'
             }`}
           >
             إعداد الأسئلة ({questions.length})
@@ -204,7 +204,7 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
             type="button"
             onClick={() => setActiveView('attempts')}
             className={`h-8 rounded-lg px-3.5 font-bold cursor-pointer ${
-              activeView === 'attempts' ? 'bg-[#7aa2ff] text-[#0b1020]' : 'text-[#8b93a7] hover:text-white'
+              activeView === 'attempts' ? 'bg-[#2E7CF6] text-[#050A18]' : 'text-[#A8B6D8] hover:text-white'
             }`}
           >
             نتائج محاولات الطلاب ({attempts.length})
@@ -215,10 +215,10 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
           {schemaMissing ? (
             <AssessmentMigrationNotice />
           ) : loading ? (
-            <div className="h-40 animate-pulse rounded-xl bg-[#0f1117]" />
+            <div className="h-40 animate-pulse rounded-xl bg-[#050A18]" />
           ) : activeView === 'attempts' ? (
             attempts.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-white/10 bg-[#0f1117] p-8 text-center text-xs text-[#8b93a7]">
+              <div className="rounded-xl border border-dashed border-white/10 bg-[#050A18] p-8 text-center text-xs text-[#A8B6D8]">
                 لم يتقدم أي طالب للاختبار المصغر لهذه الحصة بعد.
               </div>
             ) : (
@@ -228,22 +228,22 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
                   return (
                     <div
                       key={a.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0f1117] p-3.5 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#050A18] p-3.5 text-xs"
                     >
                       <div className="space-y-0.5">
-                        <div className="flex items-center gap-2 font-bold text-[#e7e9f0]">
-                          <Users className="h-3.5 w-3.5 text-[#7aa2ff]" />
+                        <div className="flex items-center gap-2 font-bold text-[#F4F7FF]">
+                          <Users className="h-3.5 w-3.5 text-[#2E7CF6]" />
                           <span>{st?.full_name || 'طالب'}</span>
                         </div>
-                        <div className="text-[#8b93a7] nb-tabular">{formatArDateTime(a.submitted_at)}</div>
+                        <div className="text-[#A8B6D8] nb-tabular">{formatArDateTime(a.submitted_at)}</div>
                       </div>
                       <div className="flex items-center gap-3 nb-tabular">
-                        <span className="font-mono font-bold text-[#e7e9f0]">
+                        <span className="font-mono font-bold text-[#F4F7FF]">
                           {a.score} / {a.max_score} ({a.percent}%)
                         </span>
                         <span
                           className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 font-bold ${
-                            a.passed ? 'bg-[#5fd4a0]/15 text-[#5fd4a0]' : 'bg-[#ff7b7b]/15 text-[#ff7b7b]'
+                            a.passed ? 'bg-[#34D399]/15 text-[#34D399]' : 'bg-[#FB7185]/15 text-[#FB7185]'
                           }`}
                         >
                           {a.passed ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
@@ -257,31 +257,31 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
             )
           ) : (
             <form id="pre-quiz-form" onSubmit={handleSave} className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f2c25b]/30 bg-[#f2c25b]/10 px-4 py-3 text-xs">
-                <label className="inline-flex items-center gap-2.5 font-bold text-[#f2c25b] cursor-pointer">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FBBF24]/30 bg-[#FBBF24]/10 px-4 py-3 text-xs">
+                <label className="inline-flex items-center gap-2.5 font-bold text-[#FBBF24] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isEnabled}
                     onChange={(e) => setIsEnabled(e.target.checked)}
-                    className="accent-[#f2c25b]"
+                    className="accent-[#FBBF24]"
                   />
                   <span>تفعيل الاختبار المصغر إلزامياً قبل دخول غرفة الانتظار</span>
                 </label>
-                <span className="text-[#c5cce0] nb-tabular">{questions.length} سؤال مُجهّز</span>
+                <span className="text-[#C9D6F5] nb-tabular">{questions.length} سؤال مُجهّز</span>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">عنوان الاختبار</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">عنوان الاختبار</label>
                   <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">الوقت الأقصى بالثواني (0 = بدون مؤقت)</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">الوقت الأقصى بالثواني (0 = بدون مؤقت)</label>
                   <input
                     type="number"
                     min={0}
@@ -289,35 +289,35 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
                     dir="ltr"
                     value={timeLimitSec}
                     onChange={(e) => setTimeLimitSec(e.target.value)}
-                    className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                    className="nb-tabular h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#8b93a7]">وصف / تعليمات سريعة قبل البدء</label>
+                <label className="mb-1 block text-xs font-semibold text-[#A8B6D8]">وصف / تعليمات سريعة قبل البدء</label>
                 <input
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="مثال: أجب عن هذه الأسئلة التمهيدية لدخول غرفة الانتظار…"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#0f1117] px-3 text-xs text-[#e7e9f0]"
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF]"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 rounded-xl border border-white/[0.08] bg-[#0f1117] px-4 py-3 text-xs">
+              <div className="flex flex-wrap items-center gap-4 rounded-xl border border-white/[0.08] bg-[#050A18] px-4 py-3 text-xs">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={requirePass}
                     onChange={(e) => setRequirePass(e.target.checked)}
-                    className="accent-[#5fd4a0]"
+                    className="accent-[#34D399]"
                   />
                   <span>اشتراط تحقيق نسبة نجاح محددة قبل الدخول (وإلا يعيد الطالب المحاولة)</span>
                 </label>
                 {requirePass && (
                   <div className="flex items-center gap-2">
-                    <span className="text-[#8b93a7]">نسبة النجاح (%):</span>
+                    <span className="text-[#A8B6D8]">نسبة النجاح (%):</span>
                     <input
                       type="number"
                       min={1}
@@ -325,16 +325,16 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
                       dir="ltr"
                       value={passScorePercent}
                       onChange={(e) => setPassScorePercent(e.target.value)}
-                      className="nb-tabular h-8 w-20 rounded-lg border border-white/15 bg-[#161922] px-2 text-center font-mono text-xs text-[#e7e9f0]"
+                      className="nb-tabular h-8 w-20 rounded-lg border border-white/15 bg-[#0A1226] px-2 text-center font-mono text-xs text-[#F4F7FF]"
                     />
                   </div>
                 )}
               </div>
 
               {/* Questions Builder */}
-              <div className="rounded-xl border border-white/10 bg-[#0f1117] p-4 space-y-3">
+              <div className="rounded-xl border border-white/10 bg-[#050A18] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#e7e9f0]">أسئلة الاختبار المصغر ({questions.length})</span>
+                  <span className="text-xs font-bold text-[#F4F7FF]">أسئلة الاختبار المصغر ({questions.length})</span>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
@@ -343,7 +343,7 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
                         setComposerMode('manual');
                         setComposerOpen(true);
                       }}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#7aa2ff] px-3 text-xs font-bold text-[#0b1020] cursor-pointer"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#2E7CF6] px-3 text-xs font-bold text-[#050A18] cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>يدوي</span>
@@ -355,7 +355,7 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
                         setComposerMode('bank');
                         setComposerOpen(true);
                       }}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7aa2ff]/40 bg-[#7aa2ff]/12 px-3 text-xs font-bold text-[#7aa2ff] cursor-pointer"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#2E7CF6]/40 bg-[#2E7CF6]/12 px-3 text-xs font-bold text-[#2E7CF6] cursor-pointer"
                     >
                       <Database className="h-3.5 w-3.5" />
                       <span>من بنوك الأسئلة</span>
@@ -367,7 +367,7 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
                         setComposerMode('ai');
                         setComposerOpen(true);
                       }}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#f2c25b]/40 bg-[#f2c25b]/12 px-3 text-xs font-bold text-[#f2c25b] cursor-pointer"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/12 px-3 text-xs font-bold text-[#FBBF24] cursor-pointer"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                       <span>ذكاء اصطناعي</span>
@@ -379,7 +379,7 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
                         setComposerMode('kahoot');
                         setComposerOpen(true);
                       }}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#5fd4a0]/40 bg-[#5fd4a0]/12 px-3 text-xs font-bold text-[#5fd4a0] cursor-pointer"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#34D399]/40 bg-[#34D399]/12 px-3 text-xs font-bold text-[#34D399] cursor-pointer"
                     >
                       <FileSpreadsheet className="h-3.5 w-3.5" />
                       <span>إكسل كاهوت</span>
@@ -388,7 +388,7 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
                 </div>
 
                 {questions.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-white/10 p-5 text-center text-xs text-[#8b93a7]">
+                  <div className="rounded-lg border border-dashed border-white/10 p-5 text-center text-xs text-[#A8B6D8]">
                     أضف أسئلة من الأزرار بالأعلى (يدوي، ذكاء اصطناعي، كاهوت إكسل، أو من بنوك الأسئلة).
                   </div>
                 ) : (
@@ -396,15 +396,15 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
                     {questions.map((q, idx) => (
                       <div
                         key={q.id}
-                        className="flex items-start justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#161922] p-3 text-xs"
+                        className="flex items-start justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0A1226] p-3 text-xs"
                       >
                         <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center gap-2 text-[11px] text-[#8b93a7]">
-                            <span className="font-mono font-bold text-[#7aa2ff] nb-tabular">#{idx + 1}</span>
+                          <div className="flex items-center gap-2 text-[12px] text-[#A8B6D8]">
+                            <span className="font-mono font-bold text-[#2E7CF6] nb-tabular">#{idx + 1}</span>
                             <span>{QUESTION_TYPE_LABELS[q.type]}</span>
-                            <span className="text-[#f2c25b] nb-tabular">· {q.points} درجة</span>
+                            <span className="text-[#FBBF24] nb-tabular">· {q.points} درجة</span>
                           </div>
-                          <RichMathContent text={q.prompt} omml={q.promptOmml} mediaUrl={q.mediaUrl} className="text-[#e7e9f0]" />
+                          <RichMathContent text={q.prompt} omml={q.promptOmml} mediaUrl={q.mediaUrl} className="text-[#F4F7FF]" />
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           <button
@@ -414,14 +414,14 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
                               setComposerMode('manual');
                               setComposerOpen(true);
                             }}
-                            className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 text-[#c5cce0] cursor-pointer"
+                            className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 text-[#C9D6F5] cursor-pointer"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => setQuestions((prev) => prev.filter((_, i) => i !== idx))}
-                            className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 text-[#8b93a7] hover:text-[#ff7b7b] cursor-pointer"
+                            className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 text-[#A8B6D8] hover:text-[#FB7185] cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -435,11 +435,11 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-white/[0.08] bg-[#0f1117] px-5 py-3.5">
+        <div className="flex items-center justify-end gap-2.5 border-t border-white/[0.08] bg-[#050A18] px-5 py-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="h-9 rounded-xl border border-white/10 bg-[#161922] px-4 text-xs font-semibold text-[#c5cce0] cursor-pointer"
+            className="h-9 rounded-xl border border-white/10 bg-[#0A1226] px-4 text-xs font-semibold text-[#C9D6F5] cursor-pointer"
           >
             إغلاق
           </button>
@@ -448,7 +448,7 @@ export const SessionPreQuizManagerModal: React.FC<SessionPreQuizManagerModalProp
               type="submit"
               form="pre-quiz-form"
               disabled={saving}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#5fd4a0] px-5 text-xs font-bold text-[#071a12] hover:brightness-110 disabled:opacity-50 cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#34D399] px-5 text-xs font-bold text-[#06231A] hover:brightness-110 disabled:opacity-50 cursor-pointer"
             >
               <Check className="h-4 w-4" />
               <span>{saving ? 'جارٍ الحفظ…' : 'حفظ إعدادات الاختبار'}</span>

@@ -413,7 +413,7 @@ export function mountBoardEngine(host: HTMLElement, options: BoardEngineOptions 
         {
           theme: 'dark',
           objectsSnapModeEnabled: true,
-          currentItemStrokeColor: '#e7e9f0',
+          currentItemStrokeColor: '#F4F7FF',
           currentItemFontFamily: 1,
           currentItemRoughness: 1,
           viewModeEnabled: isReadOnly

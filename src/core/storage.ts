@@ -145,7 +145,7 @@ export const UI_DEFAULTS: UiPrefs = {
   panels: { main: true, toolbar: true, props: true, layers: false, fonts: false },
   defUI: { toolbar: false, props: false, footer: true },
   colorMode: 'stroke',
-  bg: '#0f1117',
+  bg: '#050A18',
   dot: '#2a3043',
   grid: true,
   gridSize: 24,
