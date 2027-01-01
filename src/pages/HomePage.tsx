@@ -253,7 +253,9 @@ export const HomePage: React.FC = () => {
          (cut edge off-screen), enlarged, SCROLL ONLY (no mouse
          parallax). Dome + planet grow much bigger on scroll. */
       passBy(nearIslandRef.current, 0.7, 102, 40, 102, 22, 3.5, 5, 0, 0, 'right', 'bottom');
-      passBy(leftIslandRef.current, 0.8, -2, -40, 55, 26, 3, -6, 0, 0, 'left');
+      /* First/front-left island: TRANSLATION ONLY — scale stays 1,
+         no rotation; slides out left/down, edge-flush, scroll only. */
+      passBy(leftIslandRef.current, 0.8, -2, -40, 55, 26, 1, 0, 0, 0, 'left');
       passBy(domeRef.current, 0.9, 78, 48, 54, 34, 4, 3, -14, -10);
       passBy(planetRef.current, 0.85, 35, -54, 57, 40, 10, -8, -18, -12);
       if (p > 0.02 && !hintDismissedRef.current) { hintDismissedRef.current = true; setHintDismissed(true); }
