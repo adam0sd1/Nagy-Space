@@ -163,8 +163,19 @@ export const UI_DEFAULTS: UiPrefs = {
   animPaused: false,
   laserColor: '#ff3b3b',
   brushTip: 'classic',
+  eraserMode: 'whole',
+  eraserSize: 24,
+  laserSize: 14,
+  laserFadeMs: 900,
+  laserMode: 'trail',
+  penSmoothing: 0,
+  penPressure: false,
+  nibAngle: 0,
   edgeHoverOpen: true
 };
+
+const clampNum = (v: unknown, min: number, max: number, dflt: number): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : dflt;
 
 export function loadPrefs(): UiPrefs {
   const s = store.get<any>('ui2', {});
@@ -172,6 +183,15 @@ export function loadPrefs(): UiPrefs {
   if (typeof p.edgeHoverOpen !== 'boolean') p.edgeHoverOpen = true;
   if (typeof p.laserColor !== 'string' || !p.laserColor.trim()) p.laserColor = UI_DEFAULTS.laserColor;
   if (typeof p.brushTip !== 'string' || !p.brushTip.trim()) p.brushTip = UI_DEFAULTS.brushTip;
+  if (p.eraserMode !== 'whole' && p.eraserMode !== 'partial') p.eraserMode = UI_DEFAULTS.eraserMode;
+  p.eraserSize = clampNum(p.eraserSize, 4, 200, UI_DEFAULTS.eraserSize);
+  p.laserSize = clampNum(p.laserSize, 2, 80, UI_DEFAULTS.laserSize);
+  p.laserFadeMs = clampNum(p.laserFadeMs, 100, 5000, UI_DEFAULTS.laserFadeMs);
+  if (p.laserMode !== 'trail' && p.laserMode !== 'dot' && p.laserMode !== 'spotlight')
+    p.laserMode = UI_DEFAULTS.laserMode;
+  p.penSmoothing = clampNum(p.penSmoothing, 0, 100, UI_DEFAULTS.penSmoothing);
+  if (typeof p.penPressure !== 'boolean') p.penPressure = UI_DEFAULTS.penPressure;
+  p.nibAngle = clampNum(p.nibAngle, -180, 180, UI_DEFAULTS.nibAngle);
   p.panels = Object.assign({}, UI_DEFAULTS.panels, s.panels || {});
   if (s.panels && 'colors' in s.panels && !('props' in s.panels)) p.panels.props = s.panels.colors;
   delete p.panels.colors;

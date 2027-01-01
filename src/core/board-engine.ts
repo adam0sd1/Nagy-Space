@@ -70,7 +70,14 @@ import { destroyMobileSheetBar, initMobileSheetBar } from '../features/mobile-sh
 import { initMdScrollListener, mdToolAction, openEmbedDialog, openMdEditor, renderEmbeddable } from '../features/md-studio';
 import { resetPdfRegistry, syncPdfOverlayHud } from '../features/pdf-viewer';
 import { initPropsListeners, propsSignature, schedulePropsRebuild } from '../features/props-panel';
+import { initClipboard } from '../features/clipboard';
 import { destroyEmojiPicker, syncAnimatedEmojis, toggleEmojiPicker } from '../features/telegram-emojis';
+import {
+  destroyToolEnhancements,
+  initToolEnhancements,
+  onToolEnhancementsChange,
+  seedToolEnhancements
+} from '../features/tool-enhancements';
 import {
   getFirstAllowedToolId,
   initToolShortcuts,
@@ -290,6 +297,7 @@ export function mountBoardEngine(host: HTMLElement, options: BoardEngineOptions 
   initBorderDynamicsListeners(signal);
   initBoardIO(signal);
   initToolShortcuts(signal);
+  initClipboard(signal);
   initFontsPanelListeners(signal);
   initMainBarListeners(signal);
   initLibraryListeners(signal);
@@ -305,6 +313,7 @@ export function mountBoardEngine(host: HTMLElement, options: BoardEngineOptions 
   initPropsListeners(signal);
   initMobileSheetBar(signal);
   initCommandPalette(signal);
+  initToolEnhancements(signal);
   applyPanelVisibility();
   syncStudentPanelsPolicy();
   applyDefUI();
@@ -465,6 +474,7 @@ export function mountBoardEngine(host: HTMLElement, options: BoardEngineOptions 
     syncEmbedLayers(elements, appState);
     syncBrushLayer(elements, appState);
     scheduleCommitNewBrushStrokes(elements, appState);
+    onToolEnhancementsChange(elements, appState);
     syncPdfOverlayHud(elements, appState);
     syncAnimatedEmojis(elements, appState);
     animSync(elements, appState);
@@ -512,6 +522,7 @@ export function mountBoardEngine(host: HTMLElement, options: BoardEngineOptions 
           rebuild('props');
           applyFonts(true);
           seedKnownFreedrawIds(a.getSceneElements());
+          seedToolEnhancements(a.getSceneElements());
           syncEmbedLayers(a.getSceneElements(), a.getAppState());
           syncBrushLayer(a.getSceneElements(), a.getAppState());
           syncPdfOverlayHud(a.getSceneElements(), a.getAppState());
@@ -645,6 +656,7 @@ export function mountBoardEngine(host: HTMLElement, options: BoardEngineOptions 
       resetPdfRegistry();
       destroyMobileSheetBar();
       destroyCommandPalette();
+      destroyToolEnhancements();
       destroyEdgeDock();
       destroyPanels();
       setStudentReadOnlyPanelCollapse(false, { reopen: false });

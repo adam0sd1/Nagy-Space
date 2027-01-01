@@ -2,10 +2,21 @@ import { el, esc, nbCloseModal, nbModal, progress, progressDone, rnd, toast, uid
 import { GF_URL } from '../core/fonts';
 import { ic } from '../core/icons';
 import { addElements, newEl, selectedIds, viewCenter } from '../core/scene';
-import { api, hooks } from '../core/state';
+import { api, hooks, lastAppState } from '../core/state';
 import { htmlReg, mdReg, saveRegs } from '../core/storage';
 import type { NbElement } from '../types/board';
 import { renderPdfEmbedNode } from './pdf-viewer';
+// Inline the bundled KaTeX stylesheet into every preview/card document instead of
+// depending on a CDN <link> inside the sandboxed srcdoc iframe: when that link was
+// slow/blocked, KaTeX's absolutely-positioned spans rendered blank or clipped.
+// Only the font files still come from the CDN; if they fail, the layout below
+// still holds with fallback fonts instead of collapsing.
+import katexCssRaw from 'katex/dist/katex.min.css?raw';
+
+const KATEX_CSS = String(katexCssRaw).replace(
+  /url\((['"]?)fonts\//g,
+  'url($1https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/'
+);
 
 const h = (...args: any[]) => window.React.createElement(...args);
 
@@ -30,15 +41,32 @@ const MD_CSS = `
   img{max-width:100%;border-radius:8px}
   ul.contains-task-list,li.task-list-item{list-style:none}
   input[type=checkbox]{accent-color:#2E7CF6;margin-left:6px}
-  .katex{direction:ltr;unicode-bidi:isolate;font-size:1.1em}
-  .nb-math{overflow-x:auto;overflow-y:hidden;margin:14px 0;padding:8px 6px;direction:ltr;text-align:center;border-radius:10px;background:rgba(122,162,255,.05)}
-  .nb-math .katex-display{margin:0}
+  *{box-sizing:border-box}
+  body{overflow-wrap:break-word}
+  /* KaTeX: generous block padding + no overflow-y:hidden, which clipped tall
+     display math (fractions, integrals, matrices) in the preview. Wide
+     equations scroll horizontally inside .nb-math instead of being cut. */
+  .katex{direction:ltr;unicode-bidi:isolate;font-size:1.08em;line-height:1.25;padding:0 .06em}
+  .katex-display{margin:0;padding:.45em 0;overflow:visible}
+  .katex-display>.katex{white-space:nowrap;text-align:center}
+  p>.katex-display{display:block}
+  .nb-math{overflow:auto;margin:14px 0;padding:16px 12px;direction:ltr;text-align:center;border-radius:10px;background:rgba(122,162,255,.05);line-height:1.45;scrollbar-width:thin}
+  .nb-math .katex{font-size:1.18em}
+  .nb-math .katex-display{margin:0;padding:.35em .25em}
   .nb-tex-err,.nb-tex-raw{color:#ff8f8f;font-family:ui-monospace,monospace;font-size:13px;border-bottom:1px dashed #ff8f8f;direction:ltr;unicode-bidi:isolate}
   .katex .mord.text{font-family:'Tajawal',sans-serif}
-  .nb-diagram{margin:16px 0;padding:16px;background:#0A1226;border:1px solid #16244A;border-radius:12px;overflow:auto;text-align:center;direction:ltr}
+  .nb-diagram{margin:16px 0;padding:16px;background:#0A1226;border:1px solid #16244A;border-radius:12px;overflow:auto;text-align:center;direction:ltr;min-height:72px}
   .nb-diagram pre.mermaid{background:none;border:none;margin:0;padding:0;color:#7286B3;white-space:pre-wrap;text-align:left;font-size:12px}
   .nb-mmd svg{max-width:100%;height:auto}
   .nb-mmd{animation:nbIn .35s ease}
+  /* Per-block loading / library-failure notes injected by the boot scripts */
+  .nb-block-status{direction:rtl;text-align:right;font-family:'Tajawal',sans-serif;font-size:13px;line-height:1.7;color:#7286B3;
+    border:1px dashed #2a3a63;border-radius:9px;padding:8px 12px;margin:0 0 10px;background:rgba(122,162,255,.06)}
+  .nb-block-status.nb-fallback{color:#f2c14e;border-color:#5c4a1e;background:rgba(251,191,36,.07)}
+  .nb-block-status b{color:#F4F7FF}
+  .nb-markmap-wrap{margin:16px 0}
+  .nb-markmap-wrap .markmap{margin:0}
+  .nb-markmap-src{margin:10px 0 0;max-height:220px}
   pre.mermaid.nb-err{color:#c9d1e3}
   pre.mermaid.nb-err::before{content:"خطأ في صياغة Mermaid — " attr(data-err);display:block;direction:rtl;text-align:right;color:#ff8f8f;
     font-family:'Tajawal',sans-serif;font-size:13px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed #5c2e2e;white-space:normal}
@@ -46,7 +74,8 @@ const MD_CSS = `
     color:#F4F7FF;font-family:'Tajawal',sans-serif;
     --markmap-text-color:#F4F7FF;--markmap-a-color:#2E7CF6;--markmap-a-hover-color:#a9c1ff;--markmap-code-bg:#11131a;
     --markmap-code-color:#c9d1e3;--markmap-circle-open-bg:#0A1226;--markmap-highlight-bg:#3a3420;--markmap-font:500 15px/20px Tajawal,Cairo,sans-serif}
-  .markmap > svg{width:100%;height:min(440px,72vh);display:block;animation:nbIn .35s ease}
+  .markmap{min-height:240px}
+  .markmap > svg{width:100%;height:min(440px,72vh);min-height:240px;display:block;animation:nbIn .35s ease}
   .markmap-foreign{color:#F4F7FF}
   .markmap .mm-toolbar{position:absolute;right:10px;bottom:10px;background:#101B36;border:1px solid #16244A;border-radius:8px;color:#F4F7FF}
   .markmap .mm-toolbar svg{width:16px;height:16px}
@@ -56,7 +85,6 @@ const MD_CSS = `
   ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#333a4c;border-radius:4px}`;
 
 const MD_LIBS = {
-  katexCss: 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css',
   mermaid: 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js',
   markmap: 'https://cdn.jsdelivr.net/npm/markmap-autoloader@0.16'
 };
@@ -126,6 +154,10 @@ const mathInlineExt = {
 
 const mdParser = (() => {
   const mk = window.marked;
+  if (!mk) {
+    // marked CDN failed: show the source readably instead of crashing the module.
+    return { parse: (s: string) => '<pre dir="auto">' + esc(s) + '</pre>', use: () => {} } as any;
+  }
   const parser = mk.Marked ? new mk.Marked({ gfm: true, breaks: true }) : (mk.setOptions({ gfm: true, breaks: true }), mk);
   parser.use({
     extensions: [mathBlockExt, mathInlineExt],
@@ -142,7 +174,9 @@ const mdParser = (() => {
         }
         if (lang === 'markmap' || lang === 'mindmap-md') {
           mdFlags.markmap = true;
-          return `<div class="markmap" dir="ltr"><script type="text/template">${String(text).replace(/<\/script/gi, '<\\/script')}</script></div>\n`;
+          // Wrapper lets the boot script show a loading/fallback note next to the
+          // (initially invisible) template without disturbing the autoloader.
+          return `<div class="nb-markmap-wrap"><div class="markmap" dir="ltr"><script type="text/template">${String(text).replace(/<\/script/gi, '<\\/script')}</script></div></div>\n`;
         }
         if (['math', 'latex', 'katex', 'tex'].includes(lang)) return `<div class="nb-math">${renderTex(text, true)}</div>\n`;
         return false;
@@ -154,15 +188,17 @@ const mdParser = (() => {
 
 const mdDocCache = new Map<string, { body: string; flags: MdFlags }>();
 export function mdParse(md: string): { body: string; flags: MdFlags } {
-  const key = md || '';
+  // Library availability is part of the key: a parse done before KaTeX/marked
+  // loaded (raw-TeX fallback) must not poison the cache for later previews.
+  const key = (window.marked ? 'm1' : 'm0') + (window.katex ? 'k1:' : 'k0:') + (md || '');
   const hit = mdDocCache.get(key);
   if (hit) return hit;
   mdFlags = {};
   let body: string;
   try {
-    body = mdParser.parse(key);
+    body = mdParser.parse(md || '');
   } catch {
-    body = '<pre>' + esc(key) + '</pre>';
+    body = '<pre>' + esc(md || '') + '</pre>';
   }
   const res = { body, flags: mdFlags };
   mdDocCache.set(key, res);
@@ -173,9 +209,32 @@ export function mdParse(md: string): { body: string; flags: MdFlags } {
   return res;
 }
 
+// Shared in-document helper: a clear Arabic note per diagram block while its
+// library loads, and instead of a silent blank/raw block if it never arrives.
+const NB_BLOCK_STATUS = `
+window.__nbStatus = function(host, text, fallback){
+  var n = host.querySelector(":scope > .nb-block-status");
+  if (!n){ n = document.createElement("div"); n.className = "nb-block-status"; host.insertBefore(n, host.firstChild); }
+  n.classList.toggle("nb-fallback", !!fallback);
+  n.innerHTML = text;
+  return n;
+};
+window.__nbStatusClear = function(host){
+  var n = host && host.querySelector(":scope > .nb-block-status");
+  if (n) n.remove();
+};`;
+
 const MERMAID_BOOT = `
 (async function(){
-  if (!window.mermaid) return;
+  var blocks = [].slice.call(document.querySelectorAll(".nb-diagram"));
+  blocks.forEach(function(b){ window.__nbStatus(b, "جارٍ رسم مخطط <b>Mermaid</b>…"); });
+  if (!window.mermaid){
+    blocks.forEach(function(b){
+      window.__nbStatus(b, "تعذّر تحميل مكتبة <b>Mermaid</b> — تحقق من الاتصال بالإنترنت. يظهر مصدر المخطط أدناه بدلاً من الرسم:", true);
+    });
+    window.__nbRestore && window.__nbRestore();
+    return;
+  }
   var F = "Tajawal, Cairo, sans-serif";
   mermaid.initialize({ startOnLoad:false, theme:"dark", securityLevel:"strict", fontFamily:F,
     flowchart:{ curve:"basis", htmlLabels:true }, mindmap:{ padding:12 },
@@ -196,8 +255,11 @@ const MERMAID_BOOT = `
       await mermaid.parse(src);
       var r = await mermaid.render(id, src);
       var d = document.createElement("div"); d.className = "nb-mmd"; d.innerHTML = r.svg;
+      var host = el.parentNode;
       el.replaceWith(d); if (r.bindFunctions) r.bindFunctions(d);
+      window.__nbStatusClear(host);
     }catch(e){
+      window.__nbStatusClear(el.parentNode);
       el.classList.add("nb-err");
       el.setAttribute("data-err", String((e && (e.message || e.str)) || e).split("\\n")[0].slice(0, 180));
       var junk = document.getElementById("d" + id); if (junk) junk.remove();
@@ -206,16 +268,66 @@ const MERMAID_BOOT = `
   window.__nbRestore && window.__nbRestore();
 })();`;
 
+// The markmap autoloader renders asynchronously (it dynamically imports its
+// deps), so poll each block for its <svg>: clear the note when it appears, and
+// after a generous timeout — or immediately if the loader script failed —
+// show an Arabic fallback note plus the mind-map source. The .markmap node is
+// left intact so a late render can still replace the fallback.
+const MARKMAP_BOOT = `
+(function(){
+  var wraps = [].slice.call(document.querySelectorAll(".nb-markmap-wrap"));
+  function fallback(wrap){
+    if (wrap.querySelector(":scope > .nb-markmap-src")) return;
+    window.__nbStatus(wrap, "تعذّر تحميل مكتبة <b>Markmap</b> — تحقق من الاتصال بالإنترنت. يظهر مصدر الخريطة الذهنية أدناه بدلاً من الرسم:", true);
+    var tpl = wrap.querySelector('script[type="text/template"]');
+    var pre = document.createElement("pre");
+    pre.className = "nb-markmap-src"; pre.setAttribute("dir", "auto");
+    pre.textContent = tpl ? tpl.textContent : "";
+    wrap.appendChild(pre);
+  }
+  function done(wrap){
+    window.__nbStatusClear(wrap);
+    var src = wrap.querySelector(":scope > .nb-markmap-src");
+    if (src) src.remove();
+    window.__nbRestore && window.__nbRestore();
+  }
+  wraps.forEach(function(wrap){
+    window.__nbStatus(wrap, "جارٍ رسم الخريطة الذهنية <b>Markmap</b>…");
+    if (window.__nbMarkmapFailed){ fallback(wrap); return; }
+    var waited = 0;
+    var iv = setInterval(function(){
+      if (wrap.querySelector(".markmap > svg")){ clearInterval(iv); done(wrap); return; }
+      waited += 400;
+      if (window.__nbMarkmapFailed || waited >= 12000){ clearInterval(iv); fallback(wrap); watchLate(wrap); }
+    }, 400);
+    function watchLate(w){
+      var n = 0;
+      var iv2 = setInterval(function(){
+        if (w.querySelector(".markmap > svg")){ clearInterval(iv2); done(w); }
+        else if (++n > 75) clearInterval(iv2);
+      }, 800);
+    }
+  });
+})();`;
+
 export function mdToDoc(md: string, opts: { scrollKey?: string; scroll?: number } = {}): string {
   const { body, flags } = mdParse(md);
-  const head = flags.math ? `<link rel="stylesheet" href="${MD_LIBS.katexCss}">` : '';
+  // KaTeX CSS is inlined (see KATEX_CSS) and placed after MD_CSS, then the
+  // .nb-math/.katex sizing rules in MD_CSS are re-asserted via a final style
+  // block so KaTeX's own rules cannot reintroduce clipping.
+  const head = flags.math
+    ? `<style>${KATEX_CSS}</style><style>.katex{direction:ltr;unicode-bidi:isolate}.nb-math{overflow:auto;padding:16px 12px}.katex-display{margin:0;padding:.45em 0;overflow:visible}</style>`
+    : '';
   const scroll = `<script>(function(){var K=${JSON.stringify(opts.scrollKey || '')},Y=${+(opts.scroll || 0)};
     function r(){ if (Y) window.scrollTo(0, Y); } window.__nbRestore = r; r(); addEventListener("load", r);
     if (K) addEventListener("scroll", function(){ parent.postMessage({ nbScroll: K, y: window.scrollY }, "*"); }, { passive: true });
   })();</script>`;
+  const status = flags.mermaid || flags.markmap ? `<script>${NB_BLOCK_STATUS}</script>` : '';
   const mer = flags.mermaid ? `<script src="${MD_LIBS.mermaid}"></script><script>${MERMAID_BOOT}</script>` : '';
-  const mm = flags.markmap ? `<script>window.markmap = { autoLoader: { toolbar: true } };</script><script src="${MD_LIBS.markmap}"></script>` : '';
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"><style>${MD_CSS}</style>${head}</head><body>${body}${scroll}${mer}${mm}</body></html>`;
+  const mm = flags.markmap
+    ? `<script>window.markmap = { autoLoader: { toolbar: true } };</script><script src="${MD_LIBS.markmap}" onerror="window.__nbMarkmapFailed=1"></script><script>${MARKMAP_BOOT}</script>`
+    : '';
+  return `<!DOCTYPE html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank"><style>${MD_CSS}</style>${head}</head><body>${body}${scroll}${status}${mer}${mm}</body></html>`;
 }
 
 export const MD_SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
@@ -232,13 +344,76 @@ export function initMdScrollListener(signal?: AbortSignal): void {
   );
 }
 
+/* ---------- element helpers (for the properties panel / tools) ---------- */
+
+export const MD_LINK_PREFIX = 'nboard://md/';
+export const HTML_LINK_PREFIX = 'nboard://html/';
+
+type LinkLike = Pick<NbElement, 'link'> | { link?: string | null } | null | undefined;
+
+/** Registry id of a Markdown card element, or null if it is not one. */
+export function mdIdOf(el: LinkLike): string | null {
+  const link = el?.link || '';
+  return link.startsWith(MD_LINK_PREFIX) && link.length > MD_LINK_PREFIX.length ? link.slice(MD_LINK_PREFIX.length) : null;
+}
+
+/** Registry id of an HTML-embed element, or null if it is not one. */
+export function htmlIdOf(el: LinkLike): string | null {
+  const link = el?.link || '';
+  return link.startsWith(HTML_LINK_PREFIX) && link.length > HTML_LINK_PREFIX.length ? link.slice(HTML_LINK_PREFIX.length) : null;
+}
+
+export function isMdElement(el: LinkLike): boolean {
+  return mdIdOf(el) !== null;
+}
+
+export function isHtmlEmbed(el: LinkLike): boolean {
+  return htmlIdOf(el) !== null;
+}
+
+/** Current Markdown source of a card element, or null if not a Markdown card. */
+export function mdSourceForElement(el: LinkLike): string | null {
+  const id = mdIdOf(el);
+  return id === null ? null : mdReg[id] ?? '';
+}
+
+/**
+ * Open the Markdown source editor for a card element (e.g. from the properties
+ * panel's "edit source" action). Returns false for non-Markdown elements.
+ */
+export function editMdForElement(el: LinkLike): boolean {
+  const id = mdIdOf(el);
+  if (id === null) return false;
+  openMdEditor(id);
+  return true;
+}
+
+/** Largest size a newly inserted Markdown card may take, in scene units. */
+export const MD_CARD_MAX = { width: 520, height: 380 } as const;
+
+/**
+ * Insert size for a new card: at most MD_CARD_MAX, and never more than ~72% of
+ * the visible viewport (in scene units, so zoom is accounted for) — a card
+ * dropped while zoomed in used to cover the whole board.
+ */
+export function mdCardSize(): { width: number; height: number } {
+  const s = api ? api.getAppState() : lastAppState;
+  let { width, height } = MD_CARD_MAX as { width: number; height: number };
+  if (s && s.zoom?.value > 0 && s.width > 0 && s.height > 0) {
+    width = Math.min(width, (s.width / s.zoom.value) * 0.72);
+    height = Math.min(height, (s.height / s.zoom.value) * 0.72);
+  }
+  return { width: Math.max(240, Math.round(width)), height: Math.max(180, Math.round(height)) };
+}
+
 export function createMdBlock(md: string, x?: number, y?: number): void {
   const id = uid();
   mdReg[id] = md;
   saveRegs();
-  const pos = x === undefined || y === undefined ? viewCenter(620, 460) : { x, y };
+  const { width, height } = mdCardSize();
+  const pos = x === undefined || y === undefined ? viewCenter(width, height) : { x, y };
   addElements(
-    [newEl({ type: 'embeddable', link: 'nboard://md/' + id, x: pos.x, y: pos.y, width: 620, height: 460, strokeColor: '#2E7CF6', validated: true })],
+    [newEl({ type: 'embeddable', link: MD_LINK_PREFIX + id, x: pos.x, y: pos.y, width, height, strokeColor: '#2E7CF6', validated: true })],
     true
   );
   toast('تمت إضافة كتلة Markdown', 'ok');
@@ -370,9 +545,16 @@ export function mountMdEditorWorkspace(
   cap2.appendChild(feats);
   const c2 = el('div', { class: 'nb-md-col' });
   c2.appendChild(cap2);
-  const ta = el('textarea', { spellcheck: 'false' }) as HTMLTextAreaElement;
+  const ta = el('textarea', { spellcheck: 'false', dir: 'ltr', wrap: 'soft' }) as HTMLTextAreaElement;
+  // Source is code: pin the base direction LTR (inline, so it cannot be lost to
+  // the RTL modal/CSS around it) while unicode-bidi:plaintext lets each Arabic
+  // paragraph order itself. Without this, Markdown markers, $…$ math and
+  // ``` fences jumped to the wrong end of mixed Arabic lines.
+  ta.style.direction = 'ltr';
+  ta.style.unicodeBidi = 'plaintext';
+  ta.style.textAlign = 'left';
   ta.value = existingId ? mdReg[existingId] || '' : MD_SAMPLE_ADV;
-  const fr = el('iframe', { sandbox: MD_SANDBOX });
+  const fr = el('iframe', { sandbox: MD_SANDBOX, title: 'معاينة Markdown' });
 
   const tools = el('div', { class: 'nb-md-tools' });
   MD_SNIPPETS.forEach((s, i) => {
@@ -392,7 +574,8 @@ export function mountMdEditorWorkspace(
     ic('sparkle', 14) + '<span>مساعد Gemini</span>'
   );
   const aiBar = el('div', { class: 'nb-md-ai-bar' });
-  const aiInp = el('input', { placeholder: 'اطلب تعديلاً أو إضافة (أو اتركه فارغاً لإصلاح Mermaid/KaTeX)…' }) as HTMLInputElement;
+  const aiInp = el('input', { placeholder: 'اطلب تعديلاً أو إضافة (أو اتركه فارغاً لإصلاح Mermaid/KaTeX)…', dir: 'auto' }) as HTMLInputElement;
+  aiInp.style.unicodeBidi = 'plaintext';
   const aiFix = el('button', { class: 'nb-btn primary', style: 'height:28px;padding:0 11px;font-size:12px' }, ic('sparkle', 13) + '<span>تنفيذ</span>') as HTMLButtonElement;
   const aiClose = el('button', { class: 'nb-hbtn', 'data-tip': 'إغلاق' }, ic('x', 13));
   aiBar.append(aiInp, aiFix, aiClose);
@@ -404,8 +587,14 @@ export function mountMdEditorWorkspace(
 
   const scrollKey = 'ed-' + uid();
   let t: ReturnType<typeof setTimeout> | null = null;
+  let lastPreviewSrc = '';
   const refresh = () => {
-    fr.srcdoc = mdToDoc(ta.value, { scrollKey, scroll: mdScroll[scrollKey] || 0 });
+    // Reassigning srcdoc reloads the preview document (and its Mermaid/Markmap
+    // CDN scripts) from scratch, so skip no-op refreshes entirely.
+    if (ta.value !== lastPreviewSrc) {
+      lastPreviewSrc = ta.value;
+      fr.srcdoc = mdToDoc(ta.value, { scrollKey, scroll: mdScroll[scrollKey] || 0 });
+    }
     const f = mdParse(ta.value).flags;
     feats.querySelectorAll<HTMLElement>('.nb-md-feat').forEach((x) => {
       const k = x.dataset.f as keyof MdFlags;
@@ -455,7 +644,9 @@ export function mountMdEditorWorkspace(
   ta.oninput = () => {
     if (t) clearTimeout(t);
     const f = mdParse(ta.value).flags;
-    t = setTimeout(refresh, f.mermaid || f.markmap ? 480 : 220);
+    // Diagram docs reload CDN libraries on every refresh; give typing a longer
+    // pause so a render is not killed mid-load on each keystroke.
+    t = setTimeout(refresh, f.mermaid || f.markmap ? 900 : 220);
   };
   ta.onkeydown = (e) => {
     if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) {
@@ -473,7 +664,7 @@ export function mountMdEditorWorkspace(
         api.updateScene({
           elements: api
             .getSceneElements()
-            .map((e) => (e.link === 'nboard://md/' + existingId ? { ...e, version: e.version + 1, versionNonce: rnd(), updated: Date.now() } : e))
+            .map((e) => (e.link === MD_LINK_PREFIX + existingId ? { ...e, version: e.version + 1, versionNonce: rnd(), updated: Date.now() } : e))
         });
         toast('تم تحديث الكتلة', 'ok');
       } else {
@@ -493,10 +684,7 @@ export function mdToolAction(): void {
   const ids = selectedIds();
   if (ids.length === 1 && api) {
     const e = api.getSceneElements().find((x) => x.id === ids[0]);
-    if (e && e.link && e.link.startsWith('nboard://md/')) {
-      hooks.openAiModal('md_editor', e.link.slice(12));
-      return;
-    }
+    if (e && editMdForElement(e)) return;
   }
   hooks.openAiModal('md_editor', null);
 }
@@ -548,7 +736,7 @@ export function createHtmlBlock(htmlText: string, x?: number, y?: number, name?:
   saveRegs();
   const pos = x === undefined || y === undefined ? viewCenter(760, 540) : { x, y };
   addElements(
-    [newEl({ type: 'embeddable', link: 'nboard://html/' + id, x: pos.x, y: pos.y, width: 760, height: 540, strokeColor: '#ffae5c', validated: true })],
+    [newEl({ type: 'embeddable', link: HTML_LINK_PREFIX + id, x: pos.x, y: pos.y, width: 760, height: 540, strokeColor: '#ffae5c', validated: true })],
     true
   );
   toast('تم عرض «' + (name || 'HTML') + '» كعنصر تفاعلي', 'ok');
@@ -560,14 +748,17 @@ export function renderEmbeddable(element: NbElement): any {
   if (link.startsWith('nboard://pdf/')) {
     return renderPdfEmbedNode(link.slice(13), element);
   }
-  if (link.startsWith('nboard://md/')) {
-    return h('iframe', { style, sandbox: MD_SANDBOX, srcDoc: mdToDoc(mdReg[link.slice(12)] || '*المحتوى غير موجود*') });
+  const mdId = mdIdOf(element);
+  if (mdId !== null) {
+    return h('iframe', { style, sandbox: MD_SANDBOX, title: 'Markdown', srcDoc: mdToDoc(mdReg[mdId] || '*المحتوى غير موجود*') });
   }
-  if (link.startsWith('nboard://html/')) {
+  const htmlId = htmlIdOf(element);
+  if (htmlId !== null) {
     return h('iframe', {
       style,
       sandbox: HTML_SANDBOX,
-      srcDoc: htmlReg[link.slice(14)] || "<body style='background:#0A1226;color:#FB7185;font-family:sans-serif'>missing html</body>"
+      title: 'HTML',
+      srcDoc: htmlReg[htmlId] || "<body style='background:#0A1226;color:#FB7185;font-family:sans-serif'>missing html</body>"
     });
   }
   return null;

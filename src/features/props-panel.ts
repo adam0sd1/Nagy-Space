@@ -24,6 +24,8 @@ import { ANIM_TYPES, animOf, buildAnimSection, effectiveStroke } from './border-
 import { BRUSH_TIPS, applyBrushTipToElements, brushOf, isValidBrushTip, renderBrushPreviewSvg } from './brush-tips';
 import { isHiddenForStudents, layerIcon, layerName, scheduleLayers } from './layers-panel';
 import { isToolAllowed, toolDef } from './tools';
+import { buildArrowExtra, buildEmbed, buildEraser, buildFrame, buildGeometry, buildHand, buildImage, buildLaserExtra, buildPenExtra, buildTextExtra, resetStyle } from './props-extra';
+import { copySelection, cutSelection, pasteClipboard } from './clipboard';
 
 const LASER_SWATCHES = ['#ff3b3b', '#ff6b6b', '#facc15', '#38d9a9', '#3bc9db', '#2E7CF6', '#cc5de8', '#ffffff'];
 
@@ -71,13 +73,17 @@ export const CAP: Record<string, Record<string, number>> = {
   diamond: { stroke: 1, bg: 1, fill: 1, width: 1, style: 1, rough: 1, edges: 1 },
   ellipse: { stroke: 1, bg: 1, fill: 1, width: 1, style: 1, rough: 1 },
   arrow: { stroke: 1, width: 1, style: 1, rough: 1, edges: 1, heads: 1 },
-  line: { stroke: 1, bg: 1, fill: 1, width: 1, style: 1, rough: 1, edges: 1 },
+  line: { stroke: 1, width: 1, style: 1, rough: 1, edges: 1 },
   freedraw: { stroke: 1, bg: 1, width: 1, brushTip: 1 },
   text: { stroke: 1, text: 1 },
-  embeddable: { stroke: 1, bg: 1, fill: 1, width: 1, style: 1, rough: 1, edges: 1 },
+  embeddable: { embed: 1 },
   laser: { laserColor: 1 },
-  image: {},
-  frame: {}
+  image: { image: 1 },
+  frame: { frame: 1 },
+  magicframe: { frame: 1 },
+  hand: { hand: 1 },
+  eraser: { eraser: 1 },
+  selection: {}
 };
 const ALL_CAPS: Record<string, number> = { stroke: 1, bg: 1, fill: 1, width: 1, style: 1, rough: 1, edges: 1, heads: 1, text: 1 };
 const NATIVE_IDS: Record<string, Record<string | number, string>> = {
@@ -647,6 +653,37 @@ export function initPropsListeners(signal?: AbortSignal): void {
   );
   const pp = $('#panel-props');
   if (pp) {
+    // Scroll solution 1: ignore activations while scrolling the properties panel.
+    let scrollGuardUntil = 0;
+    let touchScrolling = false;
+    let touchStartY = 0;
+    const guarding = () => performance.now() < scrollGuardUntil || touchScrolling;
+    pp.addEventListener('wheel', (e) => {
+      scrollGuardUntil = performance.now() + 350;
+      const t = e.target as Element | null;
+      // Wheel over a control (range/select/number) must scroll the panel, not change the control.
+      if (t?.closest?.('input[type=range],select,input[type=number]')) {
+        e.preventDefault();
+        const body = pp.querySelector<HTMLElement>('.nb-panel-body') || pp;
+        body.scrollTop += e.deltaY;
+      }
+    }, { capture: true, passive: false, signal });
+    pp.addEventListener('touchstart', (e) => { touchStartY = e.touches[0]?.clientY || 0; touchScrolling = false; }, { capture: true, passive: true, signal });
+    pp.addEventListener('touchmove', (e) => {
+      if (Math.abs((e.touches[0]?.clientY || 0) - touchStartY) > 8) { touchScrolling = true; scrollGuardUntil = performance.now() + 350; }
+    }, { capture: true, passive: true, signal });
+    pp.addEventListener('touchend', () => { if (touchScrolling) scrollGuardUntil = performance.now() + 350; touchScrolling = false; }, { capture: true, passive: true, signal });
+    const blockActivation = (e: Event) => {
+      if (!guarding()) return;
+      const t = e.target as Element | null;
+      if (t?.closest?.('button,.nb-swatch,input,select,textarea,label')) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
+    };
+    pp.addEventListener('click', blockActivation, { capture: true, signal });
+    pp.addEventListener('change', blockActivation, { capture: true, signal });
     pp.addEventListener(
       'pointerdown',
       (e) => {
@@ -675,6 +712,8 @@ export function propsSignature(s: any, elements: NbElement[]): string {
     Object.keys(sel).join(','),
     uiPrefs.laserColor,
     uiPrefs.brushTip,
+    (uiPrefs as any).eraserMode, (uiPrefs as any).eraserSize, (uiPrefs as any).laserSize, (uiPrefs as any).laserFadeMs, (uiPrefs as any).laserMode,
+    (uiPrefs as any).penSmoothing, (uiPrefs as any).penPressure, (uiPrefs as any).nibAngle,
     isStudentRole() ? 1 : 0,
     s.viewModeEnabled ? 1 : 0
   ];
@@ -689,7 +728,7 @@ export function propsSignature(s: any, elements: NbElement[]): string {
         ':' +
         JSON.stringify((e.customData && e.customData.nbAnim) || 0) +
         ':' +
-        JSON.stringify((e.customData && e.customData.nbBrush) || 0)
+        JSON.stringify((e.customData && e.customData.nbBrush) || 0) + ':' + JSON.stringify((e.customData && (e.customData.nbText || e.customData.nbHeadSize || e.customData.nbImgBorder)) || 0) + ':' + (e.name || '') + ':' + (e.link || '') + ':' + e.x + ',' + e.y + ',' + e.width + ',' + e.height
     );
   }
   CUR_KEYS.forEach((k) => parts.push(s[k]));
@@ -987,9 +1026,18 @@ export function buildProps(body: HTMLElement): void {
     return;
   }
 
-  if (C.laserColor) section(body, 'laser', 'لون خط مؤشر الليزر', 'laser', (b) => buildLaserSection(b));
+  if (C.laserColor) section(body, 'laser', 'مؤشر الليزر', 'laser', (b) => { buildLaserSection(b); buildLaserExtra(b); });
 
   if (C.brushTip) section(body, 'brush', 'رؤوس الفرشاة (10)', 'brush', (b) => buildBrushTipSection(b, ctx));
+  if (C.brushTip) section(body, 'penx', 'القلم: تنعيم وضغط ومعاينة', 'pencil', (b) => buildPenExtra(b, ctx));
+  if (C.hand) section(body, 'hand', 'تحريك السبورة', 'hand', (b) => buildHand(b));
+  if (C.eraser) section(body, 'eraser', 'الممحاة', 'eraser', (b) => buildEraser(b));
+  if (C.frame) section(body, 'frame', 'الإطار', 'frame', (b) => buildFrame(b, ctx));
+  if (C.image) section(body, 'image', 'الصورة', 'image', (b) => buildImage(b, ctx));
+  if (C.embed) section(body, 'embed', 'التضمين وMarkdown', 'globe', (b) => buildEmbed(b, ctx));
+  if (ctx.mode === 'tool' && ctx.tool === 'selection') {
+    body.appendChild(el('p', { class: 'nb-note', style: 'margin:8px 0' }, ic('pointer', 15) + '<span>حدّد عنصرًا على السبورة لعرض خصائصه هنا.</span>'));
+  }
 
   if (C.stroke || C.bg) section(body, 'colors', 'الألوان', 'palette', (b) => buildColorSection(b, ctx));
 
@@ -998,9 +1046,9 @@ export function buildProps(body: HTMLElement): void {
       b.appendChild(
         segEl(
           [
-            { v: 'hachure', icon: 'fillHachure', tip: 'خطوط مائلة' },
-            { v: 'cross-hatch', icon: 'fillCross', tip: 'خطوط متقاطعة' },
-            { v: 'solid', icon: 'fillSolid', tip: 'مصمت' }
+            { v: 'hachure', icon: 'fillHachure', tip: 'خطوط مائلة', label: 'مائلة' },
+            { v: 'cross-hatch', icon: 'fillCross', tip: 'خطوط متقاطعة', label: 'متقاطعة' },
+            { v: 'solid', icon: 'fillSolid', tip: 'مصمت', label: 'مصمت' }
           ],
           curVal(ctx, 'fillStyle', 'currentItemFillStyle'),
           (v) => setStyle('fillStyle', v, 'currentItemFillStyle', 'fill')
@@ -1063,9 +1111,9 @@ export function buildProps(body: HTMLElement): void {
         b.appendChild(
           segEl(
             [
-              { v: 'solid', icon: 'strokeSolid', tip: 'متصل' },
-              { v: 'dashed', icon: 'strokeDashed', tip: 'متقطع' },
-              { v: 'dotted', icon: 'strokeDotted', tip: 'منقّط' }
+              { v: 'solid', icon: 'strokeSolid', tip: 'متصل', label: 'متصل' },
+              { v: 'dashed', icon: 'strokeDashed', tip: 'متقطع', label: 'متقطع' },
+              { v: 'dotted', icon: 'strokeDotted', tip: 'منقّط', label: 'منقّط' }
             ],
             curVal(ctx, 'strokeStyle', 'currentItemStrokeStyle'),
             (v) => setStyle('strokeStyle', v, 'currentItemStrokeStyle', 'style')
@@ -1077,9 +1125,9 @@ export function buildProps(body: HTMLElement): void {
         b.appendChild(
           segEl(
             [
-              { v: 0, icon: 'rough0', tip: 'معماري — دقيق' },
-              { v: 1, icon: 'rough1', tip: 'فنان — طبيعي' },
-              { v: 2, icon: 'rough2', tip: 'كرتوني — حر' }
+              { v: 0, icon: 'rough0', tip: 'معماري — دقيق', label: 'دقيق' },
+              { v: 1, icon: 'rough1', tip: 'فنان — طبيعي', label: 'طبيعي' },
+              { v: 2, icon: 'rough2', tip: 'كرتوني — حر', label: 'حر' }
             ],
             curVal(ctx, 'roughness', 'currentItemRoughness'),
             (v) => setStyle('roughness', v, 'currentItemRoughness', 'rough')
@@ -1114,11 +1162,11 @@ export function buildProps(body: HTMLElement): void {
   if (C.heads) {
     section(body, 'heads', 'رؤوس الأسهم', 'arrow', (b) => {
       const HEADS = [
-        { v: null, icon: 'headNone', tip: 'بدون' },
-        { v: 'arrow', icon: 'headArrow', tip: 'سهم' },
-        { v: 'triangle', icon: 'headTriangle', tip: 'مثلث' },
-        { v: 'bar', icon: 'headBar', tip: 'خط' },
-        { v: 'dot', icon: 'headDot', tip: 'نقطة' }
+        { v: null, icon: 'headNone', tip: 'بدون', label: 'بدون' },
+        { v: 'arrow', icon: 'headArrow', tip: 'سهم', label: 'سهم' },
+        { v: 'triangle', icon: 'headTriangle', tip: 'مثلث', label: 'مثلث' },
+        { v: 'bar', icon: 'headBar', tip: 'خط', label: 'خط' },
+        { v: 'dot', icon: 'headDot', tip: 'نقطة', label: 'نقطة' }
       ];
       b.appendChild(sub('البداية'));
       b.appendChild(
@@ -1150,6 +1198,7 @@ export function buildProps(body: HTMLElement): void {
     });
   }
 
+  if (C.heads || ctx.targets.some((e) => e.type === 'line')) section(body, 'arrowx', 'السهم والمتجه', 'arrow', (b) => buildArrowExtra(b, ctx));
   if (C.text) {
     section(body, 'text', 'النص', 'text', (b) => {
       const T = ctx.texts.length ? ctx.texts : null;
@@ -1210,9 +1259,9 @@ export function buildProps(body: HTMLElement): void {
       b.appendChild(
         segEl(
           [
-            { v: 'left', icon: 'alignTextLeft', tip: 'يسار' },
-            { v: 'center', icon: 'alignTextCenter', tip: 'وسط' },
-            { v: 'right', icon: 'alignTextRight', tip: 'يمين' }
+            { v: 'left', icon: 'alignTextLeft', tip: 'يسار', label: 'يسار' },
+            { v: 'center', icon: 'alignTextCenter', tip: 'وسط', label: 'وسط' },
+            { v: 'right', icon: 'alignTextRight', tip: 'يمين', label: 'يمين' }
           ],
           curVal(ctx, 'textAlign', 'currentItemTextAlign', T),
           (v) => setTextProp('textAlign', v, 'currentItemTextAlign')
@@ -1223,9 +1272,9 @@ export function buildProps(body: HTMLElement): void {
         b.appendChild(
           segEl(
             [
-              { v: 'top', icon: 'vTop', tip: 'أعلى' },
-              { v: 'middle', icon: 'vMiddle', tip: 'وسط' },
-              { v: 'bottom', icon: 'vBottom', tip: 'أسفل' }
+              { v: 'top', icon: 'vTop', tip: 'أعلى', label: 'أعلى' },
+              { v: 'middle', icon: 'vMiddle', tip: 'وسط', label: 'وسط' },
+              { v: 'bottom', icon: 'vBottom', tip: 'أسفل', label: 'أسفل' }
             ],
             curVal(ctx, 'verticalAlign', null, ctx.texts.filter((t) => t.containerId)),
             (v) => setTextProp('verticalAlign', v, null)
@@ -1235,7 +1284,8 @@ export function buildProps(body: HTMLElement): void {
     });
   }
 
-  if (!C.laserColor) {
+  if (C.text) section(body, 'textx', 'عريض ومائل وخلفية ومعادلات', 'type', (b) => buildTextExtra(b, ctx));
+  if (!C.laserColor && !C.hand && !C.eraser && !(ctx.mode === 'tool' && ctx.tool === 'selection')) {
     section(body, 'opacity', 'الشفافية', 'eye', (b) => {
       const v0 = curVal(ctx, 'opacity', 'currentItemOpacity');
       const row = el('div', { class: 'nb-row' });
@@ -1255,13 +1305,14 @@ export function buildProps(body: HTMLElement): void {
   if (animT.length) section(body, 'anim', 'Border Dynamics · حركة الحدود', 'pulse', (b) => buildAnimSection(b, animT));
 
   if (ctx.mode === 'sel') {
+    section(body, 'geom', 'المكان والأبعاد والقلب', 'layout', (b) => buildGeometry(b, ctx));
     section(body, 'order', 'ترتيب الطبقات', 'layers', (b) =>
       b.appendChild(
         actGrid([
-          ['toBack', 'إرسال للخلف تماماً', () => zOrder('back')],
-          ['down', 'إرسال للخلف خطوة', () => zOrder('backward')],
-          ['up', 'إحضار للأمام خطوة', () => zOrder('forward')],
-          ['toFront', 'إحضار للأمام تماماً', () => zOrder('front')]
+          ['toBack', 'إرسال للخلف تماماً', () => zOrder('back'), false, '', 'للخلف'],
+          ['down', 'إرسال للخلف خطوة', () => zOrder('backward'), false, '', 'خطوة خلف'],
+          ['up', 'إحضار للأمام خطوة', () => zOrder('forward'), false, '', 'خطوة أمام'],
+          ['toFront', 'إحضار للأمام تماماً', () => zOrder('front'), false, '', 'للأمام']
         ])
       )
     );
@@ -1270,17 +1321,17 @@ export function buildProps(body: HTMLElement): void {
       section(body, 'align', 'المحاذاة والتوزيع', 'alignHCenter', (b) => {
         b.appendChild(
           actGrid([
-            ['alignLeft', 'محاذاة لليسار', () => alignSel('left')],
-            ['alignHCenter', 'توسيط أفقي', () => alignSel('hcenter')],
-            ['alignRight', 'محاذاة لليمين', () => alignSel('right')],
-            ['alignTop', 'محاذاة للأعلى', () => alignSel('top')],
-            ['alignVCenter', 'توسيط عمودي', () => alignSel('vcenter')],
-            ['alignBottom', 'محاذاة للأسفل', () => alignSel('bottom')]
+            ['alignLeft', 'محاذاة لليسار', () => alignSel('left'), false, '', 'يسار'],
+            ['alignHCenter', 'توسيط أفقي', () => alignSel('hcenter'), false, '', 'وسط أفقي'],
+            ['alignRight', 'محاذاة لليمين', () => alignSel('right'), false, '', 'يمين'],
+            ['alignTop', 'محاذاة للأعلى', () => alignSel('top'), false, '', 'أعلى'],
+            ['alignVCenter', 'توسيط عمودي', () => alignSel('vcenter'), false, '', 'وسط عمودي'],
+            ['alignBottom', 'محاذاة للأسفل', () => alignSel('bottom'), false, '', 'أسفل']
           ])
         );
         if (U.length >= 3) {
           b.appendChild(sub('التوزيع بمسافات متساوية'));
-          b.appendChild(actGrid([['distH', 'توزيع أفقي', () => distributeSel('x')], ['distV', 'توزيع عمودي', () => distributeSel('y')]]));
+          b.appendChild(actGrid([['distH', 'توزيع أفقي', () => distributeSel('x'), false, '', 'أفقي'], ['distV', 'توزيع عمودي', () => distributeSel('y'), false, '', 'عمودي']]));
         }
       });
     }
@@ -1289,17 +1340,23 @@ export function buildProps(body: HTMLElement): void {
       const hasGroup = ctx.targets.some((e) => e.groupIds && e.groupIds.length);
       b.appendChild(
         actGrid([
-          ['duplicate', 'تكرار|Ctrl + D', duplicateSel],
-          ['group', 'تجميع|Ctrl + G', groupSel, U.length < 2],
-          ['ungroup', 'فك التجميع|Ctrl + Shift + G', ungroupSel, !hasGroup],
-          [anyLocked ? 'unlock' : 'lock', anyLocked ? 'فتح القفل' : 'قفل', toggleLockSel],
-          ['link', 'رابط العنصر', linkSel],
-          ['brush', 'نسخ التنسيق', copyStyle],
-          ['clipboard', 'لصق التنسيق', pasteStyle, !styleClip],
-          ['trash', 'حذف|Delete', deleteSel, false, 'danger']
+          ['copy', 'نسخ|Ctrl + C', () => void copySelection(), false, '', 'نسخ'],
+          ['scissors', 'قص|Ctrl + X', () => void cutSelection(), false, '', 'قص'],
+          ['clipboard', 'لصق|Ctrl + V', () => void pasteClipboard(), false, '', 'لصق'],
+          ['duplicate', 'تكرار|Ctrl + D', duplicateSel, false, '', 'تكرار'],
+          ['group', 'تجميع|Ctrl + G', groupSel, U.length < 2, '', 'تجميع'],
+          ['ungroup', 'فك التجميع|Ctrl + Shift + G', ungroupSel, !hasGroup, '', 'فك التجميع'],
+          [anyLocked ? 'unlock' : 'lock', anyLocked ? 'فتح القفل' : 'قفل', toggleLockSel, false, '', anyLocked ? 'فتح القفل' : 'قفل'],
+          ['link', 'رابط العنصر', linkSel, false, '', 'رابط'],
+          ['brush', 'نسخ التنسيق', copyStyle, false, '', 'نسخ تنسيق'],
+          ['clipboard', 'لصق التنسيق', pasteStyle, !styleClip, '', 'لصق تنسيق'],
+          ['trash', 'حذف|Delete', deleteSel, false, 'danger', 'حذف']
         ])
       );
       const aiActs = el('div', { class: 'nb-props-wide-acts' });
+      const bReset = el('button', { class: 'nb-ibtn wide sm', 'data-tip': 'إعادة ضبط نمط العنصر والعناصر الجديدة للافتراضي' }, ic('rotate', 14) + '<span>إعادة ضبط النمط</span>');
+      bReset.onclick = () => resetStyle(ctx);
+      aiActs.appendChild(bReset);
       if (classroomRuntime.role === 'teacher') {
         const allHiddenStu = ctx.targets.length > 0 && ctx.targets.every((e) => isHiddenForStudents(e));
         const bHideStu = el(
@@ -1343,6 +1400,11 @@ export function buildProps(body: HTMLElement): void {
       }
       if (aiActs.children.length) b.appendChild(aiActs);
     });
+  }
+  if (ctx.mode !== 'sel' && !C.hand && !C.eraser && !C.laserColor) {
+    const bReset = el('button', { class: 'nb-ibtn wide sm', style: 'margin-top:8px', 'data-tip': 'إعادة ضبط نمط العناصر الجديدة للافتراضي' }, ic('rotate', 14) + '<span>إعادة ضبط النمط</span>');
+    bReset.onclick = () => resetStyle(ctx);
+    body.appendChild(bReset);
   }
   body.scrollTop = st;
 }

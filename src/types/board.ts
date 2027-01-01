@@ -79,6 +79,7 @@ export interface NbElement {
   customData?: {
     nbAnim?: Partial<NbAnimConfig>;
     nbBrush?: { tip: BrushTipId; origStroke?: string };
+    nbPen?: { smoothing: number; pressure: number | null; nibAngle: number; processed: boolean };
     nbRtl?: boolean;
     nbHiddenForStudents?: boolean;
     nbOwnerRole?: 'teacher' | 'student';
@@ -159,6 +160,21 @@ export interface UiPrefs {
   animPaused: boolean;
   laserColor: string;
   brushTip: BrushTipId;
+  /** Eraser: 'whole' = native whole-object erase, 'partial' = clip freedraw points. */
+  eraserMode: 'whole' | 'partial';
+  /** Eraser diameter in scene units. */
+  eraserSize: number;
+  /** Laser dot diameter / trail width in screen px. */
+  laserSize: number;
+  /** Laser trail fade duration in ms. */
+  laserFadeMs: number;
+  laserMode: 'trail' | 'dot' | 'spotlight';
+  /** Pen smoothing 0-100 applied (Chaikin) to new freedraw strokes. */
+  penSmoothing: number;
+  /** Scale new freedraw strokeWidth by captured pointer pressure. */
+  penPressure: boolean;
+  /** Calligraphy nib angle offset in degrees (0 = brush default). */
+  nibAngle: number;
   edgeHoverOpen?: boolean;
   __resetLayout?: boolean;
 }

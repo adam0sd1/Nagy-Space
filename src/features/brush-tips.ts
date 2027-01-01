@@ -263,7 +263,7 @@ export interface BrushGeom {
   specks: ChalkSpeck[];
 }
 
-export function buildBrushGeom(e: NbElement, overrideTip?: BrushTipId): BrushGeom | null {
+export function buildBrushGeom(e: NbElement, overrideTip?: BrushTipId, nibOffsetDeg?: number): BrushGeom | null {
   const tip = overrideTip || brushOf(e);
   if (tip === 'classic') return null;
 
@@ -290,17 +290,20 @@ export function buildBrushGeom(e: NbElement, overrideTip?: BrushTipId): BrushGeo
   const opacity = (e.opacity == null ? 100 : e.opacity) / 100;
   const pts = smoothSubdivide(rawPts, tip === 'chalk' ? 4.5 : 3.2);
 
+  // Nib angle offset: explicit (live stroke / preview) wins, else the angle
+  // stamped on the element when it was drawn (customData.nbPen).
+  const nibOff = ((nibOffsetDeg ?? e.customData?.nbPen?.nibAngle ?? 0) * Math.PI) / 180;
   const fillPaths: BrushGeom['fillPaths'] = [];
   const strokePaths: BrushGeom['strokePaths'] = [];
   let specks: ChalkSpeck[] = [];
   let pad = Math.max(18, baseW * 2.5);
 
   if (tip === 'ruqah_qalam') {
-    fillPaths.push({ d: nibStampedPath(pts, -Math.PI / 4, baseW * 0.92, 0.25, false), fill: col });
+    fillPaths.push({ d: nibStampedPath(pts, -Math.PI / 4 + nibOff, baseW * 0.92, 0.25, false), fill: col });
   } else if (tip === 'naskh_qalam') {
-    fillPaths.push({ d: nibStampedPath(pts, -(62 * Math.PI) / 180, baseW * 1.15, 0.16, false), fill: col });
+    fillPaths.push({ d: nibStampedPath(pts, -(62 * Math.PI) / 180 + nibOff, baseW * 1.15, 0.16, false), fill: col });
   } else if (tip === 'diwani_ribbon') {
-    fillPaths.push({ d: nibStampedPath(pts, -(32 * Math.PI) / 180, baseW * 0.88, 0.22, true), fill: col });
+    fillPaths.push({ d: nibStampedPath(pts, -(32 * Math.PI) / 180 + nibOff, baseW * 0.88, 0.22, true), fill: col });
   } else if (tip === 'fountain_pen') {
     fillPaths.push({ d: variableWidthPolygonPath(pts, baseW * 1.1), fill: col });
   } else if (tip === 'highlighter') {
@@ -315,7 +318,7 @@ export function buildBrushGeom(e: NbElement, overrideTip?: BrushTipId): BrushGeo
     });
   } else if (tip === 'marker_chisel') {
     pad = Math.max(22, baseW * 3.0);
-    fillPaths.push({ d: nibStampedPath(pts, -(22 * Math.PI) / 180, baseW * 1.4, 0.42, false), fill: col });
+    fillPaths.push({ d: nibStampedPath(pts, -(22 * Math.PI) / 180 + nibOff, baseW * 1.4, 0.42, false), fill: col });
   } else if (tip === 'chalk') {
     pad = Math.max(20, baseW * 2.8);
     strokePaths.push({
@@ -423,11 +426,11 @@ function isFreeDrawStrokeInProgress(s?: NbAppState | null): boolean {
   return getLiveFreedrawElement(s) !== null;
 }
 
-function brushSig(e: NbElement, tip: BrushTipId, isLive: boolean): string {
+function brushSig(e: NbElement, tip: BrushTipId, isLive: boolean, nibDeg = 0): string {
   const pts = e.points || [];
   let sum = 0;
   for (let i = 0; i < pts.length; i++) sum += pts[i][0] * 1.13 + pts[i][1] * 0.77;
-  return `${tip}|${effectiveStroke(e)}|${e.strokeWidth}|${e.opacity}|${e.seed}|${nf(e.width || 0)}x${nf(e.height || 0)}|${pts.length}:${sum.toFixed(2)}|${isLive ? 1 : 0}`;
+  return `${tip}|${effectiveStroke(e)}|${e.strokeWidth}|${e.opacity}|${e.seed}|${nf(e.width || 0)}x${nf(e.height || 0)}|${pts.length}:${sum.toFixed(2)}|${isLive ? 1 : 0}|${nibDeg}`;
 }
 
 function populateSvg(svg: SVGSVGElement, g: BrushGeom): void {
@@ -514,17 +517,18 @@ export function syncBrushLayer(elements?: NbElement[] | null, appState?: NbAppSt
     const zIdx = isLive ? '220' : String(getElementEmbedZIndex(e.id));
     if (rec.root.style.zIndex !== zIdx) rec.root.style.zIndex = zIdx;
 
-    const sig = brushSig(e, tip, isLive);
+    const nibDeg = isLive ? uiPrefs.nibAngle || 0 : e.customData?.nbPen?.nibAngle || 0;
+    const sig = brushSig(e, tip, isLive, nibDeg);
     let geom: BrushGeom | null = null;
     if (rec.sig !== sig) {
-      geom = buildBrushGeom(e, tip);
+      geom = buildBrushGeom(e, tip, nibDeg);
       if (!geom) continue;
       rec.sig = sig;
       populateSvg(rec.svg, geom);
       rec.root.style.opacity = String(geom.opacity);
       rec.pos = '';
     } else {
-      geom = buildBrushGeom(e, tip);
+      geom = buildBrushGeom(e, tip, nibDeg);
       if (!geom) continue;
     }
 
@@ -743,6 +747,7 @@ export function drawBrushElementsOnCanvas(
 }
 
 export function renderBrushPreviewSvg(tip: BrushTipId): string {
+  const nibOff = ((uiPrefs.nibAngle || 0) * Math.PI) / 180;
   const wave =
     tip === 'classic'
       ? 'M6,17 C18,5 32,21 48,9 C62,4 74,18 86,10'
@@ -751,15 +756,15 @@ export function renderBrushPreviewSvg(tip: BrushTipId): string {
     case 'classic':
       return `<svg viewBox="0 0 92 26"><path d="${wave}" fill="none" stroke="#9bb7ff" stroke-width="2.5" stroke-linecap="round"/></svg>`;
     case 'ruqah_qalam': {
-      const d = nibStampedPath([[10, 18], [26, 9], [46, 16], [66, 8], [82, 14]], -Math.PI / 4, 4.4, 0.25);
+      const d = nibStampedPath([[10, 18], [26, 9], [46, 16], [66, 8], [82, 14]], -Math.PI / 4 + nibOff, 4.4, 0.25);
       return `<svg viewBox="0 0 92 26"><path d="${d}" fill="#e2e8f0" fill-rule="nonzero"/></svg>`;
     }
     case 'naskh_qalam': {
-      const d = nibStampedPath([[10, 17], [24, 7], [44, 19], [64, 7], [82, 16]], -(62 * Math.PI) / 180, 5.2, 0.16);
+      const d = nibStampedPath([[10, 17], [24, 7], [44, 19], [64, 7], [82, 16]], -(62 * Math.PI) / 180 + nibOff, 5.2, 0.16);
       return `<svg viewBox="0 0 92 26"><path d="${d}" fill="#f8fafc" fill-rule="nonzero"/></svg>`;
     }
     case 'diwani_ribbon': {
-      const d = nibStampedPath([[8, 17], [24, 9], [46, 17], [68, 8], [84, 14]], -(32 * Math.PI) / 180, 4.2, 0.22, true);
+      const d = nibStampedPath([[8, 17], [24, 9], [46, 17], [68, 8], [84, 14]], -(32 * Math.PI) / 180 + nibOff, 4.2, 0.22, true);
       return `<svg viewBox="0 0 92 26"><path d="${d}" fill="#c4b5fd" fill-rule="nonzero"/></svg>`;
     }
     case 'fountain_pen': {
@@ -769,7 +774,7 @@ export function renderBrushPreviewSvg(tip: BrushTipId): string {
     case 'highlighter':
       return `<svg viewBox="0 0 92 26"><path d="M10,13 L82,13" stroke="#facc15" stroke-width="11" stroke-linecap="square" stroke-opacity="0.45"/><line x1="12" y1="13" x2="80" y2="13" stroke="#fde047" stroke-width="1" stroke-opacity="0.5"/></svg>`;
     case 'marker_chisel': {
-      const d = nibStampedPath([[10, 15], [34, 11], [60, 15], [82, 11]], -(22 * Math.PI) / 180, 5.5, 0.42);
+      const d = nibStampedPath([[10, 15], [34, 11], [60, 15], [82, 11]], -(22 * Math.PI) / 180 + nibOff, 5.5, 0.42);
       return `<svg viewBox="0 0 92 26"><path d="${d}" fill="#38bdf8" fill-rule="nonzero"/></svg>`;
     }
     case 'chalk': {

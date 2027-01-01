@@ -187,6 +187,7 @@ export interface SegOption<T = any> {
   tip?: string;
   size?: number;
   cls?: string;
+  label?: string;
 }
 
 export function segEl<T>(
@@ -201,7 +202,7 @@ export function segEl<T>(
     const b = el(
       'button',
       { class: (on ? 'on' : '') + (o.cls ? ' ' + o.cls : ''), 'data-tip': o.tip || '' },
-      (o.icon ? ic(o.icon, o.size || 17) : '') + (o.text ? `<span>${o.text}</span>` : '')
+      (o.icon ? ic(o.icon, o.size || 17) : '') + (o.text ? `<span>${o.text}</span>` : '') + (o.label ? `<span class="nb-icon-label">${o.label}</span>` : '')
     );
     b.onclick = () => {
       seg.querySelectorAll('button').forEach((x) => x.classList.remove('on'));
@@ -215,12 +216,12 @@ export function segEl<T>(
 
 export const sub = (t: string): HTMLDivElement => el('div', { class: 'nb-sub' }, t);
 
-export type ActGridItem = [icon: string, tip: string, fn: () => void, disabled?: boolean, cls?: string];
+export type ActGridItem = [icon: string, tip: string, fn: () => void, disabled?: boolean, cls?: string, label?: string];
 
 export function actGrid(items: ActGridItem[]): HTMLDivElement {
   const g = el('div', { class: 'nb-actgrid' });
-  items.forEach(([icon, tip, fn, disabled, cls]) => {
-    const b = el('button', { 'data-tip': tip, class: cls || '' }, ic(icon, 17));
+  items.forEach(([icon, tip, fn, disabled, cls, label]) => {
+    const b = el('button', { 'data-tip': tip, class: (cls || '') + (label ? ' labeled' : ''), 'aria-label': tip.split('|')[0] }, ic(icon, 17) + (label ? `<span class="nb-icon-label">${label}</span>` : ''));
     if (disabled) b.disabled = true;
     b.onclick = fn;
     g.appendChild(b);

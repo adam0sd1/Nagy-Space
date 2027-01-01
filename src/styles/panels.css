@@ -643,3 +643,13 @@ body.nb-canvas-drawing .nb-panel.edge-expanded:not(#panel-main):not(#panel-toolb
   .nb-panel.nb-side-docked,.nb-side-panel{width:min(94vw,var(--nb-dock-w))}
   .nb-dock-resize{display:none}
 }
+
+/* Arabic labels under icon groups in properties */
+.nb-icon-label{display:block;font-size:9.5px;line-height:1.25;font-weight:600;text-align:center;white-space:normal}
+#panel-props .nb-seg button:has(.nb-icon-label){height:auto;min-height:42px;flex-direction:column;gap:2px;padding:4px 2px}
+#panel-props .nb-seg button:has(.nb-icon-label) span{display:block}
+#panel-props .nb-actgrid button.labeled{height:auto;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px}
+.nb-props-numgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.nb-props-numgrid label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dim)}
+.nb-props-numgrid input{height:28px}
+.nb-pen-preview{height:44px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);display:grid;place-items:center;overflow:hidden}
