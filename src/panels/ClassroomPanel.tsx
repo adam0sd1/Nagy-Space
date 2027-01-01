@@ -12,7 +12,9 @@ import {
   FileCode,
   FileText,
   FileVideo,
+  Eye,
   Hand,
+  Info,
   Image as ImageIcon,
   Lock,
   MessageSquare,
@@ -62,9 +64,10 @@ import { TOOL_DEFS } from '../features/tools';
 import { registerSideHost } from '../ui/panels';
 import { formatPollOptionLabel } from '../lib/classroom-helpers';
 import { BOARD_ASSETS_BUCKET, supabase } from '../lib/supabase.js';
-import { AUTO_EVENTS, awardAuto, localConfig, localTitles, normalizeConfig, normalizeTitles, saveLocalGamification, type GamificationConfig } from '../lib/gamification.js';
+import { AUTO_EVENTS, awardAuto, localConfig, localTitles, normalizeConfig, normalizeTitles, saveLocalGamification, levelTitle, type GamificationConfig } from '../lib/gamification.js';
 import type { MediaAdapter, MediaParticipantState } from '../media/MediaAdapter';
-import type { BoardSyncController, PresencePeer } from '../realtime/board-sync';
+import type { BoardSyncController, PresencePeer, StudentBoardSnapshot } from '../realtime/board-sync';
+import { levelFor } from '../components/RoomPoints';
 import {
   DEFAULT_ALLOWED_TOOLS,
   friendlyRoomError,
@@ -365,6 +368,100 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
         if (d.auto_config) { const c=normalizeConfig(d.auto_config); setAutoCfg(c); setPointsCfg(prev=>({...prev,enabled:c.enabled,correct:c.events.poll_correct.points,participation:c.events.reaction.points})); } }
     });
   }, [session.id]);
+
+  // Student details (attendance tab, teacher only)
+  interface StudentDetails {
+    student_id: string; full_name: string; email?: string; avatar_url?: string | null;
+    status: string; joined_at?: string; admitted_at?: string | null; left_at?: string | null;
+    total_seconds: number; participant_updated_at?: string;
+    session_points: number | null; total_points: number | null; level_titles?: string[];
+  }
+  const [studentDetails, setStudentDetails] = useState<StudentDetails | null>(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState('');
+  const [boardSnapshot, setBoardSnapshot] = useState<StudentBoardSnapshot | null>(null);
+  const [snapshotLoading, setSnapshotLoading] = useState(false);
+  const [snapshotError, setSnapshotError] = useState('');
+  const [detailsNow, setDetailsNow] = useState(Date.now());
+  useEffect(() => {
+    if (!studentDetails) return;
+    const id = window.setInterval(() => setDetailsNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [studentDetails]);
+
+  const loadBoardSnapshot = useCallback(async (studentId: string) => {
+    setSnapshotLoading(true); setSnapshotError('');
+    try {
+      if (!boardSync) throw new Error('الاتصال بالحصة غير جاهز بعد');
+      setBoardSnapshot(await boardSync.requestStudentBoardSnapshot(studentId));
+    } catch (err: any) {
+      setSnapshotError(String(err?.message || 'تعذر التقاط لقطة سبورة الطالب'));
+    } finally { setSnapshotLoading(false); }
+  }, [boardSync]);
+
+  const openStudentDetails = useCallback(async (part: SessionParticipantRow) => {
+    const info = peerProfiles[part.user_id];
+    setBoardSnapshot(null); setSnapshotError(''); setDetailsError('');
+    setStudentDetails({
+      student_id: part.user_id, full_name: info?.full_name || 'طالب', email: info?.email,
+      status: part.status, joined_at: part.joined_at, admitted_at: part.admitted_at,
+      left_at: part.left_at, total_seconds: part.total_seconds || 0,
+      participant_updated_at: part.updated_at, session_points: null, total_points: null,
+      level_titles: levelTitles
+    });
+    setDetailsLoading(true);
+    try {
+      if (!supabase) throw new Error('غير متصل');
+      const { data, error } = await supabase.rpc('get_student_session_details', {
+        p_session_id: session.id, p_student_id: part.user_id
+      });
+      if (error) throw error;
+      const d = data as any;
+      setStudentDetails({
+        student_id: d.student_id, full_name: d.full_name, email: d.email,
+        avatar_url: d.avatar_url, status: d.status, joined_at: d.joined_at,
+        admitted_at: d.admitted_at, left_at: d.left_at,
+        total_seconds: Number(d.total_seconds || 0),
+        participant_updated_at: d.participant_updated_at,
+        session_points: Number(d.session_points ?? 0),
+        total_points: Number(d.total_points ?? 0),
+        level_titles: normalizeTitles(d.level_titles ?? levelTitles)
+      });
+    } catch (err: any) {
+      // RPC not deployed yet: keep participant data, try session points directly.
+      try {
+        const { data } = await supabase!.from('session_points').select('points')
+          .eq('session_id', session.id).eq('student_id', part.user_id).maybeSingle();
+        if (data) setStudentDetails(prev => prev ? { ...prev, session_points: Number((data as any).points || 0) } : prev);
+      } catch {}
+      setDetailsError('بعض البيانات غير متاحة بعد — شغّل تحديث قاعدة البيانات الخاص ببيانات الطالب');
+    } finally { setDetailsLoading(false); }
+    if (part.status === 'admitted' && peers.some(pr => pr.userId === part.user_id)) {
+      void loadBoardSnapshot(part.user_id);
+    } else if (part.status === 'admitted') {
+      setSnapshotError('الطالب غير متصل الآن، فلا توجد لقطة حية لسبورته');
+    } else {
+      setSnapshotError('اللقطة متاحة بعد قبول الطالب ودخوله الحصة');
+    }
+  }, [boardSync, levelTitles, loadBoardSnapshot, peerProfiles, peers, session.id]);
+
+  const fmtDateTime = (iso?: string | null) => iso
+    ? new Date(iso).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit', day: 'numeric', month: 'numeric' })
+    : '—';
+  const fmtDuration = (sec: number) => {
+    const t = Math.max(0, Math.floor(sec));
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), ss = t % 60;
+    return h > 0 ? `${h} ساعة و${m} دقيقة` : m > 0 ? `${m} دقيقة و${ss} ثانية` : `${ss} ثانية`;
+  };
+  const liveDurationSec = (d: StudentDetails) => {
+    let sec = d.total_seconds || 0;
+    if (d.status === 'admitted' && !d.left_at && d.participant_updated_at) {
+      const lag = (detailsNow - new Date(d.participant_updated_at).getTime()) / 1000;
+      if (lag > 0 && lag < 120) sec += lag;
+    }
+    return sec;
+  };
+
   // Properties/layers/fonts render directly into side-tab hosts (no DOM move).
   const sideHostRef = useCallback((id: string) => (node: HTMLDivElement | null) => {
     if (node) registerSideHost(id, node);
@@ -2198,6 +2295,11 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                             {info?.email && <div className="truncate text-[12px] text-[#A8B6D8]">{info.email}</div>}
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
+                            <button type="button" title="بيانات الطالب" aria-label="بيانات الطالب"
+                              onClick={() => void openStudentDetails(p)}
+                              className="grid h-7 w-7 place-items-center rounded-md bg-black/30 text-[#38BDF8] hover:bg-[#38BDF8]/20 cursor-pointer">
+                              <Info className="h-3.5 w-3.5" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => void handleParticipantAction(p, { status: 'admitted' })}
@@ -2262,6 +2364,11 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
 
                           {/* Single-row 7 uniform control buttons (identical for P2P & Daily) */}
                           <div className="flex items-center gap-1 shrink-0">
+                            <button type="button" title="بيانات الطالب ولقطة سبورته" aria-label="بيانات الطالب"
+                              onClick={() => void openStudentDetails(p)}
+                              className="grid h-7 w-7 place-items-center rounded-md bg-black/30 text-[#38BDF8] hover:bg-[#38BDF8]/20 cursor-pointer">
+                              <Info className="h-3.5 w-3.5" />
+                            </button>
                             <button
                               type="button"
                               title="كتم الصوت الفوري"
@@ -3390,6 +3497,82 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
           </div>
         )}
       </FloatingWindow>
+      {studentDetails && (() => {
+        const total = studentDetails.total_points;
+        const lvl = total === null ? null : levelFor(total);
+        const online = peers.some(pr => pr.userId === studentDetails.student_id);
+        const rows: Array<[string, string]> = [
+          ['الحالة', studentDetails.status === 'admitted' ? (online ? 'حاضر ومتصل' : 'مقبول وغير متصل الآن') : studentDetails.status === 'waiting' ? 'في غرفة الانتظار' : studentDetails.status],
+          ['المستوى', lvl ? `مستوى ${lvl.level} · ${levelTitle(lvl.level, studentDetails.level_titles)}` : '—'],
+          ['تقدم المستوى', lvl ? `${lvl.progress}% — المستوى التالي عند ${lvl.nextAt} نقطة` : '—'],
+          ['نقاط الحصة', studentDetails.session_points === null ? '—' : String(studentDetails.session_points)],
+          ['إجمالي النقاط', total === null ? '—' : String(total)],
+          ['طلب الانضمام', fmtDateTime(studentDetails.joined_at)],
+          ['دخل الحصة', fmtDateTime(studentDetails.admitted_at)],
+          ['مدة الحضور', fmtDuration(liveDurationSec(studentDetails))],
+          ...(studentDetails.left_at ? [['آخر خروج', fmtDateTime(studentDetails.left_at)] as [string, string]] : []),
+          ...(studentDetails.email ? [['البريد', studentDetails.email] as [string, string]] : []),
+        ];
+        return (
+          <div dir="rtl" className="fixed inset-0 z-[90] grid place-items-center bg-black/70 p-3" role="dialog" aria-modal="true" aria-label="بيانات الطالب"
+            onClick={() => setStudentDetails(null)}>
+            <div className="max-h-[92dvh] w-full max-w-[560px] overflow-y-auto rounded-2xl border border-white/12 bg-[#0A1226] p-4 text-[#F4F7FF] shadow-2xl"
+              onClick={(e) => e.stopPropagation()}>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  {studentDetails.avatar_url
+                    ? <img src={studentDetails.avatar_url} alt="" className="h-10 w-10 rounded-full object-cover" />
+                    : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#2E7CF6]/20 text-base font-black text-[#38BDF8]">{studentDetails.full_name.slice(0, 1)}</span>}
+                  <div className="min-w-0">
+                    <div className="truncate text-base font-black">{studentDetails.full_name}</div>
+                    <div className="text-[12px] text-[#A8B6D8]">بيانات الطالب في الحصة</div>
+                  </div>
+                </div>
+                <button type="button" aria-label="إغلاق" onClick={() => setStudentDetails(null)}
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/5 hover:bg-white/10 cursor-pointer"><X className="h-4 w-4" /></button>
+              </div>
+              {detailsLoading && <div className="mb-2 text-[12px] text-[#A8B6D8]">جارٍ تحميل البيانات…</div>}
+              {detailsError && <div className="mb-2 rounded-lg bg-[#FBBF24]/10 px-2.5 py-1.5 text-[12px] text-[#FBBF24]">{detailsError}</div>}
+              <div className="grid grid-cols-2 gap-1.5">
+                {rows.map(([k, v]) => (
+                  <div key={k} className="rounded-xl border border-white/8 bg-[#050A18]/70 px-2.5 py-2">
+                    <div className="text-[11px] text-[#A8B6D8]">{k}</div>
+                    <div className="mt-0.5 break-words text-[13px] font-bold">{v}</div>
+                  </div>
+                ))}
+              </div>
+              {lvl && (
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                  <div className="h-full rounded-full bg-[#FBBF24]" style={{ width: `${lvl.progress}%` }} />
+                </div>
+              )}
+              <div className="mt-4 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[13px] font-black"><Eye className="h-4 w-4 text-[#38BDF8]" /> لقطة سبورة الطالب</div>
+                <button type="button" disabled={snapshotLoading || !online || studentDetails.status !== 'admitted'}
+                  onClick={() => void loadBoardSnapshot(studentDetails.student_id)}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#101B36] px-2.5 text-[12px] font-bold disabled:opacity-40 cursor-pointer">
+                  <RotateCcw className="h-3.5 w-3.5" /> لقطة جديدة
+                </button>
+              </div>
+              <div className="mt-2 overflow-hidden rounded-xl border border-white/10 bg-[#050A18]">
+                {snapshotLoading ? (
+                  <div className="grid aspect-video place-items-center text-[12px] text-[#A8B6D8]">جارٍ طلب اللقطة من جهاز الطالب…</div>
+                ) : boardSnapshot ? (
+                  <img src={boardSnapshot.dataUrl} alt={`لقطة سبورة ${studentDetails.full_name}`} className="block w-full" />
+                ) : (
+                  <div className="grid aspect-video place-items-center px-4 text-center text-[12px] text-[#A8B6D8]">{snapshotError || 'لا توجد لقطة بعد'}</div>
+                )}
+              </div>
+              {boardSnapshot && (
+                <div className="mt-1.5 text-[11px] text-[#A8B6D8]">
+                  التُقطت {new Date(boardSnapshot.capturedAt).toLocaleTimeString('ar-EG')} · زوم {Math.round(boardSnapshot.viewport.zoom * 100)}% ·
+                  {boardSnapshot.followTeacher ? ' متابع لشاشة المعلم' : ' يتصفح السبورة بنفسه'} · الأداة الحالية: {boardSnapshot.activeTool}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
     </>
   );
 };

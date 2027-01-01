@@ -57,8 +57,19 @@ export interface ViewportState {
   zoom: number;
 }
 
+export interface StudentBoardSnapshot {
+  dataUrl: string;
+  capturedAt: number;
+  viewport: ViewportState;
+  width: number;
+  height: number;
+  activeTool: string;
+  followTeacher: boolean;
+}
+
 export interface BoardSyncOptions {
   sessionId: string;
+  teacherId?: string;
   roomCode: string;
   userId: string;
   userName: string;
@@ -78,6 +89,7 @@ export interface BoardSyncController {
   toggleHideForStudents: (rawIds: string[]) => Promise<void>;
   broadcastViewportNow: () => void;
   broadcastPolicyPatch: (patch: { lockTeacherElements?: boolean }) => void;
+  requestStudentBoardSnapshot: (studentId: string) => Promise<StudentBoardSnapshot>;
   saveSnapshot: (reason?: 'manual' | 'end') => Promise<{ ok: boolean; filePath?: string; error?: string }>;
   getChannel: () => RealtimeChannel | null;
   getSessionId: () => string;
@@ -208,6 +220,11 @@ export function createBoardSyncSession(opts: BoardSyncOptions): BoardSyncControl
   let perms = opts.initialPermissions;
   let disposed = false;
   let channel: RealtimeChannel | null = null;
+  const pendingSnapshots = new Map<string, {
+    resolve: (v: StudentBoardSnapshot) => void;
+    reject: (e: Error) => void;
+    timer: ReturnType<typeof setTimeout>;
+  }>();
   let teacherName = role === 'teacher' ? userName : 'المعلم';
 
   // Sync & anti-loop tracking
@@ -1180,6 +1197,36 @@ export function createBoardSyncSession(opts: BoardSyncOptions): BoardSyncControl
           opts.onPolicySync?.({ lockTeacherElements: payload.lockTeacherElements });
         }
       })
+      .on('broadcast', { event: 'board-snapshot-request' }, ({ payload }) => {
+        if (disposed || role !== 'student' || !payload?.requestId) return;
+        if (payload.targetUserId !== userId) return;
+        // Only the session's teacher may ask for a student's board view.
+        if (opts.teacherId && payload.senderId !== opts.teacherId) return;
+        try {
+          const snap = captureBoardView();
+          void channel?.send({
+            type: 'broadcast',
+            event: 'board-snapshot-response',
+            payload: { requestId: payload.requestId, targetUserId: payload.senderId, senderId: userId, snapshot: snap }
+          });
+        } catch (err: any) {
+          void channel?.send({
+            type: 'broadcast',
+            event: 'board-snapshot-response',
+            payload: { requestId: payload.requestId, targetUserId: payload.senderId, senderId: userId, error: String(err?.message || 'تعذر الالتقاط') }
+          });
+        }
+      })
+      .on('broadcast', { event: 'board-snapshot-response' }, ({ payload }) => {
+        if (disposed || role !== 'teacher' || !payload?.requestId) return;
+        if (payload.targetUserId && payload.targetUserId !== userId) return;
+        const pending = pendingSnapshots.get(payload.requestId);
+        if (!pending) return;
+        pendingSnapshots.delete(payload.requestId);
+        clearTimeout(pending.timer);
+        if (payload.snapshot?.dataUrl) pending.resolve(payload.snapshot as StudentBoardSnapshot);
+        else pending.reject(new Error(String(payload.error || 'تعذر التقاط لقطة سبورة الطالب')));
+      })
       .on('broadcast', { event: 'sync-request' }, ({ payload }) => {
         if (disposed || role !== 'teacher' || !payload?.requesterId) return;
         const fullState = buildFullPublicSyncPayload(payload.requesterId);
@@ -1590,6 +1637,76 @@ export function createBoardSyncSession(opts: BoardSyncOptions): BoardSyncControl
     }
   }
 
+
+  /** Composite the student's visible board canvases into one small JPEG. */
+  function captureBoardView(): StudentBoardSnapshot {
+    const hostRect = hostEl.getBoundingClientRect();
+    const viewW = Math.max(1, Math.round(hostRect.width || window.innerWidth));
+    const viewH = Math.max(1, Math.round(hostRect.height || window.innerHeight));
+    const scale = Math.min(1, 840 / viewW);
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(viewW * scale));
+    out.height = Math.max(1, Math.round(viewH * scale));
+    const ctx = out.getContext('2d');
+    if (!ctx) throw new Error('تعذر التقاط لقطة السبورة');
+    ctx.fillStyle = uiPrefs.bg || '#050A18';
+    ctx.fillRect(0, 0, out.width, out.height);
+    const canvases = Array.from(
+      document.querySelectorAll<HTMLCanvasElement>('#excal-root canvas, #nb-embed-layers canvas.nb-embed-overlay-canvas')
+    );
+    let drew = false;
+    for (const c of canvases) {
+      if (!c.width || !c.height || c.style.display === 'none') continue;
+      const r = c.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      try {
+        ctx.drawImage(c, (r.left - hostRect.left) * scale, (r.top - hostRect.top) * scale, r.width * scale, r.height * scale);
+        drew = true;
+      } catch { /* tainted embed canvas: skip that layer */ }
+    }
+    if (!drew) throw new Error('السبورة غير جاهزة للالتقاط بعد');
+    const st = currentAppState();
+    return {
+      dataUrl: out.toDataURL('image/jpeg', 0.66),
+      capturedAt: Date.now(),
+      viewport: { scrollX: st.scrollX || 0, scrollY: st.scrollY || 0, zoom: st.zoom?.value || 1 },
+      width: viewW,
+      height: viewH,
+      activeTool: String((st as any).activeTool?.type || 'selection'),
+      followTeacher: Boolean(perms.followTeacher)
+    };
+  }
+
+  function requestStudentBoardSnapshot(studentId: string): Promise<StudentBoardSnapshot> {
+    if (role !== 'teacher') return Promise.reject(new Error('لقطة سبورة الطالب متاحة للمعلم فقط'));
+    if (!channel) return Promise.reject(new Error('الاتصال بالحصة غير جاهز بعد'));
+    const requestId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    return new Promise<StudentBoardSnapshot>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        pendingSnapshots.delete(requestId);
+        reject(new Error('الطالب لم يرد على طلب اللقطة — يمكن يكون غير متصل أو الصفحة في الخلفية'));
+      }, 9000);
+      pendingSnapshots.set(requestId, { resolve, reject, timer });
+      void channel?.send({
+        type: 'broadcast',
+        event: 'board-snapshot-request',
+        payload: { requestId, targetUserId: studentId, senderId: userId }
+      }).then((res: any) => {
+        if (res !== 'ok' && pendingSnapshots.has(requestId)) {
+          clearTimeout(timer);
+          pendingSnapshots.delete(requestId);
+          reject(new Error('تعذر إرسال طلب اللقطة للطالب'));
+        }
+      }).catch(() => {
+        if (pendingSnapshots.has(requestId)) {
+          clearTimeout(timer);
+          pendingSnapshots.delete(requestId);
+          reject(new Error('تعذر إرسال طلب اللقطة للطالب'));
+        }
+      });
+    });
+  }
+
   function broadcastViewportNow(): void {
     if (role !== 'teacher' || !channel) return;
     const st = currentAppState();
@@ -1709,6 +1826,7 @@ export function createBoardSyncSession(opts: BoardSyncOptions): BoardSyncControl
     toggleHideForStudents,
     broadcastViewportNow,
     broadcastPolicyPatch,
+    requestStudentBoardSnapshot,
     saveSnapshot,
     getChannel: () => channel,
     getSessionId: () => sessionId,
@@ -1736,6 +1854,11 @@ export function createBoardSyncSession(opts: BoardSyncOptions): BoardSyncControl
         cancelAnimationFrame(overlayRaf);
         overlayRaf = null;
       }
+      for (const pending of pendingSnapshots.values()) {
+        clearTimeout(pending.timer);
+        pending.reject(new Error('انتهت جلسة السبورة'));
+      }
+      pendingSnapshots.clear();
       ac.abort();
       registerHooks({
         toggleHideForStudents: () => {},

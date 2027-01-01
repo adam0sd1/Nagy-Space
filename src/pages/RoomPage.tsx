@@ -616,6 +616,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
           const activePerms = latestPermsRef.current;
           const syncSession = createBoardSyncSession({
             sessionId,
+            teacherId: permSnap?.session?.teacher_id,
             roomCode: cleanRoomCode,
             userId: user.id,
             userName: activePerms.userName,
