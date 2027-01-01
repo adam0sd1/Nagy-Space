@@ -192,7 +192,7 @@ export const HomePage: React.FC = () => {
       if (portalAutoRef.current) {
         const tail = target > cur ? Math.max(0, Math.min(1, (cur - 0.8) / 0.2)) : 0;
         const tailEase = tail * tail * (3 - 2 * tail);
-        const step = (dt / 2600) * (1 - tailEase * 0.68);
+        const step = (dt / 3400) * (1 - tailEase * 0.68);
         nextP = target > cur ? Math.min(target, cur + step) : Math.max(target, cur - step);
       } else {
         nextP = cur + (target - cur) * (1 - Math.exp(-dt / 160));
@@ -208,7 +208,7 @@ export const HomePage: React.FC = () => {
         const o = Math.max(0, 1 - Math.max(0, p - 0.15) * 1.9);
         heroCopyRef.current.style.opacity = String(o);
         heroCopyRef.current.style.transform = `translateY(${-p * 46}px) scale(${1 + p * 0.38})`;
-        heroCopyRef.current.style.filter = `blur(${p * 7}px)`;
+        heroCopyRef.current.style.filter = `blur(${p * 3}px)`;
         heroCopyRef.current.style.pointerEvents = p > 0.12 ? 'none' : 'auto';
       }
       if (heroChipsRef.current) heroChipsRef.current.style.opacity = String(Math.max(0, 1 - p * 2.2));
@@ -234,9 +234,9 @@ export const HomePage: React.FC = () => {
           ? `blur(${(q - 0.65) * 18}px) brightness(${1 + (q - 0.65) * 0.6})`
           : 'drop-shadow(0 24px 44px rgba(0,0,0,.55))';
       };
-      passBy(nearIslandRef.current, 0.7, 94, 32, 78, 36, 3.5, 5, -30, -20);
-      passBy(leftIslandRef.current, 0.8, 6, -36, 55, 30, 3, -6, -22, -15);
-      passBy(domeRef.current, 0.9, 78, 42, 58, 28, 2.4, 3, -14, -10);
+      passBy(nearIslandRef.current, 0.7, 88, 38, 72, 42, 3.5, 5, -30, -20);
+      passBy(leftIslandRef.current, 0.8, 11, -41, 55, 30, 3, -6, -22, -15);
+      passBy(domeRef.current, 0.9, 78, 42, 54, 32, 2.4, 3, -14, -10);
       passBy(planetRef.current, 0.85, 35, -46, 57, 38, 6, -8, -18, -12);
       if (p > 0.02 && !hintDismissedRef.current) { hintDismissedRef.current = true; setHintDismissed(true); }
       if (portalGlowRef.current) {
@@ -742,17 +742,17 @@ export const HomePage: React.FC = () => {
         </div>
         <div ref={domeRef} aria-hidden="true"
           className="pointer-events-none absolute left-0 top-0 z-[12] aspect-[939/660] w-[min(38vmin,420px)] will-change-transform"
-          style={{ transform: 'translate3d(calc(78vw - 50%), calc(58dvh - 50%), 0)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
+          style={{ transform: 'translate3d(calc(78vw - 50%), calc(54dvh - 50%), 0)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
           <img src="/user-island-dome.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
         </div>
         <div ref={leftIslandRef} aria-hidden="true"
           className="pointer-events-none absolute left-0 top-0 z-[14] aspect-[252/405] w-[min(24vmin,260px)] will-change-transform"
-          style={{ transform: 'translate3d(calc(6vw - 50%), calc(55dvh - 50%), 0)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
+          style={{ transform: 'translate3d(calc(11vw - 50%), calc(55dvh - 50%), 0)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
           <img src="/user-island-left.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
         </div>
         <div ref={nearIslandRef} aria-hidden="true"
           className="pointer-events-none absolute left-0 top-0 z-[16] aspect-[254/355] w-[min(26vmin,300px)] will-change-transform"
-          style={{ transform: 'translate3d(calc(94vw - 50%), calc(78dvh - 50%), 0)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
+          style={{ transform: 'translate3d(calc(88vw - 50%), calc(72dvh - 50%), 0)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
           <img src="/user-island-near.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
         </div>
         {/* Chips balanced on BOTH sides (2 right, 2 left),
