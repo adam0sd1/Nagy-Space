@@ -61,6 +61,7 @@ import {
 import { supabase } from '../lib/supabase.js';
 import { buildWhatsAppUrl, isValidWhatsAppPhone, normalizeWhatsApp } from '../lib/whatsapp';
 import { navigate } from '../router';
+import { OrbitShell, OrbitKicker } from '../components/OrbitShell';
 import { translateSupabaseAuthError, useAuth } from '../state/auth';
 import type {
   AccountStatus,
@@ -1151,15 +1152,12 @@ export const AdminDashboard: React.FC = () => {
 
   return (
     <RoleGuard requiredRole="admin">
-      <main dir="rtl" className="min-h-[calc(100vh-4rem)] nb-starfield bg-[#050A18] px-4 py-8 text-[#F4F7FF] sm:px-6">
+      <OrbitShell>
         <div className="mx-auto max-w-6xl space-y-6">
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#38BDF8]/[0.12] pb-5">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold text-[#2E7CF6]">
-                <ShieldCheck className="h-4 w-4" />
-                <span>إدارة منصة Nagy Space · {profile?.full_name || 'المدير'}</span>
-              </div>
+              <OrbitKicker>غرفة قيادة Nagy-Space · {profile?.full_name || 'المدير'}</OrbitKicker>
               <h1 className="mt-1 text-2xl font-extrabold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
                 إدارة المنصة والموافقات
               </h1>
@@ -2987,7 +2985,7 @@ export const AdminDashboard: React.FC = () => {
             onSaved={() => void loadData(true)}
           />
         )}
-      </main>
+      </OrbitShell>
     </RoleGuard>
   );
 };

@@ -18,6 +18,7 @@ import {
   getEffectiveGroupPaymentModes
 } from '../lib/classroom-helpers';
 import { supabase } from '../lib/supabase.js';
+import { OrbitShell } from '../components/OrbitShell';
 import {
   buildTeacherWhatsAppMessage,
   buildWhatsAppUrl,
@@ -278,12 +279,9 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
   const normalizedPreview = normalizeWhatsApp(whatsappPhone);
 
   return (
-    <main
-      dir="rtl"
-      className="nb-starfield relative min-h-[calc(100vh-4rem)] overflow-hidden bg-[#050A18] px-4 py-10 text-[#F4F7FF] sm:py-12"
-    >
+    <OrbitShell className="sm:py-12">
       <img
-        src="/scene-portal.webp"
+        src="/scene-user-bg.jpg"
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 lg:hidden"
@@ -295,7 +293,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
       <div className="relative mx-auto grid max-w-5xl items-stretch gap-6 lg:grid-cols-[1fr_28rem]">
         <aside className="relative hidden overflow-hidden rounded-3xl border border-[#38BDF8]/15 lg:flex">
           <img
-            src="/scene-portal.webp"
+            src="/scene-user-bg.jpg"
             alt=""
             aria-hidden="true"
             className="absolute inset-0 h-full w-full object-cover"
@@ -320,7 +318,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
             <ul className="space-y-2 text-sm leading-relaxed text-[#A8B6D8]">
               <li>لايف مع المستر على سبورة تفاعلية: اسأل وشارك في لحظتها</li>
               <li>كل إجابة صح بنقاط، وكل نقطة بتقرّبك من الصدارة</li>
-              <li>واقف في سؤال؟ المساعد الذكي يرد عليك على طول</li>
+              <li>واقف في سؤال؟ سيجما (Σ) يرد عليك على طول</li>
             </ul>
           </div>
         </aside>
@@ -760,6 +758,6 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
           </div>
         </div>
       </div>
-    </main>
+    </OrbitShell>
   );
 };

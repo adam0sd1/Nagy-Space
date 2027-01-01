@@ -111,3 +111,21 @@ h1,h2,h3,.font-display{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;let
   .ns-shell{padding-top:3.3rem!important;padding-bottom:3.9rem!important}
   .ns-hide-short{display:none!important}
 }
+
+/* ===== Orbit shell: shared inner-page identity (auth/admin/settings/account) ===== */
+.ns-orbit{isolation:isolate}
+.ns-orbit-rings{animation:ns-orbit-spin 90s linear infinite}
+@keyframes ns-orbit-spin{to{transform:translateX(-50%) rotate(360deg)}}
+.ns-orbit-kicker{display:inline-flex;align-items:center;gap:.45rem;border:1px solid rgba(56,189,248,.35);background:rgba(5,10,24,.66);color:#38BDF8;border-radius:999px;padding:.32rem .8rem;font-size:.72rem;font-weight:800;backdrop-filter:blur(10px)}
+.ns-orbit-kicker::before{content:"";width:.45rem;height:.45rem;border-radius:50%;background:#FBBF24;box-shadow:0 0 10px #FBBF24}
+.ns-orbit h1,.ns-orbit h2{font-family:'Cairo',sans-serif;letter-spacing:-.01em}
+.ns-orbit .nb-card{background:linear-gradient(155deg,rgba(22,36,74,.78),rgba(10,18,38,.94));border:1px solid rgba(56,189,248,.22);border-radius:24px;box-shadow:0 24px 60px -22px rgba(0,0,0,.85),inset 0 1px 0 rgba(244,247,255,.1);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.ns-orbit input:not([type=checkbox]):not([type=radio]),.ns-orbit select,.ns-orbit textarea{transition:border-color .18s,box-shadow .18s,background .18s}
+.ns-orbit input:not([type=checkbox]):not([type=radio]):focus,.ns-orbit select:focus,.ns-orbit textarea:focus{border-color:#38BDF8!important;box-shadow:0 0 0 3px rgba(56,189,248,.22),0 0 24px -6px rgba(56,189,248,.55);outline:none}
+.ns-orbit button{transition:transform .15s,box-shadow .2s,background .18s,border-color .18s}
+.ns-orbit button:active{transform:scale(.98)}
+.ns-orbit .nb-btn-primary{box-shadow:0 12px 34px -10px rgba(56,189,248,.75)}
+.ns-orbit ::-webkit-scrollbar{width:8px;height:8px}
+.ns-orbit ::-webkit-scrollbar-thumb{background:#16244A;border-radius:99px}
+.ns-orbit ::-webkit-scrollbar-thumb:hover{background:#2E7CF6}
+@media (prefers-reduced-motion:reduce){.ns-orbit-rings{animation:none}}

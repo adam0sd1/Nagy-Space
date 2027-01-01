@@ -4,6 +4,7 @@ import { BOARD_ASSETS_BUCKET, supabase } from '../lib/supabase.js';
 import { isValidWhatsAppPhone, normalizeWhatsApp } from '../lib/whatsapp';
 import { HashLink, navigate } from '../router';
 import { useAuth } from '../state/auth';
+import { OrbitShell, OrbitKicker } from '../components/OrbitShell';
 
 async function fileToAvatarWebP(file: File): Promise<Blob> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -79,9 +80,9 @@ export const AccountPage: React.FC = () => {
 
   if (loading || !user) {
     return (
-      <main dir="rtl" className="min-h-[calc(100vh-4rem)] bg-[#050A18] px-4 py-12 text-[#F4F7FF]">
+      <OrbitShell>
         <div className="mx-auto max-w-3xl text-sm text-[#A8B6D8]">لحظة، بنجهز بيانات حسابك…</div>
-      </main>
+      </OrbitShell>
     );
   }
 
@@ -165,10 +166,11 @@ export const AccountPage: React.FC = () => {
   const normalizedPhonePreview = normalizeWhatsApp(whatsappPhone);
 
   return (
-    <main dir="rtl" className="min-h-[calc(100vh-4rem)] nb-starfield bg-[#050A18] px-4 py-10 text-[#F4F7FF] sm:px-6">
+    <OrbitShell>
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
+          <OrbitKicker>محطتك الشخصية في Nagy-Space</OrbitKicker>
+          <h1 className="mt-2 text-3xl font-extrabold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
             أهلاً بيك في حسابك
           </h1>
           <p className="mt-1 text-sm leading-relaxed text-[#A8B6D8]">
@@ -398,6 +400,6 @@ export const AccountPage: React.FC = () => {
           </form>
         </section>
       </div>
-    </main>
+    </OrbitShell>
   );
 };
