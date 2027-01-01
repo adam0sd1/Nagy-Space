@@ -95,6 +95,18 @@ export const HomePage: React.FC = () => {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const particlesRef = useRef<HTMLCanvasElement | null>(null);
   const touchRef = useRef<{ x: number; y: number } | null>(null);
+  const touchLastYRef = useRef<number | null>(null);
+  /* Portal-entry progress (scene 0): target from scroll, current lerped in rAF. */
+  const portalTargetRef = useRef(0);
+  const portalCurrentRef = useRef(0);
+  const portalAutoRef = useRef(false);
+  const portalBgRef = useRef<HTMLDivElement | null>(null);
+  const duoRef = useRef<HTMLDivElement | null>(null);
+  const duoShadowRef = useRef<HTMLDivElement | null>(null);
+  const heroCopyRef = useRef<HTMLDivElement | null>(null);
+  const heroChipsRef = useRef<HTMLDivElement | null>(null);
+  const portalGlowRef = useRef<HTMLDivElement | null>(null);
+  const portalFlashRef = useRef<HTMLDivElement | null>(null);
   const roomInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -112,11 +124,75 @@ export const HomePage: React.FC = () => {
     if (!force && now < lockUntilRef.current) return;
     lockUntilRef.current = now + LOCK_MS;
     wheelAccumRef.current = 0;
+    if (clamped !== 0) { portalTargetRef.current = 0; portalCurrentRef.current = 0; portalAutoRef.current = false; }
     sceneRef.current = clamped;
     setScene(clamped);
   }, []);
-  const next = useCallback(() => goTo(sceneRef.current + 1), [goTo]);
+  const next = useCallback(() => {
+    if (sceneRef.current === 0 && !reduced) { portalAutoRef.current = true; portalTargetRef.current = 1; return; }
+    goTo(sceneRef.current + 1);
+  }, [goTo, reduced]);
   const prev = useCallback(() => goTo(sceneRef.current - 1), [goTo]);
+
+
+  /* Portal entry animation loop: lerps progress, drives bg/duo/copy/flash
+     via direct style writes (no React re-render per frame). */
+  useEffect(() => {
+    if (reduced) return;
+    let raf = 0;
+    const tick = (time: number) => {
+      raf = requestAnimationFrame(tick);
+      if (sceneRef.current !== 0) return;
+      const target = portalTargetRef.current;
+      const cur = portalCurrentRef.current;
+      const nextP = cur + (target - cur) * (portalAutoRef.current ? 0.055 : 0.085);
+      portalCurrentRef.current = Math.abs(target - nextP) < 0.0008 ? target : nextP;
+      const p = portalCurrentRef.current;
+      const ease = p * p * (3 - 2 * p);
+      const walking = Math.min(1, Math.abs(target - p) * 6 + (p > 0.001 && p < 0.999 ? 0.55 : 0));
+      const bobSpeed = 0.0032 + walking * 0.006;
+      const bob = Math.sin(time * bobSpeed) * (3 + walking * 7);
+      const sway = Math.sin(time * bobSpeed * 0.5) * (0.7 + walking * 1.5);
+      if (portalBgRef.current) {
+        portalBgRef.current.style.transform = `scale(${1 + ease * 1.65})`;
+        portalBgRef.current.style.filter = `brightness(${1 + ease * 0.35}) saturate(${1 + ease * 0.25})`;
+      }
+      if (duoRef.current) {
+        const scale = 1 - ease * 0.75;
+        duoRef.current.style.transform = `translate(-50%, calc(${-ease * 30}dvh + ${bob}px)) scale(${scale}) rotate(${sway}deg)`;
+        duoRef.current.style.opacity = String(1 - Math.max(0, (p - 0.86) / 0.14));
+        duoRef.current.style.filter = `drop-shadow(0 ${18 - ease * 10}px ${26 - ease * 12}px rgba(0,0,0,.55)) brightness(${1 + ease * 0.45})`;
+      }
+      if (duoShadowRef.current) {
+        duoShadowRef.current.style.transform = `translate(-50%, ${-ease * 26}dvh) scale(${1 - ease * 0.72})`;
+        duoShadowRef.current.style.opacity = String(0.55 * (1 - ease));
+      }
+      if (heroCopyRef.current) {
+        const o = Math.max(0, 1 - p * 1.7);
+        heroCopyRef.current.style.opacity = String(o);
+        heroCopyRef.current.style.transform = `translateY(${-p * 46}px) scale(${1 + p * 0.38})`;
+        heroCopyRef.current.style.filter = `blur(${p * 7}px)`;
+        heroCopyRef.current.style.pointerEvents = p > 0.12 ? 'none' : 'auto';
+      }
+      if (heroChipsRef.current) heroChipsRef.current.style.opacity = String(Math.max(0, 1 - p * 2.2));
+      if (portalGlowRef.current) {
+        const pulse = 0.55 + 0.45 * Math.sin(time * 0.0022);
+        portalGlowRef.current.style.opacity = String(0.35 + pulse * 0.25 + ease * 0.4);
+        portalGlowRef.current.style.transform = `translate(-50%,-50%) scale(${1 + ease * 1.9 + pulse * 0.05})`;
+      }
+      if (portalFlashRef.current) {
+        const f = Math.max(0, (p - 0.8) / 0.2);
+        portalFlashRef.current.style.opacity = String(f * f * 0.92);
+      }
+      if (target >= 1 && p > 0.985) {
+        portalAutoRef.current = false;
+        wheelBlockedRef.current = true;
+        goTo(1, true);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [reduced, goTo]);
 
   /* Wheel: ONE scene per gesture. Accumulate, fire once, then hard-lock
      through the transition + require a quiet gap before re-arming, so a
@@ -128,6 +204,12 @@ export const HomePage: React.FC = () => {
       const t = e.target as HTMLElement | null;
       if (t?.closest('input, textarea, select')) return;
       e.preventDefault();
+      if (sceneRef.current === 0 && !reduced) {
+        portalAutoRef.current = false;
+        portalTargetRef.current = Math.max(0, Math.min(1, portalTargetRef.current + e.deltaY / 850));
+        lastWheelAtRef.current = Date.now();
+        return;
+      }
       const now = Date.now();
       const quietGap = now - lastWheelAtRef.current;
       lastWheelAtRef.current = now;
@@ -157,7 +239,7 @@ export const HomePage: React.FC = () => {
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [next, prev]);
+  }, [next, prev, reduced]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -224,10 +306,26 @@ export const HomePage: React.FC = () => {
     const t = e.target as HTMLElement;
     if (t.closest('canvas, input, textarea, button, a, [data-no-swipe]')) { touchRef.current = null; return; }
     touchRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    touchLastYRef.current = e.touches[0].clientY;
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (sceneRef.current !== 0 || reduced || touchLastYRef.current === null) return;
+    const y = e.touches[0].clientY;
+    const dy = touchLastYRef.current - y;
+    touchLastYRef.current = y;
+    portalAutoRef.current = false;
+    portalTargetRef.current = Math.max(0, Math.min(1, portalTargetRef.current + dy / 420));
   };
   const onTouchEnd = (e: React.TouchEvent) => {
     const s = touchRef.current; touchRef.current = null;
     if (!s) return;
+    touchLastYRef.current = null;
+    if (sceneRef.current === 0 && !reduced) {
+      /* Snap: past halfway walk in, otherwise step back out. */
+      portalAutoRef.current = true;
+      portalTargetRef.current = portalTargetRef.current > 0.42 ? 1 : 0;
+      return;
+    }
     const dy = s.y - e.changedTouches[0].clientY;
     const dx = s.x - e.changedTouches[0].clientX;
     if (Math.abs(dy) > 52 && Math.abs(dy) > Math.abs(dx) * 1.35) { if (dy > 0) next(); else prev(); }
@@ -417,6 +515,7 @@ export const HomePage: React.FC = () => {
       dir="rtl"
       onMouseMove={onMouseMove}
       onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
       className="fixed inset-0 h-[100dvh] w-[100dvw] overflow-hidden bg-[#050A18] text-[#F4F7FF] select-none"
       aria-label="Nagy-Space — حصص فيزياء لايف وتفاعلية"
@@ -441,22 +540,41 @@ export const HomePage: React.FC = () => {
         </div>
       </div>
 
-      {/* ============ Scene 0 — Hero hook ============ */}
+      {/* ============ Scene 0 — Portal entry (scroll walks duo inside) ============ */}
       <section style={sceneStyle(0)} className={shell} aria-hidden={scene !== 0}>
-        <Bg src="/hero-orbit.webp" pos="center 38%" dim="from-[#050A18]/66 via-[#050A18]/30 to-[#050A18]/90" />
-        <Orbits className="left-1/2 top-1/2 z-[1] h-[min(120vmin,900px)] w-[min(120vmin,900px)] -translate-x-1/2 -translate-y-1/2 opacity-70" />
-        <Chip className="right-[6%] top-[20%] hidden sm:flex" depth={34}>{liveBadge}</Chip>
-        <Chip className="left-[7%] top-[30%] hidden md:flex" depth={42} delay=".5s"><Zap className="h-4 w-4 text-[#FBBF24]" /> +25 XP على كل إجابة صح</Chip>
-        <Chip className="left-[10%] bottom-[24%] hidden lg:flex" depth={30} delay="1s"><Flame className="h-4 w-4 text-[#FB923C]" /> سلسلة 7 أيام مولّعة</Chip>
-        <Chip className="right-[9%] bottom-[30%] hidden lg:flex" depth={48} delay=".8s"><span dir="ltr" className="font-bold text-[#7DD3FC]">F = ma</span></Chip>
-        <div className={center}>
+        {/* Portal background: scales up as camera enters */}
+        <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+          <div ref={portalBgRef} className="absolute -inset-[3%] will-change-transform" style={{ transformOrigin: '50% 44%' }}>
+            <img src="/scene-portal.webp" alt="" className="h-full w-full object-cover" style={{ objectPosition: 'center 44%' }} />
+          </div>
+          <div className="absolute inset-0 bg-gradient-to-b from-[#050A18]/62 via-transparent to-[#050A18]/82" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_46%,rgba(5,10,24,.66)_100%)]" />
+          <div ref={portalGlowRef} className="absolute left-1/2 top-[44%] h-[52vmin] w-[52vmin] rounded-full will-change-transform"
+            style={{ transform: 'translate(-50%,-50%)', background: 'radial-gradient(circle, rgba(125,211,252,.5) 0%, rgba(56,189,248,.22) 42%, transparent 70%)', opacity: .5 }} />
+        </div>
+        <Orbits className="left-1/2 top-[44%] z-[1] h-[min(105vmin,820px)] w-[min(105vmin,820px)] -translate-x-1/2 -translate-y-1/2 opacity-60" />
+        <div ref={heroChipsRef} className="pointer-events-none absolute inset-0 z-20" aria-hidden="true">
+          <Chip className="right-[6%] top-[19%] hidden sm:flex" depth={34}>{liveBadge}</Chip>
+          <Chip className="left-[7%] top-[27%] hidden md:flex" depth={42} delay=".5s"><Zap className="h-4 w-4 text-[#FBBF24]" /> +25 XP على كل إجابة صح</Chip>
+          <Chip className="left-[9%] bottom-[26%] hidden lg:flex" depth={30} delay="1s"><Flame className="h-4 w-4 text-[#FB923C]" /> سلسلة 7 أيام مولّعة</Chip>
+          <Chip className="right-[9%] bottom-[32%] hidden lg:flex" depth={48} delay=".8s"><span dir="ltr" className="font-bold text-[#7DD3FC]">F = ma</span></Chip>
+        </div>
+        {/* Duo walking into portal */}
+        <div ref={duoShadowRef} aria-hidden="true" className="absolute bottom-[5.5dvh] left-1/2 z-[6] h-[3.2dvh] w-[min(44vw,430px)] rounded-[50%] bg-black/70 blur-xl will-change-transform"
+          style={{ transform: 'translate(-50%,0)', opacity: .55 }} />
+        <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute bottom-[3.5dvh] left-1/2 z-[7] will-change-transform"
+          style={{ transform: 'translate(-50%,0)', transformOrigin: '50% 100%' }}>
+          <img src="/hero-duo.png" alt="" draggable={false}
+            className="h-[min(56dvh,600px)] w-auto max-w-[88vw] object-contain sm:h-[min(60dvh,640px)]" />
+        </div>
+        {/* Copy on top, fades past camera while entering */}
+        <div ref={heroCopyRef} className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center gap-[clamp(.55rem,2vmin,1.15rem)] will-change-transform">
           <span {...rise(0)} className={`${kicker} ${rise(0).className ?? ''}`} style={rise(0).style}><Radio className="h-4 w-4" /> فيزياء لايف.. مش تسجيلات تنام عليها</span>
-          <h1 {...rise(0, 90)} className={`${h1} ${rise(0, 90).className ?? ''}`} style={rise(0, 90).style}>
+          <h1 {...rise(0, 90)} className={`${h1} ${rise(0, 90).className ?? ''} text-[clamp(1.65rem,7vmin,4.6rem)]`} style={rise(0, 90).style}>
             مش هتتفرج على الحصة..
-            <br />
-            <span className="bg-gradient-to-l from-[#38BDF8] via-[#7DD3FC] to-[#FBBF24] bg-clip-text text-transparent">انت اللي هتلعبها</span>
+            <span className="bg-gradient-to-l from-[#38BDF8] via-[#7DD3FC] to-[#FBBF24] bg-clip-text text-transparent"> انت اللي هتلعبها</span>
           </h1>
-          <p {...rise(0, 180)} className={`${sub} ${rise(0, 180).className ?? ''}`} style={rise(0, 180).style}>
+          <p {...rise(0, 180)} className={`${sub} ${rise(0, 180).className ?? ''} hidden sm:block`} style={rise(0, 180).style}>
             حصة لايف مع المستر، تجاوب وتشارك وتجمّع نقاط وتعدّي صحابك في الترتيب. الفيزياء هنا ماتش، مش محاضرة.
           </p>
           <div {...rise(0, 270)} className={`flex flex-wrap items-center justify-center gap-3 ${rise(0, 270).className ?? ''}`} style={rise(0, 270).style}>
@@ -467,10 +585,13 @@ export const HomePage: React.FC = () => {
             )}
             <button type="button" onClick={jumpToCode} className={ghostCta}>عندي كود حصة</button>
           </div>
-          <button type="button" onClick={next} className={`mt-[clamp(.2rem,1.5vmin,1rem)] inline-flex items-center gap-1.5 text-sm font-bold text-[#A8B6D8] transition hover:text-[#7DD3FC] ${focusRing} rounded-full px-3 py-1.5`}>
-            انزل شوف الفرق <ChevronDown className="ns-home-hint h-4 w-4" />
+          <button type="button" onClick={next} className={`inline-flex items-center gap-1.5 rounded-full bg-[#050A18]/45 px-4 py-1.5 text-sm font-bold text-[#C9D8F5] backdrop-blur transition hover:text-[#7DD3FC] ${focusRing}`}>
+            مرّر عشان تدخل البوابة معاهم <ChevronDown className="ns-home-hint h-4 w-4" />
           </button>
         </div>
+        {/* Entry flash */}
+        <div ref={portalFlashRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 opacity-0"
+          style={{ background: 'radial-gradient(circle at 50% 44%, rgba(255,255,255,.98) 0%, rgba(186,230,253,.9) 34%, rgba(56,189,248,.55) 62%, transparent 88%)' }} />
       </section>
 
       {/* ============ Scene 1 — Live, not recorded ============ */}
