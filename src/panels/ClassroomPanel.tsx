@@ -78,7 +78,7 @@ import type {
   SessionRow
 } from '../types/classroom';
 
-export type ClassroomTabId = 'participants' | 'tools' | 'activities' | 'chat';
+export type ClassroomTabId = 'properties' | 'participants' | 'chat' | 'activities' | 'tools';
 
 export interface RaisedHandEntry {
   userId: string;
@@ -348,6 +348,32 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
   // Copy room code & motivational effects state
   const [copiedRoomCode, setCopiedRoomCode] = useState(false);
   const [reactionTargetStudentId, setReactionTargetStudentId] = useState<string>('');
+  const propsHostRef = useRef<HTMLDivElement | null>(null);
+  const [pointsCfg, setPointsCfg] = useState<{enabled:boolean;correct:number;participation:number}>({enabled:true,correct:10,participation:2});
+  const [pointsDelta, setPointsDelta] = useState(5);
+  const [pointsStudentId, setPointsStudentId] = useState('');
+  useEffect(() => {
+    if (!supabase) return;
+    void supabase.rpc('get_my_points', { p_session_id: session.id }).then(({data}) => {
+      if (data) { const d=data as any; setPointsCfg({enabled:d.points_enabled!==false,correct:Number(d.points_correct??10),participation:Number(d.points_participation??2)}); }
+    });
+  }, [session.id]);
+  // Host the imperative properties panel inside the side-panel tab (live room).
+  useEffect(() => {
+    if (activeTab !== 'properties' || !open) return;
+    let raf = 0; let tries = 0;
+    const attach = () => {
+      const host = propsHostRef.current; const panel = document.getElementById('panel-props');
+      if (host && panel && panel.parentElement !== host) host.appendChild(panel);
+      else if ((!host || !panel) && tries++ < 30) raf = requestAnimationFrame(attach);
+    };
+    attach();
+    return () => {
+      cancelAnimationFrame(raf);
+      const panel = document.getElementById('panel-props'); const ui = document.getElementById('nb-ui');
+      if (panel && ui && panel.parentElement !== ui) ui.appendChild(panel);
+    };
+  }, [activeTab, open]);
 
   // Hand Raise Queue (synced via Realtime Presence + broadcast)
   const [raisedHands, setRaisedHands] = useState<RaisedHandEntry[]>([]);
@@ -1819,6 +1845,19 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
     }
   };
 
+  useEffect(() => {
+    const onReaction = (e: Event) => {
+      const id = String((e as CustomEvent).detail || '');
+      if (!id || isTeacher) return;
+      if (id === 'hand') void handleToggleHandRaise();
+      else handleTriggerReaction(id);
+      if (supabase) void supabase.rpc('award_participation', { p_session_id: session.id, p_reason: id })
+        .then(() => window.dispatchEvent(new Event('nb-points-refresh')));
+    };
+    window.addEventListener('nb-student-reaction', onReaction);
+    return () => window.removeEventListener('nb-student-reaction', onReaction);
+  });
+
   return (
     <>
       {/* Live Floating Synced Timer Pill (visible whenever timer is running/paused) */}
@@ -1883,7 +1922,11 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
         }
       >
         {/* 4 Inner Tabs */}
-        <div className="grid grid-cols-4 gap-1 border-b border-white/10 bg-[#0A1226]/90 p-1.5 text-[12px] shrink-0">
+        <div className="grid grid-cols-5 gap-1 border-b border-white/10 bg-[#0A1226]/90 p-1.5 text-[12px] shrink-0">
+          <button type="button" onClick={() => onActiveTabChange('properties')}
+            className={`flex h-9 flex-col items-center justify-center gap-0.5 rounded-lg font-semibold transition cursor-pointer ${activeTab==='properties' ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'}`}>
+            <SlidersHorizontal className="h-3.5 w-3.5" /><span>الخصائص</span>
+          </button>
           <button
             type="button"
             onClick={() => onActiveTabChange('participants')}
@@ -1896,7 +1939,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             }`}
           >
             <Users className="h-3 w-3" />
-            <span>المشاركون</span>
+            <span>الحضور</span>
             {isTeacher && waitingParticipants.length > 0 && (
               <span className="rounded bg-[#FBBF24] px-1 text-[9.5px] font-bold text-[#050A18]">
                 {waitingParticipants.length}
@@ -1914,7 +1957,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             }`}
           >
             <SlidersHorizontal className="h-3 w-3" />
-            <span>الأدوات</span>
+            <span>الإدارة</span>
           </button>
 
           <button
@@ -1947,7 +1990,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             }`}
           >
             <MessageSquare className="h-3 w-3" />
-            <span>الدردشة</span>
+            <span>الشات</span>
             {unreadChat > 0 && activeTab !== 'chat' && (
               <span className="rounded bg-[#2E7CF6] px-1 text-[9.5px] font-bold text-[#050A18]">
                 {unreadChat}
@@ -1957,6 +2000,11 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
         </div>
 
         {/* Tab Body */}
+        {activeTab === 'properties' && (
+          <div className="flex-1 min-h-0 overflow-hidden p-2">
+            <div ref={propsHostRef} className="nb-props-host" />
+          </div>
+        )}
         {activeTab === 'participants' && (
           <div className="flex-1 min-h-0 overflow-y-auto p-3 text-xs space-y-3">
             {isTeacher ? (
@@ -2357,6 +2405,50 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
           <div className="flex-1 min-h-0 overflow-y-auto p-3 text-xs space-y-3">
             {isTeacher ? (
               <>
+                <div className="rounded-xl border border-[#FBBF24]/30 bg-[#050A18]/75 p-3 space-y-2.5">
+                  <div className="flex items-center justify-between font-bold text-[#F4F7FF]">
+                    <span>⭐ نقاط الطلاب والمستويات</span>
+                    <label className="flex items-center gap-2 text-[12px] cursor-pointer">
+                      <span>{pointsCfg.enabled ? 'مفعّلة' : 'موقوفة'}</span>
+                      <input type="checkbox" checked={pointsCfg.enabled} className="h-4 w-4 accent-[#FBBF24]"
+                        onChange={(e)=>setPointsCfg(c=>({...c,enabled:e.target.checked}))} />
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="space-y-1"><span className="text-[#A8B6D8]">نقاط الإجابة الصح</span>
+                      <input type="number" min={0} max={1000} value={pointsCfg.correct}
+                        onChange={(e)=>setPointsCfg(c=>({...c,correct:Number(e.target.value)}))}
+                        className="h-9 w-full rounded-lg border border-white/12 bg-[#101B36] px-2 text-[#F4F7FF]" /></label>
+                    <label className="space-y-1"><span className="text-[#A8B6D8]">نقاط المشاركة</span>
+                      <input type="number" min={0} max={1000} value={pointsCfg.participation}
+                        onChange={(e)=>setPointsCfg(c=>({...c,participation:Number(e.target.value)}))}
+                        className="h-9 w-full rounded-lg border border-white/12 bg-[#101B36] px-2 text-[#F4F7FF]" /></label>
+                  </div>
+                  <button type="button" className="h-9 w-full rounded-lg bg-[#FBBF24] font-bold text-[#2A1D05] cursor-pointer"
+                    onClick={async()=>{ if(!supabase) return;
+                      const {error}=await supabase.rpc('teacher_set_points_settings',{p_session_id:session.id,p_enabled:pointsCfg.enabled,p_correct:pointsCfg.correct,p_participation:pointsCfg.participation});
+                      toast(error?error.message:'اتحفظت إعدادات النقاط', error?'err':'ok'); }}>حفظ إعدادات النقاط</button>
+                  <div className="grid grid-cols-[1fr_76px] gap-2">
+                    <select value={pointsStudentId} onChange={(e)=>setPointsStudentId(e.target.value)}
+                      className="h-9 rounded-lg border border-white/12 bg-[#101B36] px-2 text-[#F4F7FF]">
+                      <option value="">كل الطلاب الحاضرين</option>
+                      {admittedStudents.map((st)=>(<option key={st.user_id} value={st.user_id}>{peerProfiles[st.user_id]?.full_name || 'طالب'}</option>))}
+                    </select>
+                    <input type="number" value={pointsDelta} onChange={(e)=>setPointsDelta(Number(e.target.value))}
+                      className="h-9 rounded-lg border border-white/12 bg-[#101B36] px-2 text-[#F4F7FF]" aria-label="عدد النقاط" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[1,-1].map((sign)=>(
+                      <button key={sign} type="button"
+                        className={`h-9 rounded-lg font-bold cursor-pointer ${sign>0?'bg-[#34D399]/20 text-[#34D399]':'bg-[#FB7185]/20 text-[#FB7185]'}`}
+                        onClick={async()=>{ if(!supabase) return;
+                          const {error}=await supabase.rpc('teacher_adjust_points',{p_session_id:session.id,p_student_id:pointsStudentId||null,p_delta:sign*Math.abs(pointsDelta)});
+                          toast(error?error.message:(sign>0?'اتزودت النقاط':'اتنقصت النقاط'), error?'err':'ok');
+                          window.dispatchEvent(new Event('nb-points-refresh')); }}>
+                        {sign>0?'➕ زوّد نقاط':'➖ نقص نقاط'}</button>
+                    ))}
+                  </div>
+                </div>
                 <div className="flex flex-wrap gap-1.5">
                   {TOOL_PRESETS.map((preset) => (
                     <button
@@ -2443,7 +2535,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-5 gap-1.5">
                 {MOTIVATIONAL_EFFECTS.map((eff) => {
                   const thumb = getEffectThumbUrl(eff);
                   return (

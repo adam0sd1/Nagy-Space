@@ -140,6 +140,9 @@ export interface SessionRow {
   allowed_tools: string[];
   chat_enabled: boolean;
   follow_teacher: boolean;
+  points_enabled?: boolean;
+  points_correct?: number;
+  points_participation?: number;
   created_at: string;
   updated_at: string;
 }

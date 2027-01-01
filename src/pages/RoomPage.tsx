@@ -14,6 +14,8 @@ import {
   WifiOff
 } from 'lucide-react';
 import { RoomMediaControls } from '../components/RoomMediaControls';
+import { StudentPointsBar, StudentReactionBar } from '../components/RoomPoints';
+import { setClassroomRuntime } from '../core/state';
 import { SessionPreQuizGate } from '../components/SessionPreQuizGate';
 import { mountBoardEngine, type BoardEngineController } from '../core/board-engine';
 import { toast } from '../core/dom';
@@ -87,7 +89,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
 
   // Floating Panels State
   const [classroomWinOpen, setClassroomWinOpen] = useState<boolean>(true);
-  const [classroomTab, setClassroomTab] = useState<ClassroomTabId>('participants');
+  const [classroomTab, setClassroomTab] = useState<ClassroomTabId>('properties');
   const [mediaPanelOpen, setMediaPanelOpen] = useState<boolean>(true);
   const [endingSession, setEndingSession] = useState(false);
   const [reactivatingSession, setReactivatingSession] = useState(false);
@@ -707,6 +709,13 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
     navigate('/teacher', true);
   };
 
+  useEffect(() => {
+    if (!isLiveClassroom || !session) return;
+    setClassroomRuntime({ roomTitle: session.title, roomCode: session.room_code, onEndSession: () => void handleEndSession() });
+    return () => setClassroomRuntime({ roomTitle: undefined, roomCode: undefined, onEndSession: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLiveClassroom, session?.id, session?.title, session?.room_code]);
+
   const handleReactivateSession = async () => {
     if (!session || !supabase || reactivatingSession) return;
     setReactivatingSession(true);
@@ -1113,6 +1122,13 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
           <FileCode2 className="h-3.5 w-3.5 text-[#2E7CF6]" />
           <span>لقطة سبورة محفوظة من حصتك</span>
         </div>
+      )}
+
+      {isLiveClassroom && effectiveRole === 'student' && canMountBoard && sessionId && (
+        <>
+          <StudentPointsBar sessionId={sessionId} />
+          <StudentReactionBar />
+        </>
       )}
 
       {/* Live Classroom Floating Panels (ClassroomPanel + MediaPanel) */}

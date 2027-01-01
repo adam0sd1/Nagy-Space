@@ -47,6 +47,9 @@ export interface ClassroomRuntimeState {
   userId: string;
   sessionId: string | null;
   lockTeacherElements: boolean;
+  roomTitle?: string;
+  roomCode?: string;
+  onEndSession?: (() => void) | null;
 }
 
 export let classroomRuntime: ClassroomRuntimeState = {
@@ -59,8 +62,10 @@ export let classroomRuntime: ClassroomRuntimeState = {
 export function setClassroomRuntime(patch: Partial<ClassroomRuntimeState>): void {
   const prevRole = classroomRuntime.role;
   const prevLock = classroomRuntime.lockTeacherElements;
+  const roomChanged = patch.roomCode !== undefined || patch.roomTitle !== undefined || patch.onEndSession !== undefined;
   classroomRuntime = Object.assign({}, classroomRuntime, patch);
   hooks.refreshClassroomBtn();
+  if (roomChanged) hooks.rebuild('main');
   if (classroomRuntime.role !== prevRole || classroomRuntime.lockTeacherElements !== prevLock) {
     hooks.onRuntimePolicyChanged();
   }

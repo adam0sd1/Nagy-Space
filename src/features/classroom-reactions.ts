@@ -36,7 +36,10 @@ export type MotivationalEffectId =
   | 'hearts'
   | 'genius'
   | 'graduation'
-  | 'rocket';
+  | 'rocket'
+  | 'understood'
+  | 'confused'
+  | 'question';
 
 export type ReactionMotion =
   | 'bottom-to-center'
@@ -238,7 +241,10 @@ export const MOTIVATIONAL_EFFECTS: MotivationalEffectDef[] = [
     accent: '#2E7CF6',
     palette: ['#2E7CF6', '#ff7b54', '#FBBF24'],
     soundNotes: [440, 587.33, 880, 1174.66]
-  }
+  },
+  { id:'understood', label:'فهمت', bannerText:'فهمت يا مستر ✅', fallbackEmoji:'✅', stickerId:'Symbols/Check Mark Button', motion:'bottom-to-center', accent:'#34D399', palette:['#34D399','#FBBF24'], soundNotes:[659.25,783.99] },
+  { id:'confused', label:'مش فاهم', bannerText:'مش فاهم، ممكن تعيد؟ 🤔', fallbackEmoji:'🤔', stickerId:'Smileys/Thinking Face', motion:'bottom-to-center', accent:'#FBBF24', palette:['#FBBF24','#FB7185'], soundNotes:[392,329.63] },
+  { id:'question', label:'سؤال', bannerText:'عندي سؤال يا مستر ❓', fallbackEmoji:'❓', stickerId:'Symbols/Question Mark', motion:'bottom-to-center', accent:'#38BDF8', palette:['#38BDF8','#2E7CF6'], soundNotes:[523.25,698.46] }
 ];
 
 export function getEffectThumbUrl(effect: MotivationalEffectDef): string {

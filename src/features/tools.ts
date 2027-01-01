@@ -208,17 +208,61 @@ export function initToolShortcuts(signal?: AbortSignal): void {
   );
 }
 
+const SHORT_LABELS: Record<string,string> = {
+  selection:'تحديد', hand:'تحريك', freedraw:'قلم', rectangle:'مستطيل', diamond:'معيّن',
+  ellipse:'دائرة', arrow:'سهم', line:'خط', text:'نص', image:'صورة', frame:'إطار',
+  eraser:'ممحاة', laser:'ليزر', embed:'تضمين', upload:'استيراد', ai:'سيجما (Σ)'
+};
+const ADD_TOOL_IDS = ['image','embed','upload'];
+
+function openAddMenu(anchor: HTMLElement): void {
+  document.getElementById('nb-add-menu')?.remove();
+  const menu = el('div', { id: 'nb-add-menu', class: 'nb-add-menu', dir: 'rtl', role: 'menu' });
+  ADD_TOOL_IDS.forEach((id) => {
+    const def = toolDef(id);
+    if (!def || !isToolAllowed(id)) return;
+    const item = el('button', { type:'button', class:'nb-add-item', role:'menuitem' },
+      ic(def.icon, 17) + `<span>${esc(SHORT_LABELS[id] || def.name)}</span><small>${esc(def.name)}</small>`);
+    item.onclick = () => { menu.remove(); runTool(def); };
+    menu.appendChild(item);
+  });
+  if (!menu.children.length) { toast('أدوات الإضافة غير مصرح بها حالياً', 'err'); return; }
+  document.body.appendChild(menu);
+  const r = anchor.getBoundingClientRect();
+  menu.style.left = Math.min(innerWidth - 230, r.right + 8) + 'px';
+  menu.style.top = Math.max(8, Math.min(innerHeight - 190, r.top)) + 'px';
+  const close = (e: PointerEvent) => {
+    if (!menu.contains(e.target as Node) && e.target !== anchor) { menu.remove(); document.removeEventListener('pointerdown', close); }
+  };
+  setTimeout(() => document.addEventListener('pointerdown', close), 0);
+}
+
 export function buildToolbar(body: HTMLElement): void {
   body.innerHTML = '';
+  let addInserted = false;
   toolCfg.forEach((cfg) => {
+    // Emoji moved to the library; image/embed/upload merged into one Add button.
+    if (cfg.id === 'emoji') return;
+    if (ADD_TOOL_IDS.includes(cfg.id)) {
+      if (addInserted) return;
+      addInserted = true;
+      if (!ADD_TOOL_IDS.some((id) => isToolAllowed(id))) return;
+      const b = el('button',
+        { class: 'nb-tool custom', 'data-tool': 'add', 'data-tip': 'إضافة: صورة / تضمين ويب / استيراد', 'aria-label': 'إضافة' },
+        ic('plus', 20) + '<span class="nb-tool-label">إضافة</span>');
+      b.onclick = () => openAddMenu(b);
+      body.appendChild(b);
+      return;
+    }
     if (cfg.hidden || !isToolAllowed(cfg.id)) return;
     const def = toolDef(cfg.id);
     if (!def) return;
     const k = toolKey(cfg);
     const b = el(
       'button',
-      { class: 'nb-tool' + (def.custom ? ' custom' : ''), 'data-tool': def.id, 'data-tip': def.name + '|' + keyLabel(k) },
-      ic(def.icon, 19) + (uiPrefs.keyHints && k ? `<kbd>${esc(keyShort(k))}</kbd>` : '')
+      { class: 'nb-tool' + (def.custom ? ' custom' : ''), 'data-tool': def.id, 'data-tip': def.name + '|' + keyLabel(k), 'aria-label': def.name },
+      ic(def.icon, 20) + `<span class="nb-tool-label">${esc(SHORT_LABELS[def.id] || def.name)}</span>` +
+        (uiPrefs.keyHints && k ? `<kbd>${esc(keyShort(k))}</kbd>` : '')
     );
     b.onclick = () => runTool(def);
     body.appendChild(b);
@@ -230,6 +274,6 @@ export function markActiveTool(overrideType?: string): void {
   const t = overrideType || lastAppState?.activeTool?.type;
   if (!t) return;
   document.querySelectorAll<HTMLElement>('.nb-tool').forEach((b) =>
-    b.classList.toggle('active', b.dataset.tool === t || (b.dataset.tool === 'embed' && t === 'embeddable'))
+    b.classList.toggle('active', b.dataset.tool === t || (b.dataset.tool === 'add' && (t === 'image' || t === 'embeddable')))
   );
 }

@@ -210,7 +210,7 @@ export interface ToolCfg {
   key: string | null;
 }
 
-export type LibTabId = 'images' | 'shapes' | 'text' | 'embed' | 'markdown';
+export type LibTabId = 'images' | 'shapes' | 'text' | 'embed' | 'markdown' | 'physics' | 'emoji';
 
 export interface LibItem {
   id: string;
@@ -232,6 +232,12 @@ export interface LibItem {
   html?: string;
   url?: string;
   md?: string;
+  /** Built-in library entries (physics symbols / emoji): never persisted to idb, never deletable. */
+  builtin?: boolean;
+  /** Id of the built-in physics symbol this item inserts (physics tab only). */
+  physicsId?: string;
+  /** Emoji character this item inserts (emoji tab only). */
+  emoji?: string;
 }
 
 export type LibData = Record<LibTabId, LibItem[]>;

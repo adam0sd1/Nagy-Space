@@ -4,7 +4,7 @@ import { measureTextBox } from '../core/fonts';
 import { ic } from '../core/icons';
 import { openPanelOverflowMenu, startUnifiedDrag, startUnifiedResize } from '../core/panel-interaction';
 import { RTL_RE, addElements, elBox, newEl, selectedIds, viewCenter } from '../core/scene';
-import { api } from '../core/state';
+import { api, hooks } from '../core/state';
 import { htmlReg, idb, mdReg } from '../core/storage';
 import {
   computeDefaultLayout,
@@ -20,10 +20,16 @@ export const LIB_TABS: { id: LibTabId; label: string; icon: string }[] = [
   { id: 'shapes', label: 'الأشكال', icon: 'shapes' },
   { id: 'text', label: 'النص', icon: 'text' },
   { id: 'embed', label: 'تضمين ويب', icon: 'globe' },
-  { id: 'markdown', label: 'Markdown', icon: 'markdown' }
+  { id: 'markdown', label: 'Markdown', icon: 'markdown' },
+  { id: 'physics', label: 'رموز الفيزياء والكهرباء', icon: 'zap' },
+  { id: 'emoji', label: 'الإيموجي', icon: 'smile' }
 ];
 
-let libData: LibData = { images: [], shapes: [], text: [], embed: [], markdown: [] };
+/** Tabs whose items are built in (physics symbols / emoji): not loaded from or saved to idb. */
+const LIB_BUILTIN_TABS: LibTabId[] = ['physics', 'emoji'];
+const isBuiltinLibTab = (tabId: LibTabId): boolean => LIB_BUILTIN_TABS.includes(tabId);
+
+let libData: LibData = { images: [], shapes: [], text: [], embed: [], markdown: [], physics: [], emoji: [] };
 let libLoaded = false;
 let libActiveTab: LibTabId = 'images';
 let libQuery = '';
@@ -41,6 +47,7 @@ export function refreshLibBtn(): void {
 }
 
 async function saveLibTab(tabId: LibTabId): Promise<void> {
+  if (isBuiltinLibTab(tabId)) return;
   try {
     await idb.set('lib:' + tabId, libData[tabId] || []);
   } catch {}
@@ -50,20 +57,21 @@ export async function ensureLibLoaded(): Promise<void> {
   if (libLoaded) return;
   libLoaded = true;
   try {
-    const tabs = await Promise.all(LIB_TABS.map((t) => idb.get<LibItem[]>('lib:' + t.id)));
+    const persistedTabs = LIB_TABS.filter((t) => !isBuiltinLibTab(t.id));
+    const tabs = await Promise.all(persistedTabs.map((t) => idb.get<LibItem[]>('lib:' + t.id)));
     let anyTab = false;
-    LIB_TABS.forEach((t, i) => {
+    persistedTabs.forEach((t, i) => {
       if (Array.isArray(tabs[i])) {
         libData[t.id] = tabs[i]!;
         anyTab = true;
       }
     });
     if (!anyTab) {
-      const oldPrefixed = await Promise.all(LIB_TABS.map((t) => idb.get<LibItem[]>('library:' + t.id)));
-      for (let i = 0; i < LIB_TABS.length; i++) {
+      const oldPrefixed = await Promise.all(persistedTabs.map((t) => idb.get<LibItem[]>('library:' + t.id)));
+      for (let i = 0; i < persistedTabs.length; i++) {
         if (Array.isArray(oldPrefixed[i])) {
-          libData[LIB_TABS[i].id] = oldPrefixed[i]!;
-          await saveLibTab(LIB_TABS[i].id);
+          libData[persistedTabs[i].id] = oldPrefixed[i]!;
+          await saveLibTab(persistedTabs[i].id);
           anyTab = true;
         }
       }
@@ -71,7 +79,7 @@ export async function ensureLibLoaded(): Promise<void> {
     if (!anyTab) {
       const legacy = await idb.get<Partial<LibData>>('library');
       if (legacy && typeof legacy === 'object') {
-        for (const t of LIB_TABS) {
+        for (const t of persistedTabs) {
           if (Array.isArray(legacy[t.id])) {
             libData[t.id] = legacy[t.id]!;
             await saveLibTab(t.id);
@@ -395,7 +403,426 @@ export async function handleExcalLibraryChange(items: any[]): Promise<void> {
   }
 }
 
+/* ---------- Built-in physics / electricity symbols (physics tab) ---------- */
+
+const PHYS_STROKE = '#F4F7FF';
+type Pt = [number, number];
+
+function physBase(gid: string, extra: Partial<NbElement>): NbElement {
+  return newEl({
+    strokeColor: PHYS_STROKE,
+    backgroundColor: 'transparent',
+    fillStyle: 'solid',
+    strokeWidth: 2,
+    roughness: 0,
+    groupIds: [gid],
+    ...extra
+  });
+}
+
+/** Polyline through local points (offset by ox/oy), normalized for Excalidraw. */
+function pLine(gid: string, ox: number, oy: number, pts: Pt[], extra: Partial<NbElement> = {}): NbElement {
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  return physBase(gid, {
+    type: 'line',
+    x: ox + minX,
+    y: oy + minY,
+    width: Math.max(1, Math.max(...xs) - minX),
+    height: Math.max(1, Math.max(...ys) - minY),
+    points: pts.map((p) => [p[0] - minX, p[1] - minY]),
+    startBinding: null,
+    endBinding: null,
+    startArrowhead: null,
+    endArrowhead: null,
+    ...extra
+  });
+}
+
+function pArrow(gid: string, ox: number, oy: number, pts: Pt[], extra: Partial<NbElement> = {}): NbElement {
+  return pLine(gid, ox, oy, pts, { type: 'arrow', endArrowhead: 'arrow', ...extra });
+}
+
+function pShape(
+  gid: string,
+  type: string,
+  ox: number,
+  oy: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  extra: Partial<NbElement> = {}
+): NbElement {
+  return physBase(gid, { type, x: ox + x, y: oy + y, width: w, height: h, ...extra });
+}
+
+function pDot(gid: string, ox: number, oy: number, cx: number, cy: number, r = 4): NbElement {
+  return pShape(gid, 'ellipse', ox, oy, cx - r, cy - r, r * 2, r * 2, { backgroundColor: PHYS_STROKE });
+}
+
+/** Centered text label; cx/y are local coords (y = top of the text box). */
+function pText(gid: string, ox: number, oy: number, cx: number, y: number, txt: string, fontSize = 18): NbElement {
+  const m = measureTextBox(txt, fontSize, 1, 1.25);
+  const w = Math.max(16, m.width);
+  const h = Math.max(20, m.height);
+  return physBase(gid, {
+    type: 'text',
+    x: ox + cx - w / 2,
+    y: oy + y,
+    width: w,
+    height: h,
+    text: txt,
+    originalText: txt,
+    fontSize,
+    fontFamily: 1,
+    textAlign: 'center',
+    verticalAlign: 'top',
+    lineHeight: 1.25,
+    baseline: Math.round(fontSize * 0.9),
+    autoResize: true,
+    customData: RTL_RE.test(txt) ? { nbRtl: true } : undefined
+  });
+}
+
+function arcPts(cx: number, cy: number, rx: number, ry: number, a0: number, a1: number, n = 20): Pt[] {
+  const pts: Pt[] = [];
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + ((a1 - a0) * i) / n;
+    pts.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]);
+  }
+  return pts;
+}
+
+interface PhysicsSymbol {
+  id: string;
+  label: string;
+  glyph: string;
+  w: number;
+  h: number;
+  /** Draws the diagram in the top part of the w×h box; the Arabic label is appended on insert. */
+  build: (x: number, y: number, gid: string) => NbElement[];
+}
+
+const PHYSICS_SYMBOLS: PhysicsSymbol[] = [
+  {
+    id: 'resistor',
+    label: 'مقاومة',
+    glyph: '⌁',
+    w: 180,
+    h: 150,
+    build: (x, y, g) => [
+      pLine(g, x, y, [[0, 55], [40, 55]]),
+      pLine(g, x, y, [[40, 55], [50, 35], [65, 75], [80, 35], [95, 75], [110, 35], [125, 75], [140, 55]]),
+      pLine(g, x, y, [[140, 55], [180, 55]])
+    ]
+  },
+  {
+    id: 'battery',
+    label: 'بطارية',
+    glyph: '⎓',
+    w: 180,
+    h: 150,
+    build: (x, y, g) => [
+      pLine(g, x, y, [[0, 55], [84, 55]]),
+      pLine(g, x, y, [[84, 22], [84, 88]]),
+      pLine(g, x, y, [[96, 40], [96, 70]], { strokeWidth: 5 }),
+      pLine(g, x, y, [[96, 55], [180, 55]]),
+      pText(g, x, y, 72, 8, '+', 20),
+      pText(g, x, y, 110, 8, '−', 20)
+    ]
+  },
+  {
+    id: 'lamp',
+    label: 'مصباح',
+    glyph: '⊗',
+    w: 180,
+    h: 150,
+    build: (x, y, g) => [
+      pLine(g, x, y, [[0, 55], [60, 55]]),
+      pShape(g, 'ellipse', x, y, 60, 25, 60, 60),
+      pLine(g, x, y, [[69, 34], [111, 76]]),
+      pLine(g, x, y, [[111, 34], [69, 76]]),
+      pLine(g, x, y, [[120, 55], [180, 55]])
+    ]
+  },
+  {
+    id: 'ammeter',
+    label: 'أميتر',
+    glyph: 'Ⓐ',
+    w: 180,
+    h: 150,
+    build: (x, y, g) => [
+      pLine(g, x, y, [[0, 55], [58, 55]]),
+      pShape(g, 'ellipse', x, y, 58, 23, 64, 64),
+      pText(g, x, y, 90, 39, 'A', 28),
+      pLine(g, x, y, [[122, 55], [180, 55]])
+    ]
+  },
+  {
+    id: 'voltmeter',
+    label: 'فولتميتر',
+    glyph: 'Ⓥ',
+    w: 180,
+    h: 150,
+    build: (x, y, g) => [
+      pLine(g, x, y, [[0, 55], [58, 55]]),
+      pShape(g, 'ellipse', x, y, 58, 23, 64, 64),
+      pText(g, x, y, 90, 39, 'V', 28),
+      pLine(g, x, y, [[122, 55], [180, 55]])
+    ]
+  },
+  {
+    id: 'switch',
+    label: 'مفتاح كهربائي',
+    glyph: '⎋',
+    w: 180,
+    h: 150,
+    build: (x, y, g) => [
+      pLine(g, x, y, [[0, 55], [60, 55]]),
+      pLine(g, x, y, [[60, 55], [114, 24]]),
+      pLine(g, x, y, [[120, 55], [180, 55]]),
+      pDot(g, x, y, 60, 55),
+      pDot(g, x, y, 120, 55)
+    ]
+  },
+  {
+    id: 'capacitor',
+    label: 'مكثف',
+    glyph: '⊣⊢',
+    w: 180,
+    h: 150,
+    build: (x, y, g) => [
+      pLine(g, x, y, [[0, 55], [84, 55]]),
+      pLine(g, x, y, [[84, 22], [84, 88]]),
+      pLine(g, x, y, [[96, 22], [96, 88]]),
+      pLine(g, x, y, [[96, 55], [180, 55]])
+    ]
+  },
+  {
+    id: 'inductor',
+    label: 'ملف حث',
+    glyph: '∿∿',
+    w: 180,
+    h: 150,
+    build: (x, y, g) => [
+      pLine(g, x, y, [[0, 55], [40, 55]]),
+      ...[50, 70, 90, 110].map((cx) => pLine(g, x, y, arcPts(cx, 55, 10, 14, Math.PI, 0, 12))),
+      pLine(g, x, y, [[120, 55], [180, 55]])
+    ]
+  },
+  {
+    id: 'lens',
+    label: 'عدسة محدبة',
+    glyph: '()',
+    w: 180,
+    h: 150,
+    build: (x, y, g) => [
+      pLine(g, x, y, arcPts(40, 55, 70.7, 70.7, -Math.PI / 4, Math.PI / 4, 24)),
+      pLine(g, x, y, arcPts(140, 55, 70.7, 70.7, (3 * Math.PI) / 4, (5 * Math.PI) / 4, 24)),
+      pLine(g, x, y, [[10, 55], [170, 55]], { strokeStyle: 'dashed', strokeWidth: 1 }),
+      pLine(g, x, y, [[82, 14], [90, 4], [98, 14]]),
+      pLine(g, x, y, [[82, 96], [90, 106], [98, 96]])
+    ]
+  },
+  {
+    id: 'mirror',
+    label: 'مرآة مستوية',
+    glyph: '|╱',
+    w: 180,
+    h: 150,
+    build: (x, y, g) => [
+      pLine(g, x, y, [[90, 8], [90, 102]], { strokeWidth: 3 }),
+      ...[20, 38, 56, 74, 92].map((hy) => pLine(g, x, y, [[90, hy], [108, hy - 13]], { strokeWidth: 1 })),
+      pArrow(g, x, y, [[18, 30], [84, 55]]),
+      pArrow(g, x, y, [[84, 55], [18, 82]])
+    ]
+  },
+  {
+    id: 'pulley',
+    label: 'بكرة',
+    glyph: '◎',
+    w: 180,
+    h: 165,
+    build: (x, y, g) => [
+      pLine(g, x, y, [[35, 8], [145, 8]], { strokeWidth: 3 }),
+      pLine(g, x, y, [[90, 8], [90, 24]]),
+      pShape(g, 'ellipse', x, y, 54, 24, 72, 72),
+      pDot(g, x, y, 90, 60, 5),
+      pLine(g, x, y, [[54, 60], [54, 108]]),
+      pLine(g, x, y, [[126, 60], [126, 108]]),
+      pShape(g, 'rectangle', x, y, 41, 108, 26, 18),
+      pShape(g, 'rectangle', x, y, 113, 108, 26, 18)
+    ]
+  },
+  {
+    id: 'spring',
+    label: 'زنبرك (نابض)',
+    glyph: '∿',
+    w: 200,
+    h: 150,
+    build: (x, y, g) => [
+      pLine(g, x, y, [[20, 18], [20, 92]], { strokeWidth: 3 }),
+      ...[30, 48, 66, 84].map((hy) => pLine(g, x, y, [[20, hy], [5, hy + 11]], { strokeWidth: 1 })),
+      pLine(
+        g,
+        x,
+        y,
+        Array.from({ length: 41 }, (_, i): Pt => [20 + i * 3, 55 + 17 * Math.sin((i / 40) * Math.PI * 10)])
+      ),
+      pShape(g, 'rectangle', x, y, 140, 34, 42, 42)
+    ]
+  },
+  {
+    id: 'incline',
+    label: 'مستوى مائل',
+    glyph: '◢',
+    w: 200,
+    h: 160,
+    build: (x, y, g) => [
+      pLine(g, x, y, [[20, 110], [165, 28], [165, 110], [20, 110]]),
+      ...[45, 75, 105, 135].map((hx) => pLine(g, x, y, [[hx, 110], [hx - 11, 122]], { strokeWidth: 1 })),
+      pShape(g, 'rectangle', x, y, 72, 36, 46, 30, { angle: -Math.atan2(82, 145) }),
+      pLine(g, x, y, arcPts(20, 110, 36, 36, -Math.atan2(82, 145), 0, 12), { strokeWidth: 1 }),
+      pText(g, x, y, 66, 88, 'θ', 18)
+    ]
+  },
+  {
+    id: 'vectors',
+    label: 'تحليل المتجهات',
+    glyph: '↗',
+    w: 190,
+    h: 170,
+    build: (x, y, g) => [
+      pArrow(g, x, y, [[45, 105], [172, 105]]),
+      pArrow(g, x, y, [[45, 105], [45, 14]]),
+      pArrow(g, x, y, [[45, 105], [140, 35]], { strokeWidth: 3 }),
+      pLine(g, x, y, [[140, 35], [140, 105]], { strokeStyle: 'dashed', strokeWidth: 1 }),
+      pLine(g, x, y, [[45, 35], [140, 35]], { strokeStyle: 'dashed', strokeWidth: 1 }),
+      pText(g, x, y, 152, 16, 'F', 20),
+      pText(g, x, y, 96, 110, 'Fx', 16),
+      pText(g, x, y, 22, 58, 'Fy', 16)
+    ]
+  }
+];
+
+function insertPhysicsSymbol(symbolId: string | undefined): void {
+  const sym = PHYSICS_SYMBOLS.find((s) => s.id === symbolId);
+  if (!sym || !api) return;
+  const p = viewCenter(sym.w, sym.h);
+  const gid = uid();
+  const els = sym.build(p.x, p.y, gid);
+  els.push(pText(gid, p.x, p.y, sym.w / 2, sym.h - 30, sym.label, 20));
+  addElements(els, true);
+  toast('تم إدراج رمز «' + sym.label + '» على السبورة', 'ok');
+}
+
+/* ---------- Built-in emoji section (emoji tab) ---------- */
+
+const EMOJI_PICKER_ITEM_ID = 'emoji-picker';
+const EMOJI_CHOICES: { emoji: string; title: string }[] = [
+  { emoji: '😀', title: 'وجه مبتسم' },
+  { emoji: '👍', title: 'إعجاب' },
+  { emoji: '👏', title: 'تصفيق' },
+  { emoji: '⭐', title: 'نجمة' },
+  { emoji: '❤️', title: 'قلب' },
+  { emoji: '🔥', title: 'نار / حماس' },
+  { emoji: '💡', title: 'فكرة' },
+  { emoji: '🧠', title: 'عقل / تفكير' },
+  { emoji: '🤔', title: 'تساؤل' },
+  { emoji: '✅', title: 'صح' },
+  { emoji: '❌', title: 'خطأ' },
+  { emoji: '❓', title: 'سؤال' },
+  { emoji: '🎯', title: 'هدف' },
+  { emoji: '🏆', title: 'كأس / بطولة' },
+  { emoji: '🚀', title: 'صاروخ / انطلاق' },
+  { emoji: '⚡', title: 'كهرباء' },
+  { emoji: '🔋', title: 'بطارية' },
+  { emoji: '🧲', title: 'مغناطيس' },
+  { emoji: '🔭', title: 'تلسكوب' },
+  { emoji: '🧪', title: 'تجربة' },
+  { emoji: '📐', title: 'مثلث / هندسة' },
+  { emoji: '📚', title: 'كتب' },
+  { emoji: '✏️', title: 'قلم' },
+  { emoji: '🎓', title: 'تخرج / طالب' }
+];
+
+function insertEmoji(item: LibItem): void {
+  if (item.id === EMOJI_PICKER_ITEM_ID || !item.emoji) {
+    hooks.toggleEmojiPicker();
+    return;
+  }
+  if (!api) return;
+  const fontSize = 64;
+  const m = measureTextBox(item.emoji, fontSize, 1, 1.25);
+  const w = Math.max(48, m.width);
+  const h = Math.max(48, m.height);
+  const p = viewCenter(w, h);
+  addElements(
+    [
+      newEl({
+        type: 'text',
+        x: p.x,
+        y: p.y,
+        width: w,
+        height: h,
+        text: item.emoji,
+        originalText: item.emoji,
+        fontSize,
+        fontFamily: 1,
+        textAlign: 'center',
+        verticalAlign: 'top',
+        lineHeight: 1.25,
+        baseline: Math.round(fontSize * 0.9),
+        strokeColor: PHYS_STROKE,
+        backgroundColor: 'transparent',
+        roughness: 0,
+        autoResize: true
+      })
+    ],
+    true
+  );
+  toast('تم إدراج الإيموجي على السبورة', 'ok');
+}
+
+libData.physics = PHYSICS_SYMBOLS.map((s) => ({
+  id: 'physics-' + s.id,
+  title: s.label,
+  text: s.glyph,
+  width: s.w,
+  height: s.h,
+  builtin: true,
+  physicsId: s.id,
+  createdAt: 0
+}));
+libData.emoji = [
+  {
+    id: EMOJI_PICKER_ITEM_ID,
+    title: 'فتح منتقي الإيموجي الكامل',
+    emoji: '😊',
+    builtin: true,
+    createdAt: 0
+  },
+  ...EMOJI_CHOICES.map((c, i) => ({
+    id: 'emoji-' + i,
+    title: c.title,
+    emoji: c.emoji,
+    builtin: true,
+    createdAt: 0
+  }))
+];
+
 function insertLibItem(tabId: LibTabId, item: LibItem): void {
+  if (tabId === 'physics') {
+    insertPhysicsSymbol(item.physicsId);
+    return;
+  }
+  if (tabId === 'emoji') {
+    insertEmoji(item);
+    return;
+  }
   if (!api) return;
   if (tabId === 'images') {
     const fileId = uid();
@@ -574,7 +1001,9 @@ function renderLibraryGrid(): void {
           (it.title || '').toLowerCase().includes(q) ||
           (it.text || '').toLowerCase().includes(q) ||
           (it.url || '').toLowerCase().includes(q) ||
-          (it.md || '').toLowerCase().includes(q)
+          (it.md || '').toLowerCase().includes(q) ||
+          (it.emoji || '').includes(q) ||
+          (it.physicsId || '').toLowerCase().includes(q)
       )
     : list;
 
@@ -584,7 +1013,9 @@ function renderLibraryGrid(): void {
       shapes: 'لا توجد أشكال أو رسوم حرة محفوظة بعد — ارسم أو حدّد أي شكل على السبورة واضغط «حفظ المحدد»',
       text: 'لا توجد نصوص محفوظة بعد — حدّد نصاً على السبورة أو أضف نصاً جديداً',
       embed: 'لا توجد روابط تضمين محفوظة بعد — حدّد عنصر تضمين أو أضف رابطاً جديداً',
-      markdown: 'لا توجد كتل Markdown محفوظة بعد — حدّد كتلة Markdown أو أضف كتلة جديدة'
+      markdown: 'لا توجد كتل Markdown محفوظة بعد — حدّد كتلة Markdown أو أضف كتلة جديدة',
+      physics: 'لا توجد رموز فيزياء مطابقة لبحثك — جرّب كلمة أخرى مثل «مقاومة» أو «عدسة»',
+      emoji: 'لا يوجد إيموجي مطابق لبحثك — جرّب كلمة أخرى أو افتح منتقي الإيموجي الكامل'
     };
     body.innerHTML = `<div class="nb-empty" style="padding:48px 18px">${ic(LIB_TABS.find((t) => t.id === libActiveTab)!.icon, 30)}<span>${emptyMsgs[libActiveTab]}</span></div>`;
     return;
@@ -611,17 +1042,30 @@ function renderLibraryGrid(): void {
       const p = el('div', { class: 'txt-prev', style: 'color:#a9c1ff;font-family:ui-monospace,monospace;font-size:11px' });
       p.textContent = (item.md || '').slice(0, 220);
       thumb.appendChild(p);
+    } else if (libActiveTab === 'physics') {
+      const p = el('div', {
+        class: 'txt-prev',
+        style: 'color:#F4F7FF;font-size:38px;line-height:1.2;text-align:center'
+      });
+      p.textContent = item.text || '⚡';
+      thumb.appendChild(p);
+    } else if (libActiveTab === 'emoji') {
+      const p = el('div', { class: 'txt-prev', style: 'font-size:42px;line-height:1.2;text-align:center' });
+      p.textContent = item.emoji || '😀';
+      thumb.appendChild(p);
     }
     const meta = el('div', { class: 'nb-lib-meta' }, `<span class="nm">${esc(item.title || 'عنصر')}</span>`);
-    const del = el('button', { class: 'nb-lib-del', 'data-tip': 'حذف من المكتبة' }, ic('trash', 13));
-    del.onclick = async (ev) => {
-      ev.stopPropagation();
-      libData[libActiveTab] = libData[libActiveTab].filter((x) => x.id !== item.id);
-      await saveLibTab(libActiveTab);
-      renderLibraryWin();
-      toast('تم الحذف من المكتبة');
-    };
-    meta.appendChild(del);
+    if (!item.builtin && !isBuiltinLibTab(libActiveTab)) {
+      const del = el('button', { class: 'nb-lib-del', 'data-tip': 'حذف من المكتبة' }, ic('trash', 13));
+      del.onclick = async (ev) => {
+        ev.stopPropagation();
+        libData[libActiveTab] = libData[libActiveTab].filter((x) => x.id !== item.id);
+        await saveLibTab(libActiveTab);
+        renderLibraryWin();
+        toast('تم الحذف من المكتبة');
+      };
+      meta.appendChild(del);
+    }
     card.append(thumb, meta);
     card.onclick = () => insertLibItem(libActiveTab, item);
     grid.appendChild(card);
@@ -656,6 +1100,12 @@ function renderLibraryWin(): void {
     } else if (libActiveTab === 'shapes') {
       addBtn.innerHTML = ic('bookmark', 14) + '<span>حفظ المحدد من السبورة</span>';
       addBtn.onclick = saveSelectionToLibrary;
+    } else if (libActiveTab === 'physics') {
+      addBtn.innerHTML = ic('zap', 14) + '<span>رموز جاهزة — انقر للإدراج</span>';
+      addBtn.onclick = () => toast('انقر أي رمز فيزياء أو كهرباء لإدراجه على السبورة');
+    } else if (libActiveTab === 'emoji') {
+      addBtn.innerHTML = ic('smile', 14) + '<span>فتح منتقي الإيموجي</span>';
+      addBtn.onclick = () => hooks.toggleEmojiPicker();
     } else {
       const lbl = libActiveTab === 'text' ? 'إضافة نص' : libActiveTab === 'embed' ? 'إضافة رابط' : 'إضافة Markdown';
       addBtn.innerHTML = ic('plus', 14) + `<span>${lbl}</span>`;
