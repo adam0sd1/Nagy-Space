@@ -653,3 +653,21 @@ body.nb-canvas-drawing .nb-panel.edge-expanded:not(#panel-main):not(#panel-toolb
 .nb-props-numgrid label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dim)}
 .nb-props-numgrid input{height:28px}
 .nb-pen-preview{height:44px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);display:grid;place-items:center;overflow:hidden}
+
+/* student level/points frame: right end of the top bar, compact */
+#panel-main .nb-points-slot{margin-left:auto;display:flex;align-items:center;min-width:0;flex-shrink:1;padding-inline-start:6px}
+.nb-student-points{display:flex;align-items:center;gap:8px;height:38px;max-width:100%;padding:0 12px;
+  border:1px solid rgba(251,191,36,.4);border-radius:12px;background:rgba(251,191,36,.07);
+  color:var(--text);font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden}
+.nb-sp-level{display:flex;align-items:center;gap:4px;color:#FBBF24;min-width:0}
+.nb-sp-title{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.nb-sp-progress{display:block;width:84px;height:7px;flex-shrink:0;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.1)}
+.nb-sp-progress>span{display:block;height:100%;border-radius:999px;background:#FBBF24;transition:width .3s ease}
+.nb-sp-session{display:flex;align-items:center;gap:3px}
+.nb-sp-total{color:var(--dim)}
+@media (max-width:1500px){.nb-sp-progress{width:56px}.nb-sp-title{max-width:110px}}
+@media (max-width:1280px){.nb-sp-progress{display:none}}
+@media (max-width:1100px){.nb-sp-title{max-width:76px}.nb-sp-label{display:none}.nb-student-points{gap:6px;padding:0 9px}
+  /* bar scrolls horizontally here: keep the frame pinned to the right edge */
+  #panel-main .nb-points-slot{position:sticky;right:0;z-index:2;background:var(--panel-solid);box-shadow:-10px 0 14px -6px rgba(0,0,0,.55)}}
+@media (max-width:768px){.nb-sp-title{display:none}.nb-student-points{height:34px;font-size:11.5px}}

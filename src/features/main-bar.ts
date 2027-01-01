@@ -404,6 +404,11 @@ export function buildMainBar(body: HTMLElement): void {
     endBtn.onclick = () => classroomRuntime.onEndSession?.();
     body.appendChild(endBtn);
   }
+  // Student level/points frame lives in the empty space at the right end
+  // of the top bar; RoomPoints portals into this slot (recreated on rebuild).
+  if (isStudent) {
+    body.appendChild(el('span', { id: 'nb-points-slot', class: 'nb-points-slot' }));
+  }
   refreshStatus();
   refreshFullscreenBtn();
   refreshVolumeBtn();
@@ -412,6 +417,8 @@ export function buildMainBar(body: HTMLElement): void {
   hooks.refreshMediaBarBtns();
   hooks.refreshRecordBtn();
   hooks.refreshClassroomBtn();
+  // Let React portals (student points frame) re-attach to the fresh slot.
+  window.dispatchEvent(new Event('nb-main-bar-built'));
 }
 
 export function initMainBarListeners(signal?: AbortSignal): void {

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Hand, Heart, HelpCircle, Lightbulb, PartyPopper, Star, ThumbsUp, Trophy } from 'lucide-react';
 import { supabase } from '../lib/supabase.js';
 import { levelTitle, localTitles, normalizeTitles } from '../lib/gamification.js';
@@ -52,19 +53,60 @@ export function usePoints(sessionId: string | null): PointsState | null {
   return state;
 }
 
+/**
+ * Student level/title/progress/points frame, docked in the empty space at
+ * the right end of the top bar. The top bar is built imperatively
+ * (buildMainBar) and rebuilt on role/permission changes, so the frame
+ * portals into its #nb-points-slot and re-attaches on 'nb-main-bar-built'
+ * (plus a slow poll as a safety net for the very first mount).
+ */
 export const StudentPointsBar: React.FC<{ sessionId: string }> = ({ sessionId }) => {
   const pts = usePoints(sessionId);
-  if (!pts || !pts.enabled) return null;
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const find = () =>
+      setSlot((prev) => {
+        const next = document.getElementById('nb-points-slot');
+        return next === prev ? prev : next;
+      });
+    find();
+    window.addEventListener('nb-main-bar-built', find);
+    const id = window.setInterval(find, 1000);
+    return () => {
+      window.removeEventListener('nb-main-bar-built', find);
+      window.clearInterval(id);
+    };
+  }, []);
+  if (!pts || !pts.enabled || !slot) return null;
   const { level, progress, nextAt } = levelFor(pts.totalPoints);
-  return (
-    <div dir="rtl" className="pointer-events-none fixed left-1/2 top-[104px] sm:top-[112px] z-[54] flex max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-[#FBBF24]/40 bg-[#0A1226]/95 px-3.5 py-1.5 text-xs font-bold text-[#F4F7FF] shadow-lg backdrop-blur">
-      <span className="flex items-center gap-1 text-[#FBBF24]"><Trophy className="h-4 w-4" /> مستوى {level} · {levelTitle(level, pts.levelTitles)}</span>
-      <span className="hidden h-2 w-24 overflow-hidden rounded-full bg-white/10 sm:block" title={`التالي عند ${nextAt} نقطة`}>
-        <span className="block h-full rounded-full bg-[#FBBF24] transition-all" style={{ width: `${progress}%` }} />
+  const title = levelTitle(level, pts.levelTitles);
+  return createPortal(
+    <div
+      dir="rtl"
+      className="nb-student-points"
+      role="status"
+      aria-label={`مستوى ${level} ${title}، نقاط الحصة ${pts.sessionPoints}، الإجمالي ${pts.totalPoints}`}
+      title={`مستوى ${level} · ${title} — التالي عند ${nextAt} نقطة · الحصة: ${pts.sessionPoints} · الإجمالي: ${pts.totalPoints}`}
+    >
+      <span className="nb-sp-level">
+        <Trophy className="h-4 w-4 shrink-0" />
+        <span className="whitespace-nowrap">مستوى {level}</span>
+        <span className="nb-sp-title">· {title}</span>
       </span>
-      <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 text-[#FBBF24]" /> الحصة: {pts.sessionPoints}</span>
-      <span className="text-[#A8B6D8]">الإجمالي: {pts.totalPoints}</span>
-    </div>
+      <span className="nb-sp-progress" aria-hidden="true">
+        <span style={{ width: `${progress}%` }} />
+      </span>
+      <span className="nb-sp-session">
+        <Star className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" />
+        <span className="nb-sp-label">الحصة:</span>
+        {pts.sessionPoints}
+      </span>
+      <span className="nb-sp-total">
+        <span className="nb-sp-label">الإجمالي:</span>
+        {pts.totalPoints}
+      </span>
+    </div>,
+    slot
   );
 };
 
