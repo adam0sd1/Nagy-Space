@@ -14,7 +14,7 @@ import { useAuth } from '../state/auth';
  * with clamp()/vmin so nothing exceeds any screen (390x844 .. 1920x1080).
  * Layered 3D code animation: bg image (slow zoom + parallax) -> SVG orbit
  * rings/planets (mid, counter-rotating) -> canvas particles -> floating
- * glass chips (foreground, fastest parallax + idle drift). Navigation is
+ * glass chips (foreground, static, parallax only). Navigation is
  * inward zoom: wheel (one scene per gesture, locked), keys, swipe, dots.
  */
 
@@ -63,20 +63,20 @@ const Orbits: React.FC<{ className?: string }> = ({ className = '' }) => (
   </svg>
 );
 
-/* Foreground floating glass chip with depth parallax. */
+/* Foreground glass chip: static (no float), depth parallax only. */
 const Chip: React.FC<{
   className?: string; depth?: number; delay?: string; children: React.ReactNode;
 }> = ({ className = '', depth = 26, delay = '0s', children }) => (
   <div
     aria-hidden="true"
-    className={`ns-glass ns-chip-in pointer-events-none absolute z-20 flex items-center gap-2 rounded-2xl px-3.5 py-2.5 text-sm font-extrabold text-[#F4F7FF] ${className}`}
+    className={`ns-glass pointer-events-none absolute z-20 flex items-center gap-2 rounded-2xl px-3.5 py-2.5 text-sm font-extrabold text-[#F4F7FF] ${className}`}
     style={{
-      animationDelay: delay,
+
       transform: `translate3d(calc(var(--px,0) * ${-depth}px), calc(var(--py,0) * ${-depth * 0.7}px), 0)`,
       transition: 'transform .45s cubic-bezier(.22,1,.36,1)'
     }}
   >
-    <span className="ns-float flex items-center gap-2" style={{ animationDelay: delay }}>{children}</span>
+    <span className="flex items-center gap-2">{children}</span>
   </div>
 );
 
@@ -150,17 +150,17 @@ export const HomePage: React.FC = () => {
       portalCurrentRef.current = Math.abs(target - nextP) < 0.0008 ? target : nextP;
       const p = portalCurrentRef.current;
       const ease = p * p * (3 - 2 * p);
-      const walking = Math.min(1, Math.abs(target - p) * 6 + (p > 0.001 && p < 0.999 ? 0.55 : 0));
-      const bobSpeed = 0.0032 + walking * 0.006;
-      const bob = Math.sin(time * bobSpeed) * (3 + walking * 7);
-      const sway = Math.sin(time * bobSpeed * 0.5) * (0.7 + walking * 1.5);
+      /* Walk cycle is scroll-driven only: frame frozen when not scrolling,
+         reverse scroll walks frames backward. ~6 cycles over full entry. */
+      const walkFrame = Math.floor(p * 6 * 4) % 4;
       if (portalBgRef.current) {
         portalBgRef.current.style.transform = `scale(${1 + ease * 1.65})`;
         portalBgRef.current.style.filter = `brightness(${1 + ease * 0.35}) saturate(${1 + ease * 0.25})`;
       }
       if (duoRef.current) {
         const scale = 1 - ease * 0.75;
-        duoRef.current.style.transform = `translate(-50%, calc(${-ease * 30}dvh + ${bob}px)) scale(${scale}) rotate(${sway}deg)`;
+        duoRef.current.style.transform = `translate(-50%, ${-ease * 30}dvh) scale(${scale})`;
+        duoRef.current.style.backgroundPositionX = `${walkFrame * (100 / 3)}%`;
         duoRef.current.style.opacity = String(1 - Math.max(0, (p - 0.86) / 0.14));
         duoRef.current.style.filter = `drop-shadow(0 ${18 - ease * 10}px ${26 - ease * 12}px rgba(0,0,0,.55)) brightness(${1 + ease * 0.45})`;
       }
@@ -570,14 +570,16 @@ export const HomePage: React.FC = () => {
           <Chip className="left-[9%] bottom-[26%] hidden lg:flex" depth={30} delay="1s"><Flame className="h-4 w-4 text-[#FB923C]" /> سلسلة 7 أيام مولّعة</Chip>
           <Chip className="right-[9%] bottom-[32%] hidden lg:flex" depth={48} delay=".8s"><span dir="ltr" className="font-bold text-[#7DD3FC]">F = ma</span></Chip>
         </div>
-        {/* Duo walking into portal */}
+        {/* Student walking into portal (sprite) */}
         <div ref={duoShadowRef} aria-hidden="true" className="absolute bottom-[10dvh] left-1/2 z-[6] h-[3.2dvh] w-[min(40vw,380px)] sm:bottom-[11.5dvh] rounded-[50%] bg-black/70 blur-xl will-change-transform"
           style={{ transform: 'translate(-50%,0)', opacity: .55 }} />
-        <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute bottom-[11dvh] left-1/2 z-[7] will-change-transform sm:bottom-[12.5dvh]"
-          style={{ transform: 'translate(-50%,0)', transformOrigin: '50% 100%' }}>
-          <img src="/hero-duo.png" alt="" draggable={false}
-            className="h-[min(38dvh,340px)] w-auto max-w-[82vw] object-contain sm:h-[min(42dvh,470px)] [@media(max-height:540px)]:h-[32dvh]" />
-        </div>
+        {/* Student walk sprite: 4 frames, advanced only by scroll progress */}
+        <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute bottom-[11dvh] left-1/2 z-[7] h-[min(38dvh,340px)] aspect-[572/943] max-w-[82vw] will-change-transform sm:bottom-[12.5dvh] sm:h-[min(42dvh,470px)] [@media(max-height:540px)]:h-[32dvh]"
+          style={{
+            transform: 'translate(-50%,0)', transformOrigin: '50% 100%',
+            backgroundImage: 'url(/walk-sprite.png)', backgroundSize: '400% 100%',
+            backgroundPositionX: '0%', backgroundPositionY: '0%', backgroundRepeat: 'no-repeat'
+          }} />
         {/* Copy on top, fades past camera while entering */}
         <div ref={heroCopyRef} className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center gap-[clamp(.45rem,1.6vmin,.9rem)] will-change-transform">
           <span {...rise(0)} className={`${kicker} ${rise(0).className ?? ''}`} style={rise(0).style}><Radio className="h-4 w-4" /> فيزياء لايف.. مش تسجيلات تنام عليها</span>
@@ -597,7 +599,7 @@ export const HomePage: React.FC = () => {
             <button type="button" onClick={jumpToCode} className={ghostCta}>عندي كود حصة</button>
           </div>
           <button type="button" onClick={next} className={`inline-flex items-center gap-1.5 rounded-full bg-[#050A18]/45 px-4 py-1.5 text-sm font-bold text-[#C9D8F5] backdrop-blur transition hover:text-[#7DD3FC] ${focusRing}`}>
-            مرّر عشان تدخل البوابة معاهم <ChevronDown className="ns-home-hint h-4 w-4" />
+            مرّر عشان تدخل البوابة معاه <ChevronDown className="ns-home-hint h-4 w-4" />
           </button>
         </div>
         {/* Entry flash */}
