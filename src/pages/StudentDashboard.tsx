@@ -28,6 +28,7 @@ import { RoleGuard } from '../components/RoleGuard';
 import { StudentAssignmentsTab } from '../components/StudentAssignmentsTab';
 import { WeeklyCalendarTab } from '../components/WeeklyCalendarTab';
 import { toast } from '../core/dom';
+import { callGeminiAssist } from '../features/ai-studio';
 import { isMissingAssessmentTablesError } from '../lib/assessment-helpers';
 import {
   computeDurationMinutes,
@@ -71,6 +72,10 @@ export const StudentDashboard: React.FC = () => {
   const { user, profile, submitStudentOnboarding } = useAuth();
 
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [sigmaQ, setSigmaQ] = useState('');
+  const [sigmaA, setSigmaA] = useState('');
+  const [sigmaBusy, setSigmaBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const [memberships, setMemberships] = useState<GroupMemberRow[]>([]);
@@ -287,6 +292,7 @@ export const StudentDashboard: React.FC = () => {
       } catch (err: any) {
         toast(err?.message || 'تعذر تحميل بيانات الطالب', 'err');
       } finally {
+        setHasLoaded(true);
         setLoading(false);
         setRefreshing(false);
       }
@@ -302,10 +308,22 @@ export const StudentDashboard: React.FC = () => {
 
   const joinedGroupIds = useMemo(() => new Set(memberships.map((m) => m.group_id)), [memberships]);
 
+  const joinedGroups = useMemo(
+    () => groups.filter((g) => joinedGroupIds.has(g.id)),
+    [groups, joinedGroupIds]
+  );
   const distinctTeachersCount = useMemo(() => {
-    const ids = new Set(groups.map((g) => g.teacher_id));
+    const ids = new Set(joinedGroups.map((g) => g.teacher_id));
     return ids.size;
-  }, [groups]);
+  }, [joinedGroups]);
+  const totalPoints = useMemo(
+    () => assignmentSubmissions.reduce((acc, s) => acc + (Number(s.total_score) || 0), 0),
+    [assignmentSubmissions]
+  );
+  const pendingAssignments = useMemo(() => {
+    const done = new Set(assignmentSubmissions.map((s) => s.assignment_id));
+    return assignments.filter((a) => !done.has(a.id));
+  }, [assignments, assignmentSubmissions]);
 
   const directoryByTeacherId = useMemo(
     () => new Map(directory.map((t) => [t.teacher_id, t])),
@@ -593,6 +611,14 @@ export const StudentDashboard: React.FC = () => {
       return;
     }
 
+    const known = sessions.find((s) => s.room_code?.toUpperCase() === clean);
+    if (known && known.status === 'scheduled' && known.scheduled_at) {
+      const start = new Date(known.scheduled_at).getTime();
+      if (Number.isFinite(start) && start - Date.now() > 15 * 60 * 1000) {
+        toast(`الحصة دي لسه ما بدأتش — موعدها ${new Date(start).toLocaleString('ar-EG')}، والدخول بيفتح قبلها بـ 15 دقيقة.`, 'info');
+        return;
+      }
+    }
     setJoiningSessionCode(clean);
     try {
       const { data, error } = await supabase.rpc('join_session_by_room_code', {
@@ -820,6 +846,19 @@ export const StudentDashboard: React.FC = () => {
     }
   };
 
+  const handleAskSigma = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = sigmaQ.trim();
+    if (!q || sigmaBusy) return;
+    setSigmaBusy(true); setSigmaA('');
+    try {
+      const data = await callGeminiAssist({ mode: 'analyze', prompt: `اشرح للطالب ببساطة وبالمصري: ${q}` });
+      setSigmaA(String(data?.markdown || data?.text || 'سيجما (Σ) ما ردش المرة دي — جرّب تاني.'));
+    } catch {
+      setSigmaA('معلش، اسأل سيجما (Σ) مش متاح دلوقتي — جرّب تاني بعد شوية.');
+    } finally { setSigmaBusy(false); }
+  };
+
   return (
     <RoleGuard requiredRole="student">
       <main dir="rtl" className="min-h-[calc(100vh-4rem)] nb-starfield bg-[#050A18] px-4 py-8 text-[#F4F7FF] sm:px-6">
@@ -988,8 +1027,8 @@ export const StudentDashboard: React.FC = () => {
                 <Users className="h-4 w-4 text-[#2E7CF6]" />
               </div>
               <div className="nb-tabular mt-2 text-2xl font-bold text-[#F4F7FF]">
-                {groups.length}
-                <span className="text-xs font-normal text-[#A8B6D8]"> · {distinctTeachersCount} معلم</span>
+                {hasLoaded ? joinedGroups.length : '—'}
+                <span className="text-xs font-normal text-[#A8B6D8]"> · {hasLoaded ? distinctTeachersCount : '—'} معلم</span>
               </div>
             </div>
 
@@ -998,7 +1037,7 @@ export const StudentDashboard: React.FC = () => {
                 <span>حصص حضرتها</span>
                 <BookOpen className="h-4 w-4 text-[#34D399]" />
               </div>
-              <div className="nb-tabular mt-2 text-2xl font-bold text-[#F4F7FF]">{attendedParticipants.length}</div>
+              <div className="nb-tabular mt-2 text-2xl font-bold text-[#F4F7FF]">{hasLoaded ? attendedParticipants.length : '—'}</div>
             </div>
 
             <div className="nb-card p-4">
@@ -1006,16 +1045,16 @@ export const StudentDashboard: React.FC = () => {
                 <span>دقايق حضرتها وذاكرتها</span>
                 <Clock className="h-4 w-4 text-[#FBBF24]" />
               </div>
-              <div className="nb-tabular mt-2 text-2xl font-bold text-[#F4F7FF]">{totalMinutes} د</div>
+              <div className="nb-tabular mt-2 text-2xl font-bold text-[#F4F7FF]">{hasLoaded ? `${totalMinutes} د` : '—'}</div>
             </div>
 
             <div className="nb-card p-4">
               <div className="flex items-center justify-between text-xs text-[#A8B6D8]">
-                <span>تحدياتك السريعة</span>
+                <span>نقطك (XP) · تحدياتك السريعة</span>
                 <Award className="h-4 w-4 text-[#FBBF24]" />
               </div>
               <div className="nb-tabular mt-2 text-base font-bold text-[#F4F7FF] truncate" title={quizSummary.label}>
-                {quizSummary.label}
+                {hasLoaded ? `${totalPoints} نقطة · ${quizSummary.label}` : '—'}
               </div>
             </div>
           </div>
@@ -1047,13 +1086,13 @@ export const StudentDashboard: React.FC = () => {
               }`}
             >
               <ClipboardList className="h-4 w-4 shrink-0" />
-              <span>مهمة النهاردة</span>
+              <span>واجباتي ومهامي</span>
               <span
                 className={`font-mono text-[12px] nb-tabular ${
                   studentTab === 'assignments' ? 'text-[#050A18]/80' : 'text-[#7286B3]'
                 }`}
               >
-                ({assignments.length})
+                ({hasLoaded ? pendingAssignments.length : '—'})
               </span>
             </button>
             <button
@@ -1072,7 +1111,7 @@ export const StudentDashboard: React.FC = () => {
                   studentTab === 'calendar' ? 'text-[#050A18]/80' : 'text-[#7286B3]'
                 }`}
               >
-                ({sessions.length})
+                ({hasLoaded ? upcomingOrLiveSessions.length : '—'})
               </span>
             </button>
           </nav>
@@ -1101,6 +1140,33 @@ export const StudentDashboard: React.FC = () => {
           ) : (
             <>
 
+          {/* Notifications (derived from real data) + Ask Sigma */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section className="nb-card p-5 space-y-3">
+              <h2 className="text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>تنبيهاتي</h2>
+              {!hasLoaded ? <div className="h-16 animate-pulse rounded-xl bg-[#0A1226]" /> : (() => {
+                const notes: string[] = [];
+                const live = upcomingOrLiveSessions.find((x) => x.status === 'live');
+                if (live) notes.push(`حصتك «${live.title}» مباشرة دلوقتي — ادخل على طول!`);
+                const next = upcomingOrLiveSessions.find((x) => x.status === 'scheduled');
+                if (next?.scheduled_at) notes.push(`حصتك الجاية «${next.title}» موعدها ${new Date(next.scheduled_at).toLocaleString('ar-EG')}.`);
+                if (pendingAssignments.length) notes.push(`عندك ${pendingAssignments.length} واجب لسه ما سلّمتوش — افتح تبويب واجباتي.`);
+                for (const r of joinRequests.filter((x) => x.status === 'pending')) notes.push('طلب انضمامك لسه مستني موافقة المستر.');
+                return notes.length ? (
+                  <ul className="space-y-2 text-xs text-[#A8B6D8]">{notes.map((n, i) => <li key={i} className="rounded-lg border border-white/[0.06] bg-[#050A18] px-3 py-2">{n}</li>)}</ul>
+                ) : <p className="text-xs text-[#A8B6D8]">مفيش تنبيهات جديدة دلوقتي — أول ما يبقى فيه حصة أو واجب هيظهر هنا.</p>;
+              })()}
+            </section>
+            <section className="nb-card p-5 space-y-3">
+              <h2 className="text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>اسأل سيجما (Σ)</h2>
+              <form onSubmit={handleAskSigma} className="flex gap-2">
+                <input value={sigmaQ} onChange={(e) => setSigmaQ(e.target.value)} placeholder="اسأل عن أي درس واقف معاك…" className="h-10 flex-1 rounded-xl border border-white/10 bg-[#050A18] px-3.5 text-sm text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none" />
+                <button type="submit" disabled={sigmaBusy || !sigmaQ.trim()} className="nb-btn-primary h-10 px-5 text-xs disabled:opacity-50 cursor-pointer whitespace-nowrap">{sigmaBusy ? 'سيجما (Σ) بيفكر…' : 'اسأل'}</button>
+              </form>
+              {sigmaA && <div className="whitespace-pre-wrap rounded-xl border border-white/[0.06] bg-[#050A18] px-3 py-2 text-xs leading-6 text-[#C9D6F5]">{sigmaA}</div>}
+            </section>
+          </div>
+
           {/* Payment & Subscription Coupons Card */}
           {couponsSchemaReady && (
             <section className="nb-card p-5 space-y-4">
@@ -1115,7 +1181,7 @@ export const StudentDashboard: React.FC = () => {
                   </p>
                 </div>
                 <span className="nb-tabular text-xs font-semibold text-[#34D399]">
-                  {accessGrants.length} وصول مفعّل
+                  {hasLoaded ? accessGrants.length : '—'} وصول مفعّل
                 </span>
               </div>
 
@@ -1137,13 +1203,11 @@ export const StudentDashboard: React.FC = () => {
                     className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-xs text-[#F4F7FF] focus:border-[#FBBF24] focus:outline-none"
                   >
                     <option value="">تحديد تلقائي حسب الكوبون</option>
-                    {directory.flatMap((t) =>
-                      t.groups.map((g) => (
-                        <option key={`group:${g.id}`} value={`group:${g.id}`}>
-                          مجموعة: {g.name} ({t.full_name})
-                        </option>
-                      ))
-                    )}
+                    {joinedGroups.map((g) => (
+                      <option key={`group:${g.id}`} value={`group:${g.id}`}>
+                        مجموعة: {g.name} ({teachersById.get(g.teacher_id)?.full_name || 'المستر'})
+                      </option>
+                    ))}
                     {upcomingOrLiveSessions.map((s) => (
                       <option key={`session:${s.id}`} value={`session:${s.id}`}>
                         حصة: {s.title} ({s.room_code})
@@ -1332,12 +1396,12 @@ export const StudentDashboard: React.FC = () => {
 
                             <button
                               type="button"
-                              disabled={blocked || joiningSessionCode === sess.room_code}
+                              disabled={blocked || joiningSessionCode === sess.room_code || (!isLive && !!sess.scheduled_at && new Date(sess.scheduled_at).getTime() - Date.now() > 15 * 60 * 1000)}
                               onClick={() => void handleJoinSession(sess.room_code)}
                               className="nb-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-xs disabled:opacity-45 cursor-pointer"
                             >
                               <LogIn className="h-3.5 w-3.5" />
-                              <span>{joiningSessionCode === sess.room_code ? 'جارٍ الدخول…' : 'دخول الحصة'}</span>
+                              <span>{joiningSessionCode === sess.room_code ? 'جارٍ الدخول…' : (!isLive && sess.scheduled_at && new Date(sess.scheduled_at).getTime() - Date.now() > 15 * 60 * 1000) ? `الدخول يفتح قبل الموعد بـ 15 دقيقة` : 'دخول الحصة'}</span>
                             </button>
                           </div>
                         </div>
@@ -1347,231 +1411,9 @@ export const StudentDashboard: React.FC = () => {
                 )}
               </section>
 
-              {/* Subscribe to More Teachers & Groups */}
-              <section className="nb-card p-5 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="flex items-center gap-2 text-lg font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>
-                      <GraduationCap className="h-5 w-5 text-[#2E7CF6]" />
-                      <span>الاشتراك مع معلم أو مجموعة جديدة</span>
-                    </h2>
-                    <p className="mt-0.5 text-xs text-[#A8B6D8]">
-                      يمكنك الاشتراك مع أكثر من معلم والانضمام لعدة مجموعات دراسية في نفس الوقت.
-                    </p>
-                  </div>
-                  <span className="nb-tabular text-xs text-[#A8B6D8]">
-                    {directory.length} معلم معتمد
-                  </span>
-                </div>
-
-                {directory.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-white/10 bg-[#050A18]/60 px-4 py-6 text-center text-xs text-[#A8B6D8]">
-                    لسه مفيش مسترين ظاهرين هنا — جرّب كود الدعوة اللي فوق وهتوصل لمجموعتك على طول.
-                  </div>
-                ) : (
-                  <form onSubmit={handleSubmitJoinTeacherGroup} className="space-y-3">
-                    <div className="grid gap-3 md:grid-cols-12">
-                      <div className="md:col-span-4">
-                        <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">اختر المعلم</label>
-                        <select
-                          value={browseTeacherId}
-                          onChange={(e) => handleBrowseTeacherChange(e.target.value)}
-                          className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
-                        >
-                          <option value="">— اختر المعلم —</option>
-                          {directory.map((t) => (
-                            <option key={t.teacher_id} value={t.teacher_id}>
-                              {t.full_name} ({t.groups.length} مجموعة)
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div className="md:col-span-5">
-                        <label className="mb-1.5 block text-xs font-semibold text-[#A8B6D8]">اختر المجموعة</label>
-                        <select
-                          disabled={!browseTeacherId || browseTeacherGroups.length === 0}
-                          value={browseGroupId}
-                          onChange={(e) => setBrowseGroupId(e.target.value)}
-                          className="h-10 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-sm text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none disabled:opacity-50"
-                        >
-                          <option value="">
-                            {!browseTeacherId
-                              ? 'اختر المعلم أولاً'
-                              : browseTeacherGroups.length === 0
-                              ? 'لسه مفيش مجموعات للمستر ده'
-                              : '— اختر المجموعة —'}
-                          </option>
-                          {browseTeacherGroups.map((g) => {
-                            const already = joinedGroupIds.has(g.id);
-                            const closed = g.is_open_for_join === false;
-                            const full = Boolean(g.is_full);
-                            const capText = g.max_students
-                              ? ` (${g.current_students_count ?? 0}/${g.max_students})`
-                              : '';
-                            const statusSuffix = already
-                              ? ' — مسجل بالفعل'
-                              : closed
-                              ? ' — مغلقة'
-                              : full
-                              ? ' — مكتملة'
-                              : '';
-                            return (
-                              <option key={g.id} value={g.id} disabled={already || closed || full}>
-                                {g.name}
-                                {g.subject ? ` · ${g.subject}` : ''}
-                                {capText}
-                                {statusSuffix}
-                              </option>
-                            );
-                          })}
-                        </select>
-                      </div>
-
-                      <div className="md:col-span-3 flex items-end">
-                        <button
-                          type="submit"
-                          disabled={
-                            submittingJoinRequest ||
-                            !browseTeacherId ||
-                            !browseGroupId ||
-                            joinedGroupIds.has(browseGroupId) ||
-                            Boolean(selectedBrowseGroup?.is_full) ||
-                            selectedBrowseGroup?.is_open_for_join === false
-                          }
-                          className="nb-btn-primary inline-flex h-10 w-full items-center justify-center gap-1.5 px-4 text-xs disabled:opacity-45 whitespace-nowrap cursor-pointer"
-                        >
-                          <Plus className="h-4 w-4" />
-                          <span>
-                            {submittingJoinRequest
-                              ? 'جارٍ الإرسال…'
-                              : (selectedBrowseGroup?.auto_approve ?? selectedBrowseTeacher?.auto_approve_students)
-                              ? 'اشتراك مباشر'
-                              : 'إرسال طلب انضمام'}
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {selectedBrowseGroup && (() => {
-                      const modes = getEffectiveGroupPaymentModes(selectedBrowseGroup);
-                      return (
-                        <div className="rounded-xl border border-white/[0.08] bg-[#050A18] p-3.5 space-y-3 text-xs">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="font-bold text-[#F4F7FF]">
-                              {selectedBrowseGroup.name}
-                              {selectedBrowseGroup.subject && (
-                                <span className="mr-2 text-[#2E7CF6]">({selectedBrowseGroup.subject})</span>
-                              )}
-                            </div>
-                            <span
-                              className={`text-[12px] font-bold ${
-                                (selectedBrowseGroup.auto_approve ?? selectedBrowseTeacher?.auto_approve_students)
-                                  ? 'text-[#34D399]'
-                                  : 'text-[#FBBF24]'
-                              }`}
-                            >
-                              {(selectedBrowseGroup.auto_approve ?? selectedBrowseTeacher?.auto_approve_students)
-                                ? 'قبول تلقائي فوري'
-                                : 'يتطلب موافقة المعلم'}
-                            </span>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#A8B6D8] nb-tabular">
-                            <span>
-                              السعة:{' '}
-                              <strong className="text-[#F4F7FF]">
-                                {selectedBrowseGroup.max_students
-                                  ? `${selectedBrowseGroup.current_students_count ?? 0} / ${selectedBrowseGroup.max_students} طالب`
-                                  : `${selectedBrowseGroup.current_students_count ?? 0} طالب (مفتوح)`}
-                              </strong>
-                            </span>
-                            {formatGroupScheduleSlots(selectedBrowseGroup) && (
-                              <span className="text-[#C9D6F5]">
-                                المواعيد: {formatGroupScheduleSlots(selectedBrowseGroup)}
-                              </span>
-                            )}
-                          </div>
-
-                          {modes.showPaymentChoice && (
-                            <div className="space-y-2 border-t border-white/[0.06] pt-2.5">
-                              <div className="text-[12px] font-bold text-[#C9D6F5]">
-                                اختر نظام الاشتراك والدفع في هذه المجموعة:
-                              </div>
-                              <div className="grid gap-2 sm:grid-cols-2">
-                                {modes.allowBundle && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setBrowsePaymentPlan('bundle')}
-                                    className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-right transition-colors cursor-pointer ${
-                                      browsePaymentPlan === 'bundle'
-                                        ? 'border-[#FBBF24] bg-[#FBBF24]/12 text-[#F4F7FF]'
-                                        : 'border-white/10 bg-[#0A1226] text-[#A8B6D8] hover:border-white/25'
-                                    }`}
-                                  >
-                                    <div className="flex w-full items-center justify-between gap-2">
-                                      <span className="font-bold text-[#F4F7FF] nb-tabular">
-                                        باقة {modes.bundleCount} حصص مرة واحدة
-                                      </span>
-                                      <span className="nb-tabular font-bold text-[#FBBF24]">
-                                        {modes.bundlePrice > 0 ? `${modes.bundlePrice} ج.م` : 'بكوبون باقة'}
-                                      </span>
-                                    </div>
-                                    <span className="text-[12px] text-[#A8B6D8]">
-                                      {grantedGroupIds.has(selectedBrowseGroup.id)
-                                        ? '✓ رصيد الباقة مفعّل في حسابك'
-                                        : selectedBrowseGroup.requires_coupon
-                                        ? 'تتطلب كود كوبون باقة عند التفعيل'
-                                        : 'يُخصم رصيد حصة عند دخول كل حصة'}
-                                    </span>
-                                  </button>
-                                )}
-
-                                {modes.allowPerSession && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setBrowsePaymentPlan('per_session')}
-                                    className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-right transition-colors cursor-pointer ${
-                                      browsePaymentPlan === 'per_session'
-                                        ? 'border-[#2E7CF6] bg-[#2E7CF6]/12 text-[#F4F7FF]'
-                                        : 'border-white/10 bg-[#0A1226] text-[#A8B6D8] hover:border-white/25'
-                                    }`}
-                                  >
-                                    <div className="flex w-full items-center justify-between gap-2">
-                                      <span className="font-bold text-[#F4F7FF]">الدفع حصة بحصة</span>
-                                      <span className="nb-tabular font-bold text-[#2E7CF6]">
-                                        {modes.perSessionPrice > 0 ? `${modes.perSessionPrice} ج.م / حصة` : 'حسب الحصة'}
-                                      </span>
-                                    </div>
-                                    <span className="text-[12px] text-[#A8B6D8]">
-                                      تنضم للمجموعة وتدفع أو تفعّل كوبون كل حصة عند حضورها فقط
-                                    </span>
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          )}
-
-                          {selectedBrowseGroup.teacher_notes && (
-                            <div className="text-[#C9D6F5]">ملاحظة المعلم: {selectedBrowseGroup.teacher_notes}</div>
-                          )}
-
-                          {!(selectedBrowseGroup.auto_approve ?? selectedBrowseTeacher?.auto_approve_students) && (
-                            <input
-                              type="text"
-                              value={browseNote}
-                              onChange={(e) => setBrowseNote(e.target.value)}
-                              placeholder="ملاحظة اختيارية للمعلم مع الطلب (مثال: الصف الدراسي أو الشعبة)…"
-                              className="h-9 w-full rounded-lg border border-white/10 bg-[#0A1226] px-3 text-xs text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#2E7CF6] focus:outline-none"
-                            />
-                          )}
-                        </div>
-                      );
-                    })()}
-                  </form>
-                )}
-
-                {/* Pending / Rejected Join Requests */}
+{/* Pending / Rejected Join Requests */}
+              {joinRequests.some((r) => r.status !== 'approved') && (
+              <section className="nb-card p-5">
                 {joinRequests.some((r) => r.status !== 'approved') && (
                   <div className="border-t border-white/[0.07] pt-4 space-y-2.5">
                     <h3 className="text-xs font-bold text-[#A8B6D8]">طلباتي اللي وصلت للمستر</h3>
@@ -1654,6 +1496,7 @@ export const StudentDashboard: React.FC = () => {
                   </div>
                 )}
               </section>
+              )}
 
               {/* My Groups */}
               <section className="nb-card p-5">
@@ -1663,17 +1506,17 @@ export const StudentDashboard: React.FC = () => {
                     <span>مجموعاتي</span>
                   </h2>
                   <span className="nb-tabular text-xs text-[#A8B6D8]">
-                    {groups.length} مجموعة · {distinctTeachersCount} معلم
+                    {hasLoaded ? joinedGroups.length : '—'} مجموعة · {hasLoaded ? distinctTeachersCount : '—'} معلم
                   </span>
                 </div>
 
-                {groups.length === 0 ? (
+                {joinedGroups.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-white/10 bg-[#050A18]/60 px-4 py-8 text-center text-xs text-[#A8B6D8]">
                     لسه ما انضمتش لمجموعة — اختار مسترك ومجموعتك من تحت أو استخدم كود الدعوة، وابدأ رحلتك النهاردة.
                   </div>
                 ) : (
                   <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-                    {groups.map((grp) => {
+                    {joinedGroups.map((grp) => {
                       const teacher = teachersById.get(grp.teacher_id);
                       const membership = memberships.find((m) => m.group_id === grp.id);
                       const joinedAt = membership?.joined_at || membershipJoinedAtByGroup.get(grp.id);

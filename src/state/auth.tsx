@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import type { Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js';
 import { normalizeWhatsApp } from '../lib/whatsapp';
+import { navigate, parseHash } from '../router';
 import type { AccountStatus, ProfileRow } from '../types/classroom';
 
 export type UserRole = 'admin' | 'teacher' | 'student';
@@ -415,8 +416,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const signOut = useCallback(async () => {
-    if (!supabase) return;
-    await supabase.auth.signOut();
+    // Leave any restricted page BEFORE the session disappears. Otherwise the
+    // role guard sees a signed-out user still on e.g. /admin and bounces to
+    // #/auth?redirect=/admin, which then hijacks the next login even when
+    // that account is not an admin. Also drop any stale redirect param.
+    const { pathname, query } = parseHash();
+    const onRestrictedPage =
+      ['/admin', '/teacher', '/student', '/account', '/pending', '/settings'].includes(pathname) ||
+      pathname.startsWith('/room/') ||
+      pathname.startsWith('/join');
+    if (onRestrictedPage || (pathname.startsWith('/auth') && query.has('redirect'))) {
+      navigate('/', true);
+    }
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
     setSession(null);
     setUser(null);
     setProfile(null);

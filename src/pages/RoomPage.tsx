@@ -46,7 +46,14 @@ import {
   type RoomPermissionsHandle,
   type RoomPermissionsSnapshot
 } from '../realtime/permissions';
-import { navigate, useRouter } from '../router';
+import {
+  formatArabicCountdown,
+  formatArabicSessionDateTime,
+  getEarlySessionEntry,
+  navigate,
+  useRouter,
+  type EarlySessionEntry
+} from '../router';
 import { useAuth } from '../state/auth';
 import type { SessionPreQuizStatusResponse } from '../types/assessment';
 
@@ -96,6 +103,10 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
     durationMinutes: number;
   } | null>(null);
   const [peerProfiles, setPeerProfiles] = useState<Record<string, { full_name: string; email: string }>>({});
+  const [earlyEntry, setEarlyEntry] = useState<(EarlySessionEntry & { title: string }) | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const prevSessionStatusRef = useRef<string | null>(null);
+  const endingSessionRef = useRef(false);
 
   // Unified MediaAdapter State
   const [mediaAdapter, setMediaAdapter] = useState<MediaAdapter | null>(null);
@@ -105,6 +116,52 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
   useEffect(() => {
     latestPermsRef.current = permSnap?.permissions || null;
   }, [permSnap]);
+
+  // Tick the early-entry countdown, then retry automatically once entry opens.
+  useEffect(() => {
+    if (!earlyEntry) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [earlyEntry]);
+
+  useEffect(() => {
+    if (earlyEntry && nowMs >= earlyEntry.opensAtMs) {
+      setEarlyEntry(null);
+      setPermLoading(true);
+      setPermRetryTrigger((n) => n + 1);
+    }
+  }, [earlyEntry, nowMs]);
+
+  // Live classes are always allowed: if the teacher starts early (or the
+  // schedule moves) while this page is open, re-check and open the gate.
+  // Read-only select — still no join request until entry is allowed.
+  useEffect(() => {
+    if (!earlyEntry || !supabase || !isLiveClassroom) return;
+    const client = supabase;
+    const id = window.setInterval(() => {
+      void (async () => {
+        const { data: sessRow } = await client
+          .from('sessions')
+          .select('title, status, scheduled_at')
+          .eq('room_code', cleanRoomCode.toUpperCase())
+          .maybeSingle();
+        if (!sessRow) return;
+        const early = getEarlySessionEntry(sessRow.status, sessRow.scheduled_at);
+        if (!early) {
+          setEarlyEntry(null);
+          setPermLoading(true);
+          setPermRetryTrigger((n) => n + 1);
+        } else if (
+          early.scheduledAtMs !== earlyEntry.scheduledAtMs ||
+          early.opensAtMs !== earlyEntry.opensAtMs
+        ) {
+          setEarlyEntry({ ...early, title: sessRow.title || earlyEntry.title });
+        }
+      })();
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, [earlyEntry, isLiveClassroom, cleanRoomCode]);
 
   // Redirect unauthenticated or unapproved users entering a live classroom
   useEffect(() => {
@@ -129,16 +186,44 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
       setPermSnap(null);
       setPreQuizState(null);
       setRoomError(null);
+      setEarlyEntry(null);
       setPermLoading(false);
       return;
     }
     if (authLoading || !isConfigured || !user || !profile || profile.account_status !== 'approved') return;
 
     let cancelled = false;
+    prevSessionStatusRef.current = null;
     setPermLoading(true);
     setRoomError(null);
 
     void (async () => {
+      // Time gate (students/non-teachers only; teachers always allowed,
+      // live classes always allowed): entry/waiting opens 15 minutes
+      // before scheduled_at. Check BEFORE the pre-quiz and BEFORE
+      // subscribeRoomPermissions, which sends the join/waiting request.
+      if (profile.role !== 'teacher' && supabase) {
+        const { data: sessRow, error: sessLookupErr } = await supabase
+          .from('sessions')
+          .select('title, status, scheduled_at')
+          .eq('room_code', cleanRoomCode.toUpperCase())
+          .maybeSingle();
+        if (cancelled) return;
+        if (sessLookupErr) {
+          setRoomError('مقدرناش نتأكد من موعد الحصة دلوقتي — ارجع لمساحتك وجرّب تاني بعد شوية.');
+          setPermLoading(false);
+          return;
+        }
+        const early = getEarlySessionEntry(sessRow?.status, sessRow?.scheduled_at);
+        if (early) {
+          setNowMs(Date.now());
+          setEarlyEntry({ ...early, title: sessRow?.title || cleanRoomCode });
+          setPermLoading(false);
+          return;
+        }
+        setEarlyEntry(null);
+      }
+
       if (profile.role === 'student' && supabase) {
         const { data: pqData, error: pqErr } = await supabase.rpc('get_session_pre_quiz_status', {
           p_room_code: cleanRoomCode
@@ -162,11 +247,32 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
         userRole: profile.role === 'teacher' ? 'teacher' : 'student',
         onUpdate: (snap) => {
           if (cancelled) return;
+          const prevStatus = prevSessionStatusRef.current;
+          prevSessionStatusRef.current = snap.session.status;
           setPermSnap(snap);
           setPermLoading(false);
           setRoomError(null);
           if (snap.session.status === 'live') {
             setEndedSummary(null);
+          }
+          // Class ended while we are in the room: go straight back to the
+          // dashboard instead of leaving a blank dark room page. Entering
+          // an already-ended room (prevStatus === null) still shows the
+          // summary/reactivate card. The teacher who clicked "end" is
+          // navigated by handleEndSession once saving/disconnect finishes.
+          if (
+            snap.session.status === 'ended' &&
+            prevStatus !== null &&
+            prevStatus !== 'ended' &&
+            !endingSessionRef.current
+          ) {
+            const isTeacher = snap.permissions.role === 'teacher';
+            toast(
+              isTeacher ? 'انتهت الحصة، راجعين لمساحتك' : 'خلصت الحصة — عاش يا بطل! راجعين لمساحتك',
+              'ok'
+            );
+            navigate(isTeacher ? '/teacher' : '/student', true);
+            return;
           }
           latestPermsRef.current = snap.permissions;
           if (syncRef.current) {
@@ -251,7 +357,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
 
   const canMountBoard = useMemo(() => {
     if (isReadOnlySnapshot || isLocalSandbox) return true;
-    if (!permSnap || roomError || endedSummary) return false;
+    if (!permSnap || roomError || endedSummary || earlyEntry) return false;
     if (sessionStatus === 'ended') return false;
     if (effectiveRole === 'teacher') return true;
     return participantStatus === 'admitted';
@@ -261,6 +367,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
     permSnap,
     roomError,
     endedSummary,
+    earlyEntry,
     sessionStatus,
     effectiveRole,
     participantStatus
@@ -421,12 +528,14 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
       onExitRoom: () => {
         if (snapshotId && window.history.length > 1) {
           window.history.back();
-        } else if (effectiveRole === 'teacher') {
-          navigate('/teacher');
-        } else if (effectiveRole === 'student') {
-          navigate('/student');
+        } else if (effectiveRole === 'teacher' || profile?.role === 'teacher') {
+          navigate('/teacher', true);
+        } else if (effectiveRole === 'student' || profile?.role === 'student') {
+          navigate('/student', true);
+        } else if (profile?.role === 'admin') {
+          navigate('/admin', true);
         } else {
-          navigate('/');
+          navigate('/', true);
         }
       },
       onApiReady: () => {
@@ -522,12 +631,15 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
     sessionId,
     cleanRoomCode,
     user?.id,
-    effectiveRole
+    effectiveRole,
+    profile?.role
   ]);
 
-  // Handle End Session (Save final .nboard snapshot -> mark ended -> disconnect media -> show summary)
+  // Handle End Session (Save final .nboard snapshot -> mark ended ->
+  // disconnect media -> back to the teacher dashboard, never a blank room)
   const handleEndSession = async () => {
     if (!permHandleRef.current || !session || endingSession) return;
+    endingSessionRef.current = true;
     setEndingSession(true);
 
     let snapshotSaved = false;
@@ -538,27 +650,23 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
 
     const { error } = await permHandleRef.current.updateSessionPolicy({ status: 'ended' });
     if (error) {
+      endingSessionRef.current = false;
       setEndingSession(false);
       toast(error, 'err');
       return;
     }
 
     await mediaAdapterRef.current?.disconnect().catch(() => {});
-    await attendanceRef.current?.flushNow(true);
-
-    const startedMs = session.started_at
-      ? new Date(session.started_at).getTime()
-      : new Date(session.created_at).getTime();
-    const durationMinutes = Math.max(1, Math.round((Date.now() - startedMs) / 60_000));
+    await attendanceRef.current?.flushNow(true).catch(() => {});
 
     setEndingSession(false);
-    setEndedSummary({
-      title: session.title,
-      snapshotSaved,
-      participantsCount: admittedStudents.length,
-      durationMinutes
-    });
-    toast('تم إنهاء الحصة وحفظ لقطة السبورة النهائية بنجاح', 'ok');
+    toast(
+      snapshotSaved
+        ? 'تم إنهاء الحصة وحفظ لقطة السبورة النهائية بنجاح'
+        : 'تم إنهاء الحصة، راجعين لمساحة المعلم',
+      'ok'
+    );
+    navigate('/teacher', true);
   };
 
   const handleReactivateSession = async () => {
@@ -600,14 +708,52 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
     }
   };
 
-  // Non-board states (Loading, Error, Ended Summary, Waiting Room, Rejected/Kicked)
+  // Non-board states (Loading, Early Entry, Error, Ended Summary, Waiting Room, Rejected/Kicked)
+  // min-h-screen (not h-full): RoomPage is rendered without a sized parent,
+  // so h-full collapsed these cards into a blank-looking dark page.
   if (isLiveClassroom && (authLoading || permLoading)) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#050A18] text-[#F4F7FF]" dir="rtl">
+      <div className="flex min-h-screen w-full items-center justify-center bg-[#050A18] text-[#F4F7FF]" dir="rtl">
         <div className="rounded-2xl border border-white/10 bg-[#0A1226] px-8 py-7 text-center shadow-2xl">
           <div className="mx-auto mb-3 h-9 w-9 animate-spin rounded-full border-2 border-[#2E7CF6] border-t-transparent" />
           <div className="text-sm font-bold">بنجهّز لك السبورة… ثواني وتدخل حصتك</div>
           <div className="mt-1 text-xs text-[#A8B6D8]">غرفة: {cleanRoomCode}</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLiveClassroom && earlyEntry) {
+    return (
+      <div className="nb-starfield flex min-h-screen w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
+        <div className="nb-card w-full max-w-md p-7 text-center space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#FBBF24]/15 text-[#FBBF24]">
+            <Clock className="h-6 w-6" />
+          </div>
+          <h2 className="text-lg font-bold">الحصة دي لسه ما بدأتش يا بطل</h2>
+          <p className="text-sm leading-relaxed text-[#A8B6D8]">
+            حصة <strong className="text-[#F4F7FF]">«{earlyEntry.title}»</strong> موعدها:{' '}
+            <strong className="nb-tabular text-[#F4F7FF]">
+              {formatArabicSessionDateTime(earlyEntry.scheduledAtMs)}
+            </strong>
+          </p>
+          <p className="nb-tabular text-sm leading-relaxed text-[#A8B6D8]">
+            الدخول بيفتح قبل الموعد بـ 15 دقيقة — فاضل على فتح الدخول:{' '}
+            <strong className="text-[#FBBF24]">{formatArabicCountdown(earlyEntry.opensAtMs - nowMs)}</strong>
+            <br />
+            وفاضل على بداية الحصة:{' '}
+            <strong className="text-[#F4F7FF]">{formatArabicCountdown(earlyEntry.scheduledAtMs - nowMs)}</strong>
+          </p>
+          <p className="text-xs leading-relaxed text-[#7286B3]">
+            لسه ما بعتناش أي طلب دخول. سيب الصفحة دي مفتوحة، وأول ما ييجي وقت الدخول هنفتحلك على طول.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/student', true)}
+            className="nb-btn-primary inline-flex h-10 items-center gap-2 px-5 text-sm cursor-pointer"
+          >
+            ارجع لمساحتي
+          </button>
         </div>
       </div>
     );
@@ -622,7 +768,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
           setPreQuizState(null);
           setPermRetryTrigger((n) => n + 1);
         }}
-        onExit={() => navigate('/student')}
+        onExit={() => navigate('/student', true)}
       />
     );
   }
@@ -631,7 +777,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
     const couponReq = parseCouponRequiredError(roomError);
     if (couponReq.required && couponReq.targetType && couponReq.targetId) {
       return (
-        <div className="flex h-full w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
+        <div className="flex min-h-screen w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
           <div className="w-full max-w-md rounded-2xl border border-[#FBBF24]/35 bg-[#0A1226] p-7 text-center shadow-2xl space-y-4">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#FBBF24]/15 text-[#FBBF24]">
               <Ticket className="h-6 w-6" />
@@ -691,7 +837,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
             </form>
             <button
               type="button"
-              onClick={() => navigate('/student')}
+              onClick={() => navigate('/student', true)}
               className="text-xs font-semibold text-[#A8B6D8] hover:text-[#F4F7FF] cursor-pointer"
             >
               ارجع لمساحتي
@@ -702,7 +848,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
     }
 
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
+      <div className="flex min-h-screen w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
         <div className="max-w-md rounded-2xl border border-[#FB7185]/30 bg-[#0A1226] p-7 text-center shadow-2xl">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#FB7185]/15 text-[#FB7185]">
             <WifiOff className="h-6 w-6" />
@@ -711,7 +857,12 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
           <p className="mt-2 text-sm text-[#A8B6D8]">{roomError}</p>
           <button
             type="button"
-            onClick={() => navigate(profile?.role === 'teacher' ? '/teacher' : '/student')}
+            onClick={() =>
+              navigate(
+                profile?.role === 'teacher' ? '/teacher' : profile?.role === 'admin' ? '/admin' : '/student',
+                true
+              )
+            }
             className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[#2E7CF6] px-5 text-sm font-bold text-[#050A18] hover:brightness-110 cursor-pointer"
           >
             ارجع لمساحتي
@@ -732,7 +883,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
     const title = endedSummary?.title || session?.title || cleanRoomCode;
 
     return (
-      <div className="nb-starfield flex h-full w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
+      <div className="nb-starfield flex min-h-screen w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
         <div className="nb-card w-full max-w-lg p-7 space-y-5">
           <div className="flex items-center gap-3">
             <div className="grid h-12 w-12 place-items-center rounded-xl bg-[#34D399]/15 text-[#34D399]">
@@ -786,7 +937,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
 
             <button
               type="button"
-              onClick={() => navigate(effectiveRole === 'teacher' ? '/teacher' : '/student')}
+              onClick={() => navigate(effectiveRole === 'teacher' ? '/teacher' : '/student', true)}
               className="nb-btn-primary inline-flex h-10 items-center gap-2 px-5 cursor-pointer whitespace-nowrap"
             >
               <Users className="h-4 w-4" />
@@ -800,7 +951,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
 
   if (isLiveClassroom && effectiveRole === 'student' && participantStatus === 'waiting') {
     return (
-      <div className="nb-starfield flex h-full w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
+      <div className="nb-starfield flex min-h-screen w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
         <div className="nb-card max-w-md p-7 text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#FBBF24]/15 text-[#FBBF24]">
             <Clock className="nb-live-pulse h-6 w-6" />
@@ -814,7 +965,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
           </p>
           <button
             type="button"
-            onClick={() => navigate('/student')}
+            onClick={() => navigate('/student', true)}
             className="mt-5 inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-[#101B36] px-4 text-xs font-semibold text-[#F4F7FF] hover:bg-[#16244A] cursor-pointer"
           >
             ارجع لمساحتي
@@ -830,7 +981,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
     (participantStatus === 'rejected' || participantStatus === 'kicked')
   ) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
+      <div className="flex min-h-screen w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
         <div className="max-w-md rounded-2xl border border-[#FB7185]/30 bg-[#0A1226] p-7 text-center shadow-2xl">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#FB7185]/15 text-[#FB7185]">
             <UserX className="h-6 w-6" />
@@ -841,8 +992,39 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
           <p className="mt-2 text-sm text-[#A8B6D8]">كلّم المستر وهو هيقولك الخطوة الجاية — ومتقلقش، حصصك الجاية لسه مستنياك في مساحتك.</p>
           <button
             type="button"
-            onClick={() => navigate('/student')}
+            onClick={() => navigate('/student', true)}
             className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[#2E7CF6] px-5 text-sm font-bold text-[#050A18] cursor-pointer"
+          >
+            ارجع لمساحتي
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Never fall through to an empty board host: any live-room state that is
+  // not mountable and matched no card above (e.g. no participant row yet)
+  // gets an explicit way back to the dashboard.
+  if (isLiveClassroom && !canMountBoard) {
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-[#050A18] p-4 text-[#F4F7FF]" dir="rtl">
+        <div className="max-w-md rounded-2xl border border-white/10 bg-[#0A1226] p-7 text-center shadow-2xl">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#2E7CF6]/15 text-[#38BDF8]">
+            <Clock className="h-6 w-6" />
+          </div>
+          <h2 className="text-lg font-bold">الغرفة لسه مش جاهزة للدخول</h2>
+          <p className="mt-2 text-sm text-[#A8B6D8]">
+            ارجع لمساحتك وادخل الحصة من هناك أول ما تفتح، أو جرّب تاني بعد شوية.
+          </p>
+          <button
+            type="button"
+            onClick={() =>
+              navigate(
+                profile?.role === 'teacher' ? '/teacher' : profile?.role === 'admin' ? '/admin' : '/student',
+                true
+              )
+            }
+            className="nb-btn-primary mt-5 inline-flex h-10 items-center gap-2 px-5 text-sm cursor-pointer"
           >
             ارجع لمساحتي
           </button>

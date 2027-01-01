@@ -1,9 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, ArrowRight, KeyRound, Loader2, Ticket } from 'lucide-react';
+import { AlertCircle, ArrowRight, Clock, KeyRound, Loader2, Ticket } from 'lucide-react';
 import { toast } from '../core/dom';
 import { parseCouponRequiredError, translateCouponError } from '../lib/classroom-helpers';
 import { supabase } from '../lib/supabase.js';
-import { HashLink, navigate } from '../router';
+import {
+  formatArabicCountdown,
+  formatArabicSessionDateTime,
+  getEarlySessionEntry,
+  HashLink,
+  navigate,
+  type EarlySessionEntry
+} from '../router';
 import { useAuth } from '../state/auth';
 
 export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
@@ -24,13 +31,62 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
   const [redeemingCoupon, setRedeemingCoupon] = useState(false);
   const [couponError, setCouponError] = useState('');
   const [retryTrigger, setRetryTrigger] = useState(0);
+  const [earlyEntry, setEarlyEntry] = useState<(EarlySessionEntry & { title: string }) | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     setManualCode(cleanCode);
     setCouponGate(null);
     setCouponError('');
     setCouponCode('');
+    setEarlyEntry(null);
   }, [cleanCode]);
+
+  // Tick the countdown while gated, then retry automatically once entry opens.
+  useEffect(() => {
+    if (!earlyEntry) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [earlyEntry]);
+
+  useEffect(() => {
+    if (earlyEntry && nowMs >= earlyEntry.opensAtMs) {
+      setEarlyEntry(null);
+      setProcessing(true);
+      setRetryTrigger((n) => n + 1);
+    }
+  }, [earlyEntry, nowMs]);
+
+  // Live classes are always allowed: if the teacher starts early (or the
+  // schedule moves) while this page is open, re-check and open the gate.
+  // Read-only select — still no join request until entry is allowed.
+  useEffect(() => {
+    if (!earlyEntry || !supabase || !cleanCode) return;
+    const client = supabase;
+    const id = window.setInterval(() => {
+      void (async () => {
+        const { data: sessRow } = await client
+          .from('sessions')
+          .select('title, status, scheduled_at')
+          .eq('room_code', cleanCode)
+          .maybeSingle();
+        if (!sessRow) return;
+        const early = getEarlySessionEntry(sessRow.status, sessRow.scheduled_at);
+        if (!early) {
+          setEarlyEntry(null);
+          setProcessing(true);
+          setRetryTrigger((n) => n + 1);
+        } else if (
+          early.scheduledAtMs !== earlyEntry.scheduledAtMs ||
+          early.opensAtMs !== earlyEntry.opensAtMs
+        ) {
+          setEarlyEntry({ ...early, title: sessRow.title || earlyEntry.title });
+        }
+      })();
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, [earlyEntry, cleanCode]);
 
   useEffect(() => {
     if (!cleanCode) {
@@ -103,6 +159,31 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
           );
           return;
         }
+
+        // Time gate (students only; teachers returned above, live classes
+        // are always allowed): entry/waiting opens 15 minutes before
+        // scheduled_at. Check BEFORE the join RPC so no join/waiting
+        // request is sent for a future class. A missing session row means
+        // this may be a group invite code, so fall through to the RPC flow.
+        const { data: sessRow, error: sessLookupErr } = await supabase
+          .from('sessions')
+          .select('title, status, scheduled_at')
+          .eq('room_code', cleanCode)
+          .maybeSingle();
+        if (cancelled) return;
+        if (sessLookupErr) {
+          setProcessing(false);
+          setErrorMsg('مقدرناش نتأكد من موعد الحصة دلوقتي. جرّب تاني بعد شوية.');
+          return;
+        }
+        const early = getEarlySessionEntry(sessRow?.status, sessRow?.scheduled_at);
+        if (early) {
+          setNowMs(Date.now());
+          setEarlyEntry({ ...early, title: sessRow?.title || cleanCode });
+          setProcessing(false);
+          return;
+        }
+        setEarlyEntry(null);
 
         const { data: part, error: sessErr } = await supabase.rpc('join_session_by_room_code', {
           p_room_code: cleanCode
@@ -262,6 +343,44 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
             <p dir="ltr" className="nb-tabular font-mono text-sm text-[#A8B6D8]">
               {cleanCode}
             </p>
+          </div>
+        ) : earlyEntry ? (
+          <div className="space-y-4 text-center">
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-[#FBBF24]/15 text-[#FBBF24]">
+              <Clock className="h-6 w-6" />
+            </div>
+            <h1 className="text-xl font-bold" style={{ fontFamily: "'Cairo', sans-serif" }}>
+              الحصة دي لسه ما بدأتش يا بطل
+            </h1>
+            <p className="text-sm leading-relaxed text-[#A8B6D8]">
+              حصة <strong className="text-[#F4F7FF]">«{earlyEntry.title}»</strong> موعدها:{' '}
+              <strong className="nb-tabular text-[#F4F7FF]">
+                {formatArabicSessionDateTime(earlyEntry.scheduledAtMs)}
+              </strong>
+            </p>
+            <p className="nb-tabular text-sm leading-relaxed text-[#A8B6D8]">
+              الدخول بيفتح قبل الموعد بـ 15 دقيقة — فاضل على فتح الدخول:{' '}
+              <strong className="text-[#FBBF24]">
+                {formatArabicCountdown(earlyEntry.opensAtMs - nowMs)}
+              </strong>
+              <br />
+              وفاضل على بداية الحصة:{' '}
+              <strong className="text-[#F4F7FF]">
+                {formatArabicCountdown(earlyEntry.scheduledAtMs - nowMs)}
+              </strong>
+            </p>
+            <p className="text-xs leading-relaxed text-[#7286B3]">
+              لسه ما بعتناش أي طلب دخول. سيب الصفحة دي مفتوحة، وأول ما ييجي وقت الدخول هنفتحلك على طول.
+            </p>
+            <div className="flex justify-center pt-1">
+              <HashLink
+                to="/student"
+                className="nb-btn-primary inline-flex min-h-[44px] items-center gap-1.5 px-4 text-sm no-underline"
+              >
+                <ArrowRight className="h-4 w-4" />
+                <span>ارجع لمساحتي</span>
+              </HashLink>
+            </div>
           </div>
         ) : couponGate ? (
           <div className="space-y-4">

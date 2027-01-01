@@ -43,6 +43,55 @@ interface QuestionComposerModalProps {
 
 const ALL_TYPES = Object.keys(QUESTION_TYPE_LABELS) as QuestionType[];
 
+const SIGMA_AI_ERROR = 'Σ تعذر توليد الأسئلة حالياً. حاول مرة أخرى بعد قليل.';
+const ARABIC_TEXT_RE = /[\u0600-\u06FF]/;
+const RAW_TECHNICAL_ERROR_RE =
+  /unexpected token|failed to fetch|networkerror|load failed|function_invocation|<!doctype|<html|syntaxerror|typeerror/i;
+
+function withSigma(message: string): string {
+  const clean = message.trim();
+  return clean.startsWith('Σ') ? clean : `Σ ${clean}`;
+}
+
+/** Read a response as text first so HTML/plain-text error pages never throw. */
+async function readJsonSafely(res: Response): Promise<any | null> {
+  try {
+    const text = await res.text();
+    if (!text.trim()) return null;
+    try {
+      return JSON.parse(text);
+    } catch {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+}
+
+/** Friendly Arabic Σ error for a failed AI request; never surfaces raw text. */
+function sigmaAiErrorForStatus(status: number, serverError: unknown): string {
+  if (
+    typeof serverError === 'string' &&
+    ARABIC_TEXT_RE.test(serverError) &&
+    !RAW_TECHNICAL_ERROR_RE.test(serverError)
+  ) {
+    return withSigma(serverError.split('\n')[0]);
+  }
+  if (status === 429) return 'Σ تم تجاوز حد الاستخدام المؤقت لخدمة الذكاء الاصطناعي. حاول مرة أخرى بعد قليل.';
+  if (status === 503) return 'Σ خدمة توليد الأسئلة غير مُهيأة على الخادم حالياً. حاول مرة أخرى لاحقاً.';
+  if (status >= 500) return 'Σ خدمة توليد الأسئلة غير متاحة مؤقتاً على الخادم. حاول مرة أخرى بعد قليل.';
+  return SIGMA_AI_ERROR;
+}
+
+/** Map any thrown value to a friendly Arabic Σ message (no raw fetch/JSON errors). */
+function friendlyAiError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  if (raw && ARABIC_TEXT_RE.test(raw) && !RAW_TECHNICAL_ERROR_RE.test(raw)) {
+    return withSigma(raw.split('\n')[0]);
+  }
+  return SIGMA_AI_ERROR;
+}
+
 function makeId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
@@ -395,19 +444,19 @@ export const QuestionComposerModal: React.FC<QuestionComposerModalProps> = ({
           includeMathLatex: aiIncludeMath
         })
       });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json?.error || 'تعذر توليد الأسئلة من الذكاء الاصطناعي.');
+      const json = await readJsonSafely(res);
+      if (!res.ok || !json) {
+        throw new Error(sigmaAiErrorForStatus(res.status, json?.error));
       }
       const list = Array.isArray(json?.questions) ? (json.questions as AssessmentQuestion[]) : [];
       if (!list.length) {
-        throw new Error('لم يُرجع الذكاء الاصطناعي أي أسئلة صالحة.');
+        throw new Error('Σ لم يُرجع الذكاء الاصطناعي أي أسئلة صالحة. جرّب صياغة الموضوع بشكل أوضح.');
       }
       setAiGenerated(list);
       setAiSelectedIds(new Set(list.map((q) => q.id)));
       toast(`تم توليد ${list.length} سؤالاً بنجاح — راجعها واضغط اعتماد`, 'ok');
-    } catch (err: any) {
-      toast(err?.message || 'حدث خطأ أثناء التوليد بالذكاء الاصطناعي', 'err');
+    } catch (err: unknown) {
+      toast(friendlyAiError(err), 'err');
     } finally {
       setAiLoading(false);
     }

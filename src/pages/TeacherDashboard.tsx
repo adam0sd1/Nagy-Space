@@ -240,6 +240,7 @@ export const TeacherDashboard: React.FC = () => {
 
   const [data, setData] = useState<TeacherWorkspaceData>(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadWorkspace = useCallback(
@@ -384,7 +385,7 @@ export const TeacherDashboard: React.FC = () => {
 
         const [assignCountRes, bankCountRes, quizzesRes] = await Promise.all([
           supabase.from('assignments').select('id', { count: 'exact', head: true }).eq('teacher_id', user.id),
-          supabase.from('question_banks').select('id', { count: 'exact', head: true }),
+          supabase.from('question_banks').select('id', { count: 'exact', head: true }).eq('teacher_id', user.id),
           supabase.from('session_quizzes').select('session_id, is_enabled').eq('teacher_id', user.id)
         ]);
         const preQuizSessionIds = new Set<string>(
@@ -416,6 +417,7 @@ export const TeacherDashboard: React.FC = () => {
       } catch (err: any) {
         toast('معلش، ما قدرناش نحمّل مساحة المعلم دلوقتي — حاول تاني بعد شوية.', 'err');
       } finally {
+        setHasLoaded(true);
         setLoading(false);
         setRefreshing(false);
       }
@@ -547,13 +549,13 @@ export const TeacherDashboard: React.FC = () => {
     { id: 'sessions', label: 'حصصي', count: data.sessions.length, icon: Video },
     { id: 'assignments', label: 'مهام الطلاب', count: data.assignmentsCount, icon: ClipboardList },
     { id: 'banks', label: 'ميدان التدريب', count: data.banksCount, icon: Database },
-    { id: 'calendar', label: 'التقويم الأسبوعي', count: data.sessions.length, icon: CalendarDays },
+    { id: 'calendar', label: 'التقويم الأسبوعي', count: data.sessions.filter((s) => s.status === 'live' || (s.scheduled_at && Math.abs(new Date(s.scheduled_at).getTime() - Date.now()) <= 7 * 24 * 3600 * 1000)).length, icon: CalendarDays },
     { id: 'reports', label: 'التقارير والتحليلات', count: data.participants.length, icon: BarChart3 },
     { id: 'coupons', label: 'الكوبونات والباقات', count: data.coupons.length, icon: Ticket },
     {
       id: 'requests',
       label: 'طلبات الطلاب',
-      count: data.joinRequests.length,
+      count: pendingRequestsCount,
       icon: Inbox,
       alertCount: pendingRequestsCount
     }
@@ -600,22 +602,22 @@ export const TeacherDashboard: React.FC = () => {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="nb-card p-4">
               <div className="text-xs text-[#A8B6D8]">الطلاب المسجلون</div>
-              <div className="mt-1.5 text-2xl font-bold text-[#F4F7FF] nb-tabular">{uniqueStudentCount}</div>
+              <div className="mt-1.5 text-2xl font-bold text-[#F4F7FF] nb-tabular">{hasLoaded ? uniqueStudentCount : '—'}</div>
             </div>
             <div className="nb-card p-4">
               <div className="text-xs text-[#A8B6D8]">المجموعات الدراسية</div>
-              <div className="mt-1.5 text-2xl font-bold text-[#F4F7FF] nb-tabular">{data.groups.length}</div>
+              <div className="mt-1.5 text-2xl font-bold text-[#F4F7FF] nb-tabular">{hasLoaded ? data.groups.length : '—'}</div>
             </div>
             <div className="nb-card p-4">
               <div className="text-xs text-[#A8B6D8]">الحصص المباشرة / الإجمالي</div>
               <div className="mt-1.5 text-2xl font-bold text-[#F4F7FF] nb-tabular">
-                <span className="text-[#34D399]">{liveSessionsCount}</span>
-                <span className="text-sm font-normal text-[#7286B3]"> / {data.sessions.length}</span>
+                <span className="text-[#34D399]">{hasLoaded ? liveSessionsCount : '—'}</span>
+                <span className="text-sm font-normal text-[#7286B3]"> / {hasLoaded ? data.sessions.length : '—'}</span>
               </div>
             </div>
             <div className="nb-card p-4">
               <div className="text-xs text-[#A8B6D8]">لقطات السبورة المحفوظة</div>
-              <div className="mt-1.5 text-2xl font-bold text-[#F4F7FF] nb-tabular">{data.snapshots.length}</div>
+              <div className="mt-1.5 text-2xl font-bold text-[#F4F7FF] nb-tabular">{hasLoaded ? data.snapshots.length : '—'}</div>
             </div>
           </div>
 
@@ -654,7 +656,7 @@ export const TeacherDashboard: React.FC = () => {
                         isOn ? 'text-[#050A18]/80' : 'text-[#7286B3]'
                       }`}
                     >
-                      ({t.count})
+                      ({hasLoaded ? t.count : '—'})
                     </span>
                   )}
                 </button>
@@ -1027,8 +1029,8 @@ const StudentsTab: React.FC<{
       return;
     }
     setAddEmail('');
-    toast(`تمت إضافة ${res.student?.full_name || 'الطالب'} إلى المجموعة`, 'ok');
     await onRefresh();
+    toast(`تمت إضافة ${res.student?.full_name || 'الطالب'} إلى المجموعة`, 'ok');
   };
 
   const handleRemoveFromGroup = async (studentId: string, groupId: string, groupName: string) => {
@@ -1042,8 +1044,8 @@ const StudentsTab: React.FC<{
       toast(error.message || 'تعذر إزالة الطالب من المجموعة', 'err');
       return;
     }
-    toast(`تمت إزالة الطالب من مجموعة «${groupName}»`, 'ok');
     await onRefresh();
+    toast(`تمت إزالة الطالب من مجموعة «${groupName}»`, 'ok');
   };
 
   const openStudentDetailModal = (item: StudentAggregated) => {
@@ -1775,8 +1777,8 @@ const GroupsTab: React.FC<{
     setCreating(false);
     setCreateForm(EMPTY_GROUP_FORM);
     setShowCreateAdvanced(false);
-    toast('تم إنشاء المجموعة ومواعيدها بنجاح', 'ok');
     await onRefresh();
+    toast('تم إنشاء المجموعة ومواعيدها بنجاح', 'ok');
   };
 
   const openEditGroupModal = (group: GroupRow) => {
@@ -1842,8 +1844,8 @@ const GroupsTab: React.FC<{
 
     setSavingEdit(false);
     setEditModal(null);
-    toast('تم تحديث إعدادات المجموعة بنجاح', 'ok');
     await onRefresh();
+    toast('تم تحديث إعدادات المجموعة بنجاح', 'ok');
   };
 
   const handleDeleteGroup = async (groupId: string) => {
@@ -1856,8 +1858,8 @@ const GroupsTab: React.FC<{
       return;
     }
     setConfirmDeleteId(null);
-    toast('تم حذف المجموعة', 'ok');
     await onRefresh();
+    toast('تم حذف المجموعة', 'ok');
   };
 
   const handleCardAddMember = async (groupId: string) => {
@@ -1870,8 +1872,8 @@ const GroupsTab: React.FC<{
       return;
     }
     setCardEmailInputs((prev) => ({ ...prev, [groupId]: '' }));
-    toast(`تمت إضافة ${res.student?.full_name || 'الطالب'} إلى المجموعة`, 'ok');
     await onRefresh();
+    toast(`تمت إضافة ${res.student?.full_name || 'الطالب'} إلى المجموعة`, 'ok');
   };
 
   const handleRemoveMember = async (groupId: string, studentId: string) => {
@@ -1887,8 +1889,8 @@ const GroupsTab: React.FC<{
       toast(error.message || 'تعذر إزالة الطالب', 'err');
       return;
     }
-    toast('تمت إزالة الطالب من المجموعة', 'ok');
     await onRefresh();
+    toast('تمت إزالة الطالب من المجموعة', 'ok');
   };
 
   return (
@@ -2569,8 +2571,8 @@ const SessionsTab: React.FC<{
     setScheduledAt('');
     setPrice('0');
     setRequiresCoupon(false);
-    toast(startMode === 'live' ? 'تم إنشاء الحصة المباشرة بنجاح' : 'تمت جدولة الحصة بنجاح', 'ok');
     await onRefresh();
+    toast(startMode === 'live' ? 'تم إنشاء الحصة المباشرة بنجاح' : 'تمت جدولة الحصة بنجاح', 'ok');
   };
 
   const handleEnterOrStartSession = async (s: SessionRow) => {
@@ -2607,8 +2609,8 @@ const SessionsTab: React.FC<{
       toast(errMsg || 'تعذر إعادة تفعيل الحصة', 'err');
       return;
     }
-    toast(`تمت إعادة تفعيل حصة «${s.title}» وتعمل الآن كبث مباشر`, 'ok');
     await onRefresh();
+    toast(`تمت إعادة تفعيل حصة «${s.title}» وتعمل الآن كبث مباشر`, 'ok');
     if (openRoom) navigate(`/room/${encodeURIComponent(s.room_code)}`);
   };
 
@@ -2622,8 +2624,8 @@ const SessionsTab: React.FC<{
       return;
     }
     setConfirmDeleteId(null);
-    toast('تم حذف الحصة بنجاح', 'ok');
     await onRefresh();
+    toast('تم حذف الحصة بنجاح', 'ok');
   };
 
   const handleEndSession = async (s: SessionRow) => {
@@ -2638,8 +2640,8 @@ const SessionsTab: React.FC<{
       toast(error.message || 'تعذر إنهاء الحصة', 'err');
       return;
     }
-    toast(`تم إنهاء حصة «${s.title}»`, 'ok');
     await onRefresh();
+    toast(`تم إنهاء حصة «${s.title}»`, 'ok');
   };
 
   const latestSnapshotBySession = useMemo(() => {
@@ -2653,7 +2655,16 @@ const SessionsTab: React.FC<{
   const groupNameMap = useMemo(() => new Map(data.groups.map((g) => [g.id, g.name])), [data.groups]);
 
   const filteredSessions = useMemo(
-    () => (statusFilter === 'all' ? data.sessions : data.sessions.filter((s) => s.status === statusFilter)),
+    () =>
+      (statusFilter === 'all' ? [...data.sessions] : data.sessions.filter((s) => s.status === statusFilter)).sort((a, b) => {
+        if (a.status === 'live' && b.status !== 'live') return -1;
+        if (b.status === 'live' && a.status !== 'live') return 1;
+        const ta = new Date(a.scheduled_at || a.created_at).getTime();
+        const tb = new Date(b.scheduled_at || b.created_at).getTime();
+        const aEnded = a.status === 'ended'; const bEnded = b.status === 'ended';
+        if (aEnded !== bEnded) return aEnded ? 1 : -1;
+        return aEnded ? tb - ta : ta - tb;
+      }),
     [data.sessions, statusFilter]
   );
 
@@ -3063,7 +3074,7 @@ const SessionsTab: React.FC<{
                     <span>نسخ رابط الدعوة</span>
                   </button>
 
-                  {s.status !== 'ended' && (
+                  {s.status === 'live' && (
                     <button
                       type="button"
                       disabled={isBusy}

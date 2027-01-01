@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { AccountPage } from './pages/AccountPage';
 import { AccountStatusPage } from './pages/AccountStatusPage';
@@ -10,13 +10,50 @@ import { RoomPage } from './pages/RoomPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { StudentDashboard } from './pages/StudentDashboard';
 import { TeacherDashboard } from './pages/TeacherDashboard';
-import { matchJoinPath, matchRoomPath, useRouter } from './router';
-import { AuthProvider } from './state/auth';
+import {
+  dashboardPathForRole,
+  isRedirectAllowedForRole,
+  matchJoinPath,
+  matchRoomPath,
+  navigate,
+  useRouter
+} from './router';
+import { AuthProvider, useAuth } from './state/auth';
 
 const RouterView: React.FC = () => {
-  const { pathname } = useRouter();
+  const { pathname, query } = useRouter();
+  const { user, profile, loading: authLoading } = useAuth();
   const roomCode = matchRoomPath(pathname);
   const joinCode = matchJoinPath(pathname);
+
+  // A stale #/auth?redirect=/admin (e.g. left behind by a previous logout)
+  // must not send a freshly signed-in non-admin to the admin-denied screen.
+  // Drop role-inappropriate redirects here, before AuthPages can follow
+  // them, and land the user on their own dashboard instead.
+  const rawRedirect = query.get('redirect') || '';
+  const onAuthPage = pathname === '/auth' || pathname === '/auth/login' || pathname === '/auth/register';
+  const inappropriateAuthRedirect =
+    onAuthPage &&
+    !authLoading &&
+    Boolean(user) &&
+    Boolean(profile) &&
+    profile?.account_status === 'approved' &&
+    rawRedirect.length > 0 &&
+    !isRedirectAllowedForRole(rawRedirect, profile!.role);
+
+  useEffect(() => {
+    if (inappropriateAuthRedirect && profile) {
+      navigate(dashboardPathForRole(profile.role), true);
+    }
+  }, [inappropriateAuthRedirect, profile]);
+
+  if (inappropriateAuthRedirect) {
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-[#050A18] text-[#F4F7FF]" dir="rtl">
+        <div className="text-sm font-bold">بنودّيك لمساحتك…</div>
+      </div>
+    );
+  }
 
   if (roomCode) {
     return <RoomPage roomCode={roomCode} />;

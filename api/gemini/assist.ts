@@ -1,21 +1,34 @@
 import type { ServerResponse } from "node:http";
-import { handleGeminiAssistRequest } from "../../server/gemini-service";
-import { readJsonBody, sendJson, setCorsHeaders, type ServerlessRequest } from "../health";
+import { handleGeminiAssistRequest } from "../../server/gemini-service.js";
+import {
+  friendlyArabicError,
+  readJsonBody,
+  sendJson,
+  sendJsonError,
+  setCorsHeaders,
+  type ServerlessRequest,
+} from "../health.js";
 
 export default async function handler(req: ServerlessRequest, res: ServerResponse): Promise<void> {
-  setCorsHeaders(req, res);
-  if (req.method === "OPTIONS") {
-    res.statusCode = 204;
-    res.end();
-    return;
+  try {
+    setCorsHeaders(req, res);
+    if (req.method === "OPTIONS") {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+    if (req.method !== "POST") {
+      sendJsonError(res, 405);
+      return;
+    }
+    const body = await readJsonBody(req);
+    const rawHeaderKey = req.headers["x-gemini-api-key"];
+    const headerKey = typeof rawHeaderKey === "string" ? rawHeaderKey : "";
+    const result = await handleGeminiAssistRequest(body, headerKey);
+    sendJson(res, result.status, result.body);
+  } catch (err) {
+    // Log details server-side only; clients always get friendly Arabic JSON.
+    console.error("[api/gemini/assist] unexpected error:", err);
+    sendJsonError(res, 500, friendlyArabicError(500));
   }
-  if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed." });
-    return;
-  }
-  const body = await readJsonBody(req);
-  const rawHeaderKey = req.headers["x-gemini-api-key"];
-  const headerKey = typeof rawHeaderKey === "string" ? rawHeaderKey : "";
-  const result = await handleGeminiAssistRequest(body, headerKey);
-  sendJson(res, result.status, result.body);
 }

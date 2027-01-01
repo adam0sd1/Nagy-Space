@@ -413,7 +413,8 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
         <div className="nb-card nb-starfield p-10 text-center space-y-2">
           <Database className="mx-auto h-8 w-8 text-[#38BDF8]" />
           <div className="text-sm font-bold text-[#F4F7FF]">ميدان التدريب لسه فاضي — يلا نبدأه</div>
-          <p className="text-xs text-[#A8B6D8]">اعمل أول مجموعة أسئلة من الزر اللي فوق، وبعدين ضيف أسئلتك بنفسك أو خلّي اسأل سيجما (Σ) يساعدك أو ارفع ملف جاهز.</p>
+          <p className="text-xs text-[#A8B6D8]">اعمل أول مجموعة أسئلة، وبعدين ضيف أسئلتك بنفسك أو خلّي اسأل سيجما (Σ) يساعدك أو ارفع ملف جاهز.</p>
+          <button type="button" onClick={() => setShowCreateBank(true)} className="nb-btn-primary inline-flex h-10 items-center gap-2 px-5 text-xs cursor-pointer"><Plus className="h-4 w-4" /><span>اعمل أول مجموعة أسئلة</span></button>
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-12">

@@ -27,6 +27,14 @@ export const Navbar: React.FC = () => {
     ...(user ? [{ to: '/account', label: 'حسابي', match: pathname === '/account' }] : [])
   ];
 
+  // Navigate home (replace, no redirect param) before signing out, so a
+  // restricted page's guard cannot bounce to #/auth?redirect=/admin etc.
+  const handleSignOut = async () => {
+    setMobileOpen(false);
+    navigate('/', true);
+    await signOut();
+  };
+
   const roleText =
     profile?.role === 'admin' ? 'مدير المنصة' : profile?.role === 'teacher' ? 'معلم' : 'طالب';
   const displayName = profile?.full_name || user?.email?.split('@')[0] || '';
@@ -92,10 +100,7 @@ export const Navbar: React.FC = () => {
               </HashLink>
               <button
                 type="button"
-                onClick={async () => {
-                  await signOut();
-                  navigate('/');
-                }}
+                onClick={() => void handleSignOut()}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#38BDF8]/20 bg-[#0A1226] px-3.5 text-sm font-semibold text-[#F4F7FF] hover:bg-[#101B36] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5 text-[#A8B6D8]" />
@@ -155,11 +160,7 @@ export const Navbar: React.FC = () => {
                 </span>
                 <button
                   type="button"
-                  onClick={async () => {
-                    setMobileOpen(false);
-                    await signOut();
-                    navigate('/');
-                  }}
+                  onClick={() => void handleSignOut()}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#38BDF8]/20 bg-[#0A1226] px-4 text-sm font-semibold text-[#F4F7FF] cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5" />

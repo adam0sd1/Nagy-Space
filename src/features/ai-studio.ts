@@ -10,33 +10,70 @@ import { propsCtx } from './props-panel';
 
 import { isSupabaseConfigured, invokeEdgeFunction, supabase } from '../lib/supabase.js';
 
+const SIGMA_GEMINI_ERROR = 'Σ تعذر الاتصال بخدمة Gemini حالياً. حاول مرة أخرى بعد قليل.';
+const ARABIC_TEXT_RE = /[\u0600-\u06FF]/;
+const RAW_TECHNICAL_ERROR_RE =
+  /unexpected token|failed to fetch|networkerror|load failed|function_invocation|<!doctype|<html|syntaxerror|typeerror/i;
+
+function withSigma(message: string): string {
+  const clean = message.trim();
+  return clean.startsWith('Σ') ? clean : `Σ ${clean}`;
+}
+
+/** Read a response as text first so HTML/plain-text error pages never throw. */
+async function readJsonSafely(res: Response): Promise<any | null> {
+  try {
+    const text = await res.text();
+    if (!text.trim()) return null;
+    try {
+      return JSON.parse(text);
+    } catch {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Friendly Arabic Σ error for any Gemini failure.
+ * Never returns raw fetch/JSON/HTML/technical error text to the user.
+ */
 export function formatGeminiErrorMessage(err: unknown): string {
-  const raw = err instanceof Error ? err.message : String(err || '');
-  if (!raw) return 'تعذر الاتصال بخدمة Gemini.';
+  const raw = (err instanceof Error ? err.message : typeof err === 'string' ? err : '').trim();
+  if (!raw) return SIGMA_GEMINI_ERROR;
   if (/API_KEY_INVALID|API key not valid|invalid api key/i.test(raw)) {
-    return 'مفتاح Gemini API غير صالح. تأكد من صحة المفتاح في «الإعدادات ← عام» أو إعدادات الخادم.';
+    return 'Σ مفتاح Gemini API غير صالح. تأكد من صحة المفتاح في «الإعدادات ← عام» أو إعدادات الخادم.';
+  }
+  if (/GEMINI_API_KEY_MISSING/i.test(raw)) {
+    return 'Σ لم يتم العثور على مفتاح Gemini API. أدخل مفتاحك الشخصي في «الإعدادات ← عام» أو اضبط مفتاح الخادم.';
   }
   if (/PERMISSION_DENIED|\b403\b/i.test(raw)) {
-    return 'تم رفض الصلاحية (403). تأكد من تفعيل Generative Language API وصلاحيات المفتاح.';
+    return 'Σ تم رفض الصلاحية (403). تأكد من تفعيل Generative Language API وصلاحيات المفتاح.';
   }
   if (/RESOURCE_EXHAUSTED|\b429\b|quota/i.test(raw)) {
-    return 'تم تجاوز حد الاستخدام المؤقت (429). حاول مجدداً بعد قليل أو راجع حصة مفتاح API.';
+    return 'Σ تم تجاوز حد الاستخدام المؤقت (429). حاول مجدداً بعد قليل أو راجع حصة مفتاح API.';
   }
   if (/\b404\b|NOT_FOUND|is not found|not supported for generateContent/i.test(raw)) {
-    return 'النموذج المطلوب غير متاح حالياً (404).';
+    return 'Σ النموذج المطلوب غير متاح حالياً (404).';
   }
-  if (/GEMINI_API_KEY_MISSING|غير مُهيّأ/i.test(raw)) {
-    return 'لم يتم العثور على مفتاح Gemini API. أدخل مفتاحك الشخصي في «الإعدادات ← عام» أو اضبط مفتاح الخادم.';
+  if (RAW_TECHNICAL_ERROR_RE.test(raw) || /\b50[0-9]\b|FUNCTION_INVOCATION_FAILED/i.test(raw)) {
+    return 'Σ خدمة Gemini غير متاحة مؤقتاً على الخادم. حاول مرة أخرى بعد قليل.';
   }
-  return raw;
+  // Already-friendly Arabic messages (ours or the server's) pass through.
+  if (ARABIC_TEXT_RE.test(raw)) {
+    return withSigma(raw.split('\n')[0]);
+  }
+  return SIGMA_GEMINI_ERROR;
 }
 
 export async function testPersonalGeminiKey(candidateKey: string): Promise<{ ok: boolean; error?: string }> {
   const clean = (candidateKey || '').trim();
   if (!clean) {
-    return { ok: false, error: 'أدخل مفتاح Gemini API أولاً.' };
+    return { ok: false, error: 'Σ أدخل مفتاح Gemini API أولاً.' };
   }
 
+  let serverError = '';
   try {
     const res = await fetch('/api/gemini/test-key', {
       method: 'POST',
@@ -46,18 +83,21 @@ export async function testPersonalGeminiKey(candidateKey: string): Promise<{ ok:
       },
       body: JSON.stringify({ apiKey: clean })
     });
-    const contentType = res.headers.get('content-type') || '';
-    if (contentType.includes('application/json')) {
-      const data = await res.json();
-      if (res.ok && data?.ok) {
-        return { ok: true };
-      }
-      return {
-        ok: false,
-        error: formatGeminiErrorMessage(data?.error || `فشل التحقق من المفتاح (${res.status})`)
-      };
+    const data = await readJsonSafely(res);
+    if (res.ok && data?.ok) {
+      return { ok: true };
     }
-  } catch {}
+    serverError = formatGeminiErrorMessage(
+      data?.error || (res.status >= 500 ? `FUNCTION_INVOCATION_FAILED (${res.status})` : `فشل التحقق من المفتاح (${res.status})`)
+    );
+    // Definitive key errors (invalid key, permission, quota) don't need the
+    // fallback; server/route failures (non-JSON, 404/405/5xx) fall through to it.
+    if (data && res.status < 500 && res.status !== 404 && res.status !== 405) {
+      return { ok: false, error: serverError };
+    }
+  } catch (err: unknown) {
+    serverError = formatGeminiErrorMessage(err);
+  }
 
   if (isSupabaseConfigured() && supabase) {
     try {
@@ -70,12 +110,12 @@ export async function testPersonalGeminiKey(candidateKey: string): Promise<{ ok:
         );
         return { ok: true };
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       return { ok: false, error: formatGeminiErrorMessage(err) };
     }
   }
 
-  return { ok: false, error: 'تعذر الوصول إلى نقطة التحقق على الخادم.' };
+  return { ok: false, error: serverError || 'Σ تعذر الوصول إلى نقطة التحقق على الخادم. حاول مرة أخرى بعد قليل.' };
 }
 
 export async function callGeminiAssist(payload: Record<string, any>): Promise<any> {
@@ -93,25 +133,28 @@ export async function callGeminiAssist(payload: Record<string, any>): Promise<an
       },
       body: JSON.stringify(payload)
     });
-    const contentType = res.headers.get('content-type') || '';
-    if (contentType.includes('application/json')) {
-      const data = await res.json();
-      if (res.ok) {
-        return data;
-      }
-      serverErr = new Error(formatGeminiErrorMessage(data.error || 'تعذر الاتصال بخادم Gemini (' + res.status + ')'));
-      // Only fall back to Supabase Edge Function if the Express server key is missing (503) or route unavailable
-      if (res.status !== 503 && res.status !== 404 && res.status !== 405) {
-        throw serverErr;
-      }
+    const data = await readJsonSafely(res);
+    if (res.ok && data) {
+      return data;
     }
-  } catch (err: any) {
+    serverErr = new Error(
+      formatGeminiErrorMessage(
+        data?.error ||
+          (res.status >= 500 || !data
+            ? `FUNCTION_INVOCATION_FAILED (${res.status})`
+            : 'تعذر الاتصال بخادم Gemini (' + res.status + ')')
+      )
+    );
+    // Fall back to the Supabase Edge Function when the server route/key is
+    // unavailable or failing (non-JSON, 404/405/5xx); definitive errors throw.
+    if (data && res.status < 500 && res.status !== 404 && res.status !== 405) {
+      throw serverErr;
+    }
+  } catch (err: unknown) {
     if (err === serverErr) {
       throw err;
     }
-    if (err && typeof err.message === 'string' && !/Failed to fetch|NetworkError/i.test(err.message)) {
-      serverErr = new Error(formatGeminiErrorMessage(err));
-    }
+    serverErr = new Error(formatGeminiErrorMessage(err));
   }
 
   // 2. Fallback to authenticated Supabase Edge Function (for static-only deployments)
@@ -130,7 +173,7 @@ export async function callGeminiAssist(payload: Record<string, any>): Promise<an
     throw serverErr;
   }
 
-  throw new Error('تعذر الاتصال بخدمة Gemini على الخادم.');
+  throw new Error(SIGMA_GEMINI_ERROR);
 }
 
 function blobToBase64(blob: Blob): Promise<string> {
@@ -342,7 +385,7 @@ export async function suggestBoardTitle(): Promise<void> {
       toast('تم تحديث اسم اللوحة: ' + data.title, 'ok');
     }
   } catch (err: any) {
-    toast((err && err.message) || 'تعذر اقتراح العنوان', 'err');
+    toast(formatGeminiErrorMessage(err), 'err');
   } finally {
     progressDone();
   }
@@ -378,7 +421,7 @@ export async function polishSelectedTexts(): Promise<void> {
       toast(`تم تحسين ${updates.size} نص بنجاح`, 'ok');
     }
   } catch (err: any) {
-    toast((err && err.message) || 'تعذر تحسين النص', 'err');
+    toast(formatGeminiErrorMessage(err), 'err');
   } finally {
     progressDone();
   }
@@ -615,7 +658,7 @@ export async function openAiModal(initialMode = 'markdown', existingMdId?: strin
         throw new Error('استجابة غير مكتملة من Gemini.');
       }
     } catch (err: any) {
-      const msg = (err && err.message) || 'حدث خطأ أثناء المعالجة.';
+      const msg = formatGeminiErrorMessage(err);
       errBox.innerHTML = ic('alert', 15) + `<span style="flex:1">${esc(msg)}</span>`;
       const cfgBtn = el(
         'button',
