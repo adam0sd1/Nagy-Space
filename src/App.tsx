@@ -22,14 +22,16 @@ const RouterView: React.FC = () => {
     return <RoomPage roomCode={roomCode} />;
   }
 
+  /* Home is a full-viewport scene experience: no header/footer chrome. */
+  if (pathname === '/' || (joinCode === null && !['/auth', '/auth/login', '/auth/register', '/pending', '/account', '/admin', '/teacher', '/student', '/join', '/settings'].includes(pathname))) {
+    return <HomePage />;
+  }
+
   let page: React.ReactNode;
   if (joinCode !== null) {
     page = <JoinPage code={joinCode} />;
   } else {
     switch (pathname) {
-      case '/':
-        page = <HomePage />;
-        break;
       case '/auth':
       case '/auth/login':
         page = <AuthPages />;

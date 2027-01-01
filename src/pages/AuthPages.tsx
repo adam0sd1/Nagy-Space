@@ -257,7 +257,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
             url: buildWhatsAppUrl(selectedTeacher.whatsapp_phone, msg)
           });
         }
-        setInfoMsg('حسابك اتعمل يا بطل! افتح بريدك وأكّد الحساب، وبعدين ادخل حصتك.');
+        setInfoMsg('تمام! حسابك جاهز تقريبًا — أكّده من إيميلك وارجع ادخل الحصة على طول.');
         setMode('login');
         return;
       }
@@ -307,20 +307,20 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
           <div className="relative flex flex-col justify-end gap-4 p-8">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#FBBF24]/35 bg-[#050A18]/70 px-3 py-1.5 text-xs font-bold text-[#FBBF24]">
               <span aria-hidden="true" className="nb-live-pulse h-2 w-2 rounded-full bg-[#FBBF24]" />
-              حصص فيزياء حية على الهواء
+              فيزياء لايف.. مش تسجيلات وخلاص
             </span>
             <p
               className="text-3xl font-extrabold leading-snug text-[#F4F7FF]"
               style={{ fontFamily: "'Cairo', sans-serif" }}
             >
-              رحلة البطل
+              مش هتتفرج بس..
               <br />
-              في مدار الفيزياء
+              هتشارك وتكسب نقاط
             </p>
             <ul className="space-y-2 text-sm leading-relaxed text-[#A8B6D8]">
-              <li>حصص حية على سبورة تفاعلية مع المستر</li>
-              <li>تحديات ونقاط تخليك دايمًا في المنافسة</li>
-              <li>مساعد ذكي يجاوبك في أي وقت</li>
+              <li>لايف مع المستر على سبورة تفاعلية: اسأل وشارك في لحظتها</li>
+              <li>كل إجابة صح بنقاط، وكل نقطة بتقرّبك من الصدارة</li>
+              <li>واقف في سؤال؟ المساعد الذكي يرد عليك على طول</li>
             </ul>
           </div>
         </aside>
@@ -333,20 +333,20 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
               className="pt-1 text-2xl font-extrabold text-[#F4F7FF] sm:text-3xl"
               style={{ fontFamily: "'Cairo', sans-serif" }}
             >
-              {mode === 'login' ? 'أهلاً بعودتك يا بطل' : 'اعمل حسابك وابدأ رحلتك'}
+              {mode === 'login' ? 'رجعت؟ الحصة مستنياك يا بطل' : 'يلا، مكانك في الحصة مستنيك'}
             </h1>
             <p className="text-sm leading-relaxed text-[#A8B6D8]">
               {mode === 'login'
-                ? 'حصتك ومساحتك ونقاطك مستنيينك — يلا نكمّل الرحلة.'
-                : 'دقيقة واحدة وتبقى جوه مدار الفيزياء مع مسترك وصحابك.'}
+                ? 'ادخل كمّل من حيث وقفت — نقاطك وترتيبك محفوظين.'
+                : 'سجّل في دقيقة، وادخل لايف مع مسترك وصحابك وابدأ تجمّع نقاط.'}
             </p>
           </div>
 
           {!isConfigured && (
             <div className="mb-5 rounded-xl border border-[#FBBF24]/30 bg-[#FBBF24]/10 p-3.5 text-sm leading-relaxed text-[#FBBF24]">
-              الخدمة بتتجهز، جرّب تاني بعد شوية. وفي الوقت ده تقدر{' '}
+              بنظبط حاجة صغيرة في التسجيل، جرّب كمان شوية. لحد ما يرجع، تقدر{' '}
               <HashLink to="/room/local" className="underline font-bold text-[#F4F7FF]">
-                تجرّب السبورة
+                تجرّب السبورة بنفسك
               </HashLink>{' '}
               من غير حساب.
             </div>
@@ -364,7 +364,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                 mode === 'login' ? 'bg-[#2E7CF6] text-white shadow' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
               }`}
             >
-              ادخل حصتك
+              عندي حساب
             </button>
             <button
               type="button"
@@ -376,7 +376,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                 mode === 'register' ? 'bg-[#2E7CF6] text-white shadow' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
               }`}
             >
-              اعمل حسابك
+              جديد هنا
             </button>
           </div>
 
@@ -397,7 +397,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
           {pendingConfirmationWa && (
             <div className="mb-4 rounded-xl border border-[#34D399]/30 bg-[#34D399]/10 p-3.5 space-y-2.5">
               <div className="text-sm font-bold text-[#34D399]">
-                خطوة أخيرة يا بطل: أكّد طلبك مع {pendingConfirmationWa.teacherName} ({pendingConfirmationWa.groupName})
+                فاضل خطوة واحدة بس: أكّد طلبك مع {pendingConfirmationWa.teacherName} ({pendingConfirmationWa.groupName})
               </div>
               <div className="flex flex-wrap gap-2">
                 {pendingConfirmationWa.url && (
@@ -408,7 +408,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                     className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#25D366] px-3.5 text-sm font-bold text-[#062413] no-underline"
                   >
                     <MessageCircle className="h-4 w-4" />
-                    <span>ابعت للمستر على واتساب</span>
+                    <span>أكّد على واتساب دلوقتي</span>
                   </a>
                 )}
                 <button
@@ -417,7 +417,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#101B36] px-3.5 text-sm font-semibold text-[#F4F7FF] cursor-pointer"
                 >
                   <Copy className="h-4 w-4 text-[#38BDF8]" />
-                  <span>انسخ الرسالة</span>
+                  <span>انسخها وابعتها بنفسك</span>
                 </button>
               </div>
             </div>
@@ -431,12 +431,12 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
             className="mb-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-[#050A18] px-4 text-sm font-bold text-[#F4F7FF] hover:border-[#38BDF8]/50 hover:bg-[#101B36] disabled:opacity-50 transition-colors cursor-pointer"
           >
             <GoogleMark />
-            <span>{googleSubmitting ? 'لحظة، بنحوّلك إلى Google…' : 'كمّل بحساب Google'}</span>
+            <span>{googleSubmitting ? 'ثواني، بنودّيك لـ Google…' : 'ادخل بـ Google على طول'}</span>
           </button>
 
           <div className="relative mb-4 flex items-center justify-center">
             <div className="h-px w-full bg-white/[0.08]" />
-            <span className="bg-[#0A1226] px-3 text-xs text-[#A8B6D8] whitespace-nowrap">أو ببريدك الإلكتروني</span>
+            <span className="bg-[#0A1226] px-3 text-xs text-[#A8B6D8] whitespace-nowrap">أو بالإيميل</span>
             <div className="h-px w-full bg-white/[0.08]" />
           </div>
 
@@ -444,7 +444,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
             {mode === 'register' && (
               <>
                 <div>
-                  <span className="mb-2 block text-sm font-semibold text-[#A8B6D8]">أنت مين في الرحلة دي؟</span>
+                  <span className="mb-2 block text-sm font-semibold text-[#A8B6D8]">جاي هنا بصفتك إيه؟</span>
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
                       type="button"
@@ -459,8 +459,8 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                       }`}
                     >
                       <GraduationCap className={`h-6 w-6 ${role === 'teacher' ? 'text-[#38BDF8]' : 'text-[#A8B6D8]'}`} />
-                      <span className="text-sm font-bold">أنا مستر</span>
-                      <span className="text-xs leading-relaxed text-[#A8B6D8]">أبني حصصي ومجموعاتي وأتابع أبطالي</span>
+                      <span className="text-sm font-bold">أنا المستر</span>
+                      <span className="text-xs leading-relaxed text-[#A8B6D8]">حصص لايف ومجموعات ومتابعة لطلابي لحظة بلحظة</span>
                     </button>
 
                     <button
@@ -476,8 +476,8 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                       }`}
                     >
                       <Users className={`h-6 w-6 ${role === 'student' ? 'text-[#FBBF24]' : 'text-[#A8B6D8]'}`} />
-                      <span className="text-sm font-bold">أنا بطل</span>
-                      <span className="text-xs leading-relaxed text-[#A8B6D8]">أدخل حصصي وأجمع نقاطي وأتحدى صحابي</span>
+                      <span className="text-sm font-bold">أنا الطالب البطل</span>
+                      <span className="text-xs leading-relaxed text-[#A8B6D8]">أدخل لايف، أجاوب، أجمّع نقاط وأعدّي صحابي</span>
                     </button>
                   </div>
                 </div>
@@ -524,7 +524,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                       )}
                     </div>
                     <div className="rounded-xl border border-[#FBBF24]/25 bg-[#FBBF24]/10 p-3.5 text-sm leading-relaxed text-[#FBBF24]">
-                      طلبك هيوصل للإدارة للمراجعة الأول، وبعد الموافقة هتقدر تبني مجموعاتك وتبدأ حصصك.
+                      طلبك هيتراجع من الإدارة الأول، وبعد الموافقة تقدر تعمل مجموعاتك وتبدأ حصصك اللايف.
                     </div>
                   </>
                 ) : (
@@ -672,8 +672,8 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                         }`}
                       >
                         {(selectedGroup?.auto_approve ?? selectedTeacher.auto_approve_students)
-                          ? 'تمام يا بطل! هتدخل مجموعتك على طول من غير انتظار.'
-                          : 'طلبك هيوصل للمستر للمراجعة، وبعد التسجيل تقدر تبعتله تأكيد على واتساب.'}
+                          ? 'حلو أوي! هتدخل مجموعتك على طول، من غير ما تستنى موافقة.'
+                          : 'طلبك هيروح للمستر يوافق عليه، وبعد ما تسجّل ابعتله تأكيد واتساب عشان يسرّعها.'}
                       </div>
                     )}
 
@@ -743,10 +743,10 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
               className="nb-btn-primary mt-2 min-h-[52px] w-full text-base disabled:opacity-50 cursor-pointer"
             >
               {submitting
-                ? 'لحظة واحدة…'
+                ? 'ثواني وبنجهّزلك مكانك…'
                 : mode === 'login'
-                ? 'ادخل حصتك'
-                : 'اعمل حسابك وابدأ رحلتك'}
+                ? 'يلا بينا على الحصة'
+                : 'اعمل حسابي وابدأ أكسب نقاط'}
             </button>
           </form>
 
@@ -755,7 +755,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
               to="/room/local"
               className="inline-flex min-h-[44px] items-center px-2 text-sm font-semibold text-[#A8B6D8] hover:text-[#38BDF8] no-underline"
             >
-              عايز تجرّب الأول؟ جرّب السبورة من غير حساب ←
+              مش متأكد لسه؟ جرّب السبورة بنفسك الأول، من غير حساب ←
             </HashLink>
           </div>
         </div>
