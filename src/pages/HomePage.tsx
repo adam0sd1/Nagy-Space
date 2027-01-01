@@ -90,6 +90,8 @@ export const HomePage: React.FC = () => {
   const lockUntilRef = useRef(0);
   const wheelAccumRef = useRef(0);
   const wheelQuietRef = useRef<number | undefined>(undefined);
+  const wheelBlockedRef = useRef(false);
+  const lastWheelAtRef = useRef(0);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const particlesRef = useRef<HTMLCanvasElement | null>(null);
   const touchRef = useRef<{ x: number; y: number } | null>(null);
@@ -126,12 +128,32 @@ export const HomePage: React.FC = () => {
       const t = e.target as HTMLElement | null;
       if (t?.closest('input, textarea, select')) return;
       e.preventDefault();
+      const now = Date.now();
+      const quietGap = now - lastWheelAtRef.current;
+      lastWheelAtRef.current = now;
       window.clearTimeout(wheelQuietRef.current);
-      wheelQuietRef.current = window.setTimeout(() => { wheelAccumRef.current = 0; }, 220);
-      if (Date.now() < lockUntilRef.current) return;
+      wheelQuietRef.current = window.setTimeout(() => {
+        wheelAccumRef.current = 0;
+        if (Date.now() >= lockUntilRef.current) wheelBlockedRef.current = false;
+      }, 300);
+      /* After firing, ignore ALL wheel events (incl. trackpad momentum)
+         until the 1150ms lock has expired AND a 300ms quiet gap with
+         zero wheel events has passed. */
+      if (wheelBlockedRef.current) {
+        if (now >= lockUntilRef.current && quietGap >= 300) {
+          wheelBlockedRef.current = false;
+          wheelAccumRef.current = 0;
+        } else {
+          wheelAccumRef.current = 0;
+          return;
+        }
+      } else if (now < lockUntilRef.current) {
+        wheelAccumRef.current = 0;
+        return;
+      }
       wheelAccumRef.current += e.deltaY;
-      if (wheelAccumRef.current > 48) next();
-      else if (wheelAccumRef.current < -48) prev();
+      if (wheelAccumRef.current > 48) { wheelBlockedRef.current = true; wheelAccumRef.current = 0; next(); }
+      else if (wheelAccumRef.current < -48) { wheelBlockedRef.current = true; wheelAccumRef.current = 0; prev(); }
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -674,7 +696,7 @@ export const HomePage: React.FC = () => {
         </button>
       </nav>
       <span className="absolute bottom-[clamp(4.4rem,11vmin,6rem)] left-1/2 z-30 -translate-x-1/2 text-xs font-bold tracking-wide text-[#7286B3]" aria-live="polite">
-        {SCENES[scene].label} · {scene + 1} / {COUNT}
+        {SCENES[scene].label} · <span dir="ltr">{scene + 1} / {COUNT}</span>
       </span>
     </div>
   );
