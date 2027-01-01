@@ -30,6 +30,8 @@ import { HashLink, navigate, useRouter } from '../router';
 import { useAuth, type UserProfile } from '../state/auth';
 import type { PaymentPlanType, RegistrationTeacherOption } from '../types/classroom';
 
+const PRIVATE_GROUP_ID = '__private__';
+
 const GoogleMark: React.FC = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
     <path
@@ -94,6 +96,8 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
+  const [forgotMode, setForgotMode] = useState(false);
+  const [forgotSubmitting, setForgotSubmitting] = useState(false);
   const [pendingConfirmationWa, setPendingConfirmationWa] = useState<{
     teacherName: string;
     teacherWhatsApp: string | null;
@@ -165,7 +169,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
     setSelectedTeacherId(tid);
     const teacher = directory.find((t) => t.teacher_id === tid);
     const firstOpen = teacher?.groups?.find((g) => !g.is_full && g.is_open_for_join !== false);
-    setSelectedGroupId(firstOpen?.id || teacher?.groups?.[0]?.id || '');
+    setSelectedGroupId(firstOpen?.id || teacher?.groups?.[0]?.id || PRIVATE_GROUP_ID);
   };
 
   const handleGoogleSignIn = async () => {
@@ -175,6 +179,31 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
     const res = await signInWithGoogle('/auth');
     setGoogleSubmitting(false);
     if (res.error) setErrorMsg(res.error);
+  };
+
+  const handleForgotPassword = async () => {
+    setErrorMsg('');
+    setInfoMsg('');
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setErrorMsg('اكتب إيميلك الأول يا بطل، وهنبعتلك رابط ترجع بيه حسابك.');
+      return;
+    }
+    if (!supabase) {
+      setErrorMsg('الخدمة مش جاهزة دلوقتي، جرّب كمان شوية.');
+      return;
+    }
+    setForgotSubmitting(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: `${window.location.origin}/#/auth`
+    });
+    setForgotSubmitting(false);
+    if (error) {
+      setErrorMsg('مقدرناش نبعت الرابط دلوقتي. راجع إيميلك وجرّب تاني كمان شوية.');
+      return;
+    }
+    setInfoMsg('تمام! لو الإيميل ده مسجل عندنا، هيوصلك رابط تغيّر بيه كلمة السر. بص في الإنبوكس والسبام كمان.');
+    setForgotMode(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -206,7 +235,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
         }
       } else {
         if (!selectedTeacherId || !selectedGroupId) {
-          setErrorMsg('اختار المستر والمجموعة اللي عايز تنضم ليها الأول.');
+          setErrorMsg('اختار المستر، وبعدين مجموعة أو برايفت من غير مجموعة.');
           return;
         }
         if (selectedGroup?.is_open_for_join === false) {
@@ -231,8 +260,8 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
         role,
         whatsappPhone: whatsappPhone.trim() || null,
         requestedTeacherId: role === 'student' ? selectedTeacherId : null,
-        requestedGroupId: role === 'student' ? selectedGroupId : null,
-        paymentPlan: role === 'student' ? paymentPlan : undefined
+        requestedGroupId: role === 'student' && selectedGroupId !== PRIVATE_GROUP_ID ? selectedGroupId : null,
+        paymentPlan: role === 'student' && selectedGroupId !== PRIVATE_GROUP_ID ? paymentPlan : undefined
       });
       setSubmitting(false);
 
@@ -559,18 +588,19 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                       </label>
                       <select
                         id="auth-group"
-                        disabled={!selectedTeacherId || availableGroups.length === 0}
+                        disabled={!selectedTeacherId}
                         value={selectedGroupId}
                         onChange={(e) => setSelectedGroupId(e.target.value)}
                         className="h-12 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-base text-[#F4F7FF] focus:border-[#38BDF8] focus:outline-none disabled:opacity-50"
                       >
                         <option value="">
-                          {!selectedTeacherId
-                            ? 'اختر المستر الأول'
-                            : availableGroups.length === 0
-                            ? 'لسه مفيش مجموعات للمستر ده'
-                            : '— اختر مجموعتك —'}
+                          {!selectedTeacherId ? 'اختر المستر الأول' : '— اختر مجموعتك —'}
                         </option>
+                        {selectedTeacherId && (
+                          <option value={PRIVATE_GROUP_ID}>
+                            برايفت — من غير مجموعة (المستر يعملك مجموعة مخصوص)
+                          </option>
+                        )}
                         {availableGroups.map((g) => {
                           const closed = g.is_open_for_join === false;
                           const full = Boolean(g.is_full);
@@ -661,7 +691,13 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                       );
                     })()}
 
-                    {selectedTeacher && (
+                    {selectedGroupId === PRIVATE_GROUP_ID && selectedTeacher && (
+                      <div className="rounded-xl border border-[#38BDF8]/30 bg-[#2E7CF6]/10 p-3.5 text-sm leading-relaxed text-[#C9D6F5]">
+                        هتسجل برايفت من غير مجموعة، والمستر هيعملك مجموعة مخصوص بعد ما يوافق عليك. وتقدر تختار مجموعة بعدين من إعداداتك.
+                      </div>
+                    )}
+
+                    {selectedTeacher && selectedGroupId !== PRIVATE_GROUP_ID && (
                       <div
                         className={`rounded-xl border p-3.5 text-sm leading-relaxed ${
                           (selectedGroup?.auto_approve ?? selectedTeacher.auto_approve_students)
@@ -734,6 +770,33 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                 />
               </div>
             </div>
+
+            {mode === 'login' && (
+              <div className="-mt-1 text-left">
+                <button
+                  type="button"
+                  onClick={() => { setForgotMode((v) => !v); setErrorMsg(''); setInfoMsg(''); }}
+                  className="min-h-[44px] px-1 text-sm font-bold text-[#38BDF8] hover:text-[#F4F7FF] cursor-pointer"
+                >
+                  نسيت كلمة السر؟
+                </button>
+                {forgotMode && (
+                  <div className="rounded-xl border border-[#38BDF8]/25 bg-[#050A18] p-3.5 space-y-2.5">
+                    <p className="text-sm leading-relaxed text-[#A8B6D8]">
+                      ولا يهمك يا بطل. اكتب إيميلك فوق وهنبعتلك رابط تعمل بيه كلمة سر جديدة.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={forgotSubmitting}
+                      onClick={() => void handleForgotPassword()}
+                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[#2E7CF6] px-4 text-sm font-bold text-white disabled:opacity-50 cursor-pointer"
+                    >
+                      {forgotSubmitting ? 'بنبعت الرابط…' : 'ابعتلي رابط تغيير كلمة السر'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
             <button
               type="submit"
