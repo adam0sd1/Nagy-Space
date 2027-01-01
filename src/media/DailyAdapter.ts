@@ -54,11 +54,17 @@ function mapDailyQuality(
   return 'unknown';
 }
 
+/** Daily custom-track name for the virtual-mic (AI agent) audio track. */
+const AGENT_TRACK_NAME = 'ai-agent';
+
 function mapDailyTrackKind(type: string): MediaTrackKind | null {
   if (type === 'audio') return 'audio';
   if (type === 'video') return 'video';
   if (type === 'screenVideo') return 'screenVideo';
   if (type === 'screenAudio') return 'screenAudio';
+  // Custom tracks surface with their trackName as the event `type` and as a
+  // key in participant.tracks (DailyParticipantTracks allows string keys).
+  if (type === AGENT_TRACK_NAME) return 'agentAudio';
   return null;
 }
 
@@ -81,6 +87,12 @@ export class DailyAdapter implements MediaAdapter {
 
   private audioLevelTimer: ReturnType<typeof setInterval> | null = null;
   private lastMicLogAt = 0;
+
+  // Virtual-mic (AI agent) audio, published as a Daily custom track.
+  // Caller-owned: never stopped here, only unpublished. Kept across a
+  // (re)join so a publish requested before joining goes live on join.
+  private localAgentTrack: MediaStreamTrack | null = null;
+  private localAgentStream: MediaStream | null = null;
 
   async connect(
     session: SessionRow,
@@ -153,6 +165,10 @@ export class DailyAdapter implements MediaAdapter {
 
     call.on('joined-meeting', () => {
       if (this.disposed) return;
+      // Publish agent audio requested before the join completed.
+      if (this.localAgentTrack && this.localAgentStream) {
+        void this.publishAgentAudio(this.localAgentTrack, this.localAgentStream);
+      }
       void this.applySelectedInputDevices();
       void call.startLocalAudioLevelObserver(180).catch(() => {});
       void call.startRemoteParticipantsAudioLevelObserver(180).catch(() => {});
@@ -271,6 +287,10 @@ export class DailyAdapter implements MediaAdapter {
       this.channel = null;
     }
 
+    // Leaving the call drops the custom track; just forget our reference
+    // (the caller's track itself is not stopped).
+    this.localAgentTrack = null;
+    this.localAgentStream = null;
     this.audioLevels.clear();
     this.peerPerms.clear();
     this.pinnedUserId = null;
@@ -300,6 +320,46 @@ export class DailyAdapter implements MediaAdapter {
       this.emitter.emit('error', err, 'microphone');
       return false;
     }
+  }
+
+  async publishAgentAudio(track: MediaStreamTrack, stream: MediaStream): Promise<boolean> {
+    if (!track || track.kind !== 'audio' || track.readyState !== 'live') return false;
+    if (this.profile?.role === 'student' && !this.localPerms.mic) {
+      this.emitter.emit('forceMuted', {
+        kind: 'audio',
+        reason: 'لم يمنحك المعلم إذن تشغيل الميكروفون بعد',
+        byTeacher: true
+      });
+      return false;
+    }
+    this.localAgentTrack = track;
+    this.localAgentStream = stream;
+    // startCustomTrack must be called after join(); if we are not in the
+    // meeting yet, the joined-meeting handler publishes the stored track.
+    if (!this.call || this.call.meetingState() !== 'joined-meeting') {
+      return true;
+    }
+    try {
+      // Same trackName replaces any previous agent track; the real mic
+      // ('audio') is a separate track and is left untouched.
+      await this.call.startCustomTrack({ track, trackName: AGENT_TRACK_NAME, mode: 'speech' });
+      this.emitParticipants();
+      return true;
+    } catch (err) {
+      console.warn('[DailyAdapter] publishAgentAudio failed:', err);
+      return false;
+    }
+  }
+
+  async stopAgentAudio(): Promise<void> {
+    const hadAgent = Boolean(this.localAgentTrack);
+    this.localAgentTrack = null;
+    this.localAgentStream = null;
+    if (!hadAgent || !this.call) return;
+    try {
+      await this.call.stopCustomTrack(AGENT_TRACK_NAME);
+    } catch {}
+    this.emitParticipants();
   }
 
   async toggleCam(enabled: boolean, deviceId?: string): Promise<boolean> {
@@ -388,6 +448,10 @@ export class DailyAdapter implements MediaAdapter {
     const prev = this.localPerms;
     this.localPerms = { ...perms };
 
+    if (!perms.mic && this.localAgentTrack) {
+      // Agent audio must not bypass a revoked mic permission.
+      void this.stopAgentAudio();
+    }
     if (this.call) {
       if (!perms.mic && this.call.localAudio()) {
         this.call.setLocalAudio(false);
@@ -446,6 +510,13 @@ export class DailyAdapter implements MediaAdapter {
         p.tracks?.screenVideo?.persistentTrack || p.tracks?.screenVideo?.track || null;
       const screenAudioTrack =
         p.tracks?.screenAudio?.persistentTrack || p.tracks?.screenAudio?.track || null;
+      // Virtual-mic (AI agent) custom track, keyed by its trackName.
+      const agentTrackState = p.tracks?.[AGENT_TRACK_NAME];
+      const agentAudioTrack =
+        agentTrackState?.persistentTrack || agentTrackState?.track || null;
+      const agentAudioEnabled =
+        (agentTrackState?.state === 'playable' || agentTrackState?.state === 'sendable') &&
+        Boolean(agentAudioTrack);
 
       const audioEnabled =
         (p.tracks?.audio?.state === 'playable' || p.tracks?.audio?.state === 'sendable') &&
@@ -487,7 +558,8 @@ export class DailyAdapter implements MediaAdapter {
         audioTrack: audioEnabled ? audioTrack : null,
         videoTrack: videoEnabled ? videoTrack : null,
         screenVideoTrack: screenEnabled ? screenVideoTrack : null,
-        screenAudioTrack: screenAudioEnabled ? screenAudioTrack : null
+        screenAudioTrack: screenAudioEnabled ? screenAudioTrack : null,
+        agentAudioTrack: agentAudioEnabled ? agentAudioTrack : null
       });
     }
 
@@ -556,8 +628,12 @@ export class DailyAdapter implements MediaAdapter {
     if (this.call) {
       const dailySessId = this.findDailySessionId(userId);
       if (dailySessId) {
-        const canSend: Array<'audio' | 'video' | 'screenAudio' | 'screenVideo'> = [];
-        if (next.micAllowed) canSend.push('audio');
+        const canSend: Array<
+          'audio' | 'video' | 'screenAudio' | 'screenVideo' | 'customAudio'
+        > = [];
+        // customAudio rides with mic permission so agent audio is not
+        // blocked by Daily's canSend gate when a student may speak.
+        if (next.micAllowed) canSend.push('audio', 'customAudio');
         if (next.camAllowed) canSend.push('video');
         if (next.screenAllowed) canSend.push('screenVideo', 'screenAudio');
         this.call.updateParticipant(dailySessId, {
@@ -755,6 +831,8 @@ export class DailyAdapter implements MediaAdapter {
     if (this.profile.role === 'teacher') return;
 
     if ((payload.cmd === 'mute' || payload.cmd === 'mute-all') && isTargetMe) {
+      // A force-mute also silences any agent audio this student publishes.
+      if (this.localAgentTrack) void this.stopAgentAudio();
       if (this.call?.localAudio()) {
         this.call.setLocalAudio(false);
         this.syncRecorderStreams();

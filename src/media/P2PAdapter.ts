@@ -31,6 +31,10 @@ interface RemoteStreamsMeta {
   camTrackId: string | null;
   screenVideoTrackId: string | null;
   screenAudioTrackId: string | null;
+  // Virtual-mic (AI agent) audio: lets receivers classify the extra audio
+  // track as agentAudio instead of mistaking it for the mic/screen audio.
+  agentStreamId: string | null;
+  agentAudioTrackId: string | null;
 }
 
 interface ReceivedRemoteTrack {
@@ -44,6 +48,7 @@ interface PeerSlots {
   camSender: RTCRtpSender | null;
   screenSender: RTCRtpSender | null;
   screenAudioSender: RTCRtpSender | null;
+  agentSender: RTCRtpSender | null;
   makingOffer: boolean;
   needsNegotiation: boolean;
   ignoreOffer: boolean;
@@ -55,6 +60,11 @@ interface PeerSlots {
   remoteVideoTrack: MediaStreamTrack | null;
   remoteScreenVideoTrack: MediaStreamTrack | null;
   remoteScreenAudioTrack: MediaStreamTrack | null;
+  remoteAgentAudioTrack: MediaStreamTrack | null;
+  // Every track id ever announced as this peer's agent audio. Remembered so
+  // a stopped/replaced agent track (muted, not ended, after replaceTrack
+  // (null)) is never reclassified as the peer's microphone.
+  knownAgentTrackIds: Set<string>;
 }
 
 interface PresenceMediaMeta {
@@ -64,6 +74,7 @@ interface PresenceMediaMeta {
   audioEnabled: boolean;
   videoEnabled: boolean;
   screenEnabled: boolean;
+  agentAudioEnabled: boolean;
   micAllowed: boolean;
   camAllowed: boolean;
   screenAllowed: boolean;
@@ -73,6 +84,8 @@ interface PresenceMediaMeta {
   camTrackId: string | null;
   screenVideoTrackId: string | null;
   screenAudioTrackId: string | null;
+  agentStreamId: string | null;
+  agentAudioTrackId: string | null;
   joinedAt: number;
   updatedAt: number;
 }
@@ -133,6 +146,10 @@ export class P2PAdapter implements MediaAdapter {
   private localMicStream: MediaStream | null = null;
   private localCamStream: MediaStream | null = null;
   private localScreenStream: MediaStream | null = null;
+  // Virtual-mic (AI agent) audio. Caller-owned: never stopped here, only
+  // unpublished. Stored so peers joining later get it in ensurePeerSlot.
+  private localAgentTrack: MediaStreamTrack | null = null;
+  private localAgentStream: MediaStream | null = null;
 
   private peers = new Map<string, PeerSlots>();
   private remotePresence = new Map<string, PresenceMediaMeta>();
@@ -236,6 +253,10 @@ export class P2PAdapter implements MediaAdapter {
     this.localMicStream = null;
     this.localCamStream = null;
     this.localScreenStream = null;
+    // Peer connections are closed below, which unpublishes agent audio;
+    // the caller's track itself is not stopped.
+    this.localAgentTrack = null;
+    this.localAgentStream = null;
     this.syncRecorderStreams();
 
     for (const userId of Array.from(this.analysers.keys())) {
@@ -313,6 +334,42 @@ export class P2PAdapter implements MediaAdapter {
       this.emitter.emit('error', err, 'microphone');
       return false;
     }
+  }
+
+  async publishAgentAudio(track: MediaStreamTrack, stream: MediaStream): Promise<boolean> {
+    if (!track || track.kind !== 'audio' || track.readyState !== 'live') return false;
+    if (this.profile?.role === 'student' && !this.localPerms.mic) {
+      this.emitter.emit('forceMuted', {
+        kind: 'audio',
+        reason: 'لم يمنحك المعلم إذن تشغيل الميكروفون بعد',
+        byTeacher: true
+      });
+      return false;
+    }
+    this.localAgentTrack = track;
+    this.localAgentStream = stream;
+    // Announce the agent track/stream ids BEFORE adding/replacing the track
+    // on any peer connection, so receivers classify ontrack as agentAudio
+    // rather than as the microphone. Peers joining later get the ids from
+    // presence and the track itself from ensurePeerSlot.
+    await this.broadcastLocalMediaState();
+    // Extra sender per peer (created on first publish, which renegotiates;
+    // later publishes replaceTrack on it). The mic sender is untouched.
+    await this.replaceTrackAcrossPeers('agent', track, stream);
+    this.emitParticipants();
+    return true;
+  }
+
+  async stopAgentAudio(): Promise<void> {
+    if (!this.localAgentTrack && !this.localAgentStream) return;
+    this.localAgentTrack = null;
+    this.localAgentStream = null;
+    // Broadcast the cleared ids first so receivers drop agentAudioTrack,
+    // then silence the sender (replaceTrack(null) mutes the remote track
+    // without renegotiation; the sender is kept for a later re-publish).
+    await this.broadcastLocalMediaState();
+    await this.replaceTrackAcrossPeers('agent', null, null);
+    this.emitParticipants();
   }
 
   async toggleCam(enabled: boolean, deviceId?: string): Promise<boolean> {
@@ -429,6 +486,10 @@ export class P2PAdapter implements MediaAdapter {
     const prev = this.localPerms;
     this.localPerms = { ...perms };
 
+    if (!perms.mic && this.localAgentTrack) {
+      // Agent audio must not bypass a revoked mic permission.
+      void this.stopAgentAudio();
+    }
     if (!perms.mic && this.localMicStream) {
       const track = this.localMicStream.getAudioTracks()[0];
       if (track) track.enabled = false;
@@ -499,7 +560,11 @@ export class P2PAdapter implements MediaAdapter {
         audioTrack: myAudio,
         videoTrack: myCam,
         screenVideoTrack: myScreen,
-        screenAudioTrack: myScreenAudio
+        screenAudioTrack: myScreenAudio,
+        agentAudioTrack:
+          this.localAgentTrack && this.localAgentTrack.readyState === 'live'
+            ? this.localAgentTrack
+            : null
       });
     }
 
@@ -523,6 +588,16 @@ export class P2PAdapter implements MediaAdapter {
         slot?.remoteScreenAudioTrack && slot.remoteScreenAudioTrack.readyState === 'live'
           ? slot.remoteScreenAudioTrack
           : null;
+      // Only expose agent audio while the peer still announces it (presence
+      // flag or the slot's media meta, whichever landed first); a stopped
+      // agent track stays muted-but-live on this side and is cleared from
+      // remoteAgentAudioTrack by reclassifySlotTracks.
+      const agentAudioTrack =
+        (meta.agentAudioEnabled || Boolean(slot?.remoteStreamsMeta.agentAudioTrackId)) &&
+        slot?.remoteAgentAudioTrack &&
+        slot.remoteAgentAudioTrack.readyState === 'live'
+          ? slot.remoteAgentAudioTrack
+          : null;
       const audioEnabled = Boolean(audioTrack && (meta.audioEnabled || !audioTrack.muted));
       const videoEnabled = Boolean(videoTrack && (meta.videoEnabled || !videoTrack.muted));
       const screenEnabled = Boolean(screenVideoTrack && (meta.screenEnabled || !screenVideoTrack.muted));
@@ -537,14 +612,15 @@ export class P2PAdapter implements MediaAdapter {
         micAllowed: meta.role === 'teacher' || meta.micAllowed,
         camAllowed: meta.role === 'teacher' || meta.camAllowed,
         screenAllowed: meta.role === 'teacher' || meta.screenAllowed,
-        isSpeaking: Boolean(audioEnabled && lvl >= 14),
+        isSpeaking: Boolean((audioEnabled || agentAudioTrack) && lvl >= 14),
         audioLevel: lvl,
         quality: this.qualities.get(uid) || 'unknown',
         pinned: this.pinnedUserId === uid,
         audioTrack,
         videoTrack,
         screenVideoTrack,
-        screenAudioTrack
+        screenAudioTrack,
+        agentAudioTrack
       });
     }
 
@@ -697,6 +773,8 @@ export class P2PAdapter implements MediaAdapter {
     if (this.profile.role === 'teacher') return;
 
     if ((payload.cmd === 'mute' || payload.cmd === 'mute-all') && isTargetMe) {
+      // A force-mute also silences any agent audio this student publishes.
+      if (this.localAgentTrack) void this.stopAgentAudio();
       if (this.localMicStream) {
         this.localMicStream.getAudioTracks().forEach((t) => {
           t.enabled = false;
@@ -741,7 +819,12 @@ export class P2PAdapter implements MediaAdapter {
       audioTrackId: this.localMicStream?.getAudioTracks()[0]?.id || null,
       camTrackId: this.localCamStream?.getVideoTracks()[0]?.id || null,
       screenVideoTrackId: this.localScreenStream?.getVideoTracks()[0]?.id || null,
-      screenAudioTrackId: this.localScreenStream?.getAudioTracks()[0]?.id || null
+      screenAudioTrackId: this.localScreenStream?.getAudioTracks()[0]?.id || null,
+      agentStreamId: this.localAgentStream?.id || null,
+      agentAudioTrackId:
+        this.localAgentTrack && this.localAgentTrack.readyState === 'live'
+          ? this.localAgentTrack.id
+          : null
     };
   }
 
@@ -755,6 +838,9 @@ export class P2PAdapter implements MediaAdapter {
       audioEnabled: Boolean(this.localMicStream?.getAudioTracks().some((t) => t.readyState === 'live')),
       videoEnabled: Boolean(this.localCamStream?.getVideoTracks().some((t) => t.readyState === 'live')),
       screenEnabled: Boolean(this.localScreenStream?.getVideoTracks().some((t) => t.readyState === 'live')),
+      agentAudioEnabled: Boolean(
+        this.localAgentTrack && this.localAgentTrack.readyState === 'live'
+      ),
       micAllowed: this.profile!.role === 'teacher' || this.localPerms.mic,
       camAllowed: this.profile!.role === 'teacher' || this.localPerms.cam,
       screenAllowed: this.profile!.role === 'teacher' || this.localPerms.screen,
@@ -787,6 +873,10 @@ export class P2PAdapter implements MediaAdapter {
         typeof incoming.screenEnabled === 'boolean'
           ? incoming.screenEnabled
           : existing?.screenEnabled ?? false,
+      agentAudioEnabled:
+        typeof incoming.agentAudioEnabled === 'boolean'
+          ? incoming.agentAudioEnabled
+          : existing?.agentAudioEnabled ?? false,
       micAllowed:
         typeof incoming.micAllowed === 'boolean' ? incoming.micAllowed : existing?.micAllowed ?? false,
       camAllowed:
@@ -813,6 +903,14 @@ export class P2PAdapter implements MediaAdapter {
         incoming.screenAudioTrackId !== undefined
           ? incoming.screenAudioTrackId
           : existing?.screenAudioTrackId ?? null,
+      agentStreamId:
+        incoming.agentStreamId !== undefined
+          ? incoming.agentStreamId
+          : existing?.agentStreamId ?? null,
+      agentAudioTrackId:
+        incoming.agentAudioTrackId !== undefined
+          ? incoming.agentAudioTrackId
+          : existing?.agentAudioTrackId ?? null,
       joinedAt: incoming.joinedAt ?? existing?.joinedAt ?? Date.now(),
       updatedAt: Math.max(existingTs, incomingTs || Date.now())
     };
@@ -845,8 +943,19 @@ export class P2PAdapter implements MediaAdapter {
       screenAudioTrackId:
         metaLike.screenAudioTrackId !== undefined
           ? metaLike.screenAudioTrackId
-          : slot.remoteStreamsMeta.screenAudioTrackId
+          : slot.remoteStreamsMeta.screenAudioTrackId,
+      agentStreamId:
+        metaLike.agentStreamId !== undefined
+          ? metaLike.agentStreamId
+          : slot.remoteStreamsMeta.agentStreamId,
+      agentAudioTrackId:
+        metaLike.agentAudioTrackId !== undefined
+          ? metaLike.agentAudioTrackId
+          : slot.remoteStreamsMeta.agentAudioTrackId
     };
+    if (slot.remoteStreamsMeta.agentAudioTrackId) {
+      slot.knownAgentTrackIds.add(slot.remoteStreamsMeta.agentAudioTrackId);
+    }
     this.reclassifySlotTracks(remoteUserId, slot);
   }
 
@@ -854,12 +963,18 @@ export class P2PAdapter implements MediaAdapter {
     remoteUserId: string,
     slot: PeerSlots,
     entry: ReceivedRemoteTrack
-  ): 'audio' | 'video' | 'screenVideo' | 'screenAudio' {
+  ): 'audio' | 'video' | 'screenVideo' | 'screenAudio' | 'agentAudio' {
     const { track, streamId } = entry;
     const m = slot.remoteStreamsMeta;
     if (track.kind === 'audio') {
+      // Agent audio first: it must never be mistaken for mic/screen audio,
+      // including after it stops (knownAgentTrackIds) or when only its
+      // stream id is known.
+      if (m.agentAudioTrackId && track.id === m.agentAudioTrackId) return 'agentAudio';
+      if (slot.knownAgentTrackIds.has(track.id)) return 'agentAudio';
       if (m.screenAudioTrackId && track.id === m.screenAudioTrackId) return 'screenAudio';
       if (m.audioTrackId && track.id === m.audioTrackId) return 'audio';
+      if (streamId && m.agentStreamId && streamId === m.agentStreamId) return 'agentAudio';
       if (streamId && m.screenStreamId && streamId === m.screenStreamId) return 'screenAudio';
       return 'audio';
     }
@@ -880,6 +995,8 @@ export class P2PAdapter implements MediaAdapter {
     let videoTrack: MediaStreamTrack | null = null;
     let screenVideoTrack: MediaStreamTrack | null = null;
     let screenAudioTrack: MediaStreamTrack | null = null;
+    let agentAudioTrack: MediaStreamTrack | null = null;
+    let agentExactMatch = false;
 
     for (const [trackId, entry] of slot.receivedTracks.entries()) {
       if (entry.track.readyState === 'ended') {
@@ -895,6 +1012,23 @@ export class P2PAdapter implements MediaAdapter {
         screenVideoTrack = entry.track;
       } else if (kind === 'screenAudio') {
         screenAudioTrack = entry.track;
+      } else if (kind === 'agentAudio') {
+        slot.knownAgentTrackIds.add(entry.track.id);
+        // Only expose agent audio while the peer currently announces it; a
+        // stopped one stays classified as agent (never mic) but is not
+        // handed out for playback. Exact id/stream match wins; otherwise
+        // fall back to any agent-classified track, because replaceTrack()
+        // re-publishing a new track keeps the old remote track/stream ids.
+        const m = slot.remoteStreamsMeta;
+        const exactMatch =
+          (m.agentAudioTrackId && entry.track.id === m.agentAudioTrackId) ||
+          (entry.streamId && m.agentStreamId && entry.streamId === m.agentStreamId);
+        if (exactMatch) {
+          agentAudioTrack = entry.track;
+          agentExactMatch = true;
+        } else if (!agentExactMatch && m.agentAudioTrackId) {
+          agentAudioTrack = entry.track;
+        }
       }
     }
 
@@ -902,9 +1036,12 @@ export class P2PAdapter implements MediaAdapter {
     slot.remoteVideoTrack = videoTrack;
     slot.remoteScreenVideoTrack = screenVideoTrack;
     slot.remoteScreenAudioTrack = screenAudioTrack;
+    slot.remoteAgentAudioTrack = agentAudioTrack;
 
-    if (audioTrack) {
-      this.attachAudioAnalyser(remoteUserId, new MediaStream([audioTrack]), audioTrack.id);
+    // Level/speaking follows the mic when present, else the agent voice.
+    const levelTrack = audioTrack || agentAudioTrack;
+    if (levelTrack) {
+      this.attachAudioAnalyser(remoteUserId, new MediaStream([levelTrack]), levelTrack.id);
     } else {
       this.teardownAnalyser(remoteUserId);
       this.audioLevels.set(remoteUserId, 0);
@@ -1015,6 +1152,7 @@ export class P2PAdapter implements MediaAdapter {
       camSender: null,
       screenSender: null,
       screenAudioSender: null,
+      agentSender: null,
       makingOffer: false,
       needsNegotiation: false,
       ignoreOffer: false,
@@ -1026,13 +1164,19 @@ export class P2PAdapter implements MediaAdapter {
         audioTrackId: remoteMeta?.audioTrackId || null,
         camTrackId: remoteMeta?.camTrackId || null,
         screenVideoTrackId: remoteMeta?.screenVideoTrackId || null,
-        screenAudioTrackId: remoteMeta?.screenAudioTrackId || null
+        screenAudioTrackId: remoteMeta?.screenAudioTrackId || null,
+        agentStreamId: remoteMeta?.agentStreamId || null,
+        agentAudioTrackId: remoteMeta?.agentAudioTrackId || null
       },
       receivedTracks: new Map(),
       remoteAudioTrack: null,
       remoteVideoTrack: null,
       remoteScreenVideoTrack: null,
-      remoteScreenAudioTrack: null
+      remoteScreenAudioTrack: null,
+      remoteAgentAudioTrack: null,
+      knownAgentTrackIds: new Set(
+        remoteMeta?.agentAudioTrackId ? [remoteMeta.agentAudioTrackId] : []
+      )
     };
 
     // Attach existing local tracks right away
@@ -1051,6 +1195,15 @@ export class P2PAdapter implements MediaAdapter {
     const scrAudioTrack = this.localScreenStream?.getAudioTracks()[0] || null;
     if (scrAudioTrack && this.localScreenStream) {
       slot.screenAudioSender = pc.addTrack(scrAudioTrack, this.localScreenStream);
+    }
+    // Peers joining after agent audio started publishing get it right away;
+    // its ids ride in presence + the offer's mediaMeta for classification.
+    if (
+      this.localAgentTrack &&
+      this.localAgentStream &&
+      this.localAgentTrack.readyState === 'live'
+    ) {
+      slot.agentSender = pc.addTrack(this.localAgentTrack, this.localAgentStream);
     }
 
     pc.onicecandidate = (ev) => {
@@ -1204,7 +1357,7 @@ export class P2PAdapter implements MediaAdapter {
   }
 
   private async replaceTrackAcrossPeers(
-    slotKey: 'audio' | 'cam' | 'screen' | 'screenAudio',
+    slotKey: 'audio' | 'cam' | 'screen' | 'screenAudio' | 'agent',
     track: MediaStreamTrack | null,
     stream: MediaStream | null
   ): Promise<void> {
@@ -1216,6 +1369,8 @@ export class P2PAdapter implements MediaAdapter {
           ? 'camSender'
           : slotKey === 'screen'
           ? 'screenSender'
+          : slotKey === 'agent'
+          ? 'agentSender'
           : 'screenAudioSender';
 
       const existingSender = peer[senderKey];

@@ -199,11 +199,15 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
     [participants]
   );
 
-  // Active audio feeds (microphones & screen audio) for display inside MediaPanel
+  // Active audio feeds (microphones, screen audio & AI-agent virtual mic)
+  // for display inside MediaPanel
   const activeAudioParticipants = useMemo(
     () =>
       participants.filter(
-        (p) => p.audioEnabled || (p.screenEnabled && Boolean(p.screenAudioTrack))
+        (p) =>
+          p.audioEnabled ||
+          (p.screenEnabled && Boolean(p.screenAudioTrack)) ||
+          Boolean(p.agentAudioTrack)
       ),
     [participants]
   );
@@ -903,6 +907,11 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                                 صوت الشاشة
                               </span>
                             )}
+                            {p.agentAudioTrack && (
+                              <span className="rounded bg-[#A78BFA]/15 px-1 text-[#A78BFA]">
+                                وكيل AI
+                              </span>
+                            )}
                             <span className="font-mono text-[#A8B6D8] nb-tabular">
                               {p.audioLevel}%
                             </span>
@@ -1113,6 +1122,20 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
                 <RemoteAudioPlayer
                   track={p.screenAudioTrack}
                   enabled={p.screenEnabled}
+                  mutedLocally={mutedLocally}
+                  masterVolume={participantsVolume01}
+                  outputDeviceId={selectedSpeakerId}
+                  unlockNonce={unlockNonce}
+                  onAutoplayBlocked={handleAutoplayBlocked}
+                />
+              )}
+              {p.agentAudioTrack && (
+                // Virtual-mic (AI agent) audio: always enabled while the
+                // track is published (independent of the publisher's mic),
+                // still respecting this listener's local mute + master volume.
+                <RemoteAudioPlayer
+                  track={p.agentAudioTrack}
+                  enabled
                   mutedLocally={mutedLocally}
                   masterVolume={participantsVolume01}
                   outputDeviceId={selectedSpeakerId}

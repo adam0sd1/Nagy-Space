@@ -78,7 +78,8 @@ export type AssistMode =
   | "analyze"
   | "polish_text"
   | "fix_markdown"
-  | "suggest_title";
+  | "suggest_title"
+  | "agent_turn";
 
 const ALLOWED_MODES = new Set<AssistMode>([
   "markdown",
@@ -87,6 +88,7 @@ const ALLOWED_MODES = new Set<AssistMode>([
   "polish_text",
   "fix_markdown",
   "suggest_title",
+  "agent_turn",
 ]);
 
 const ALLOWED_MIMES = new Set(["image/png", "image/jpeg", "image/webp"]);
@@ -325,6 +327,48 @@ export async function handleGeminiAssistRequest(
         return { status: 400, body: { error: "صيغة الصورة غير صالحة." } };
       }
       imagePart = { inlineData: { mimeType, data: cleanB64 } };
+    }
+
+    if (mode === "agent_turn") {
+      if (!prompt && !context) {
+        return { status: 400, body: { error: "لا يوجد سياق للحصة ليتفاعل معه الوكيل." } };
+      }
+      const response = await generateWithRotation(resolved, auth, FAST_MODELS, (model, allowThinking) => ({
+        contents: [
+          `تعليمات الشخصية والدور:\n${prompt}`,
+          context ? `سياق الحصة الحالي:\n${context}` : "",
+          "اختر إجراءً واحدًا فقط مناسبًا الآن. اكتب بالعربية المصرية الطبيعية المناسبة لطالب ثانوي، قصيرًا وواضحًا. لا تدّعِ أنك إنسان؛ أنت وكيل ذكاء اصطناعي ظاهر للجميع. لا تكرر ما قيل. إن لم يكن التدخل مفيدًا اختر none.",
+        ].filter(Boolean).join("\n\n"),
+        config: {
+          ...(allowThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
+          systemInstruction:
+            "You are a live-class AI agent participant in Nagy Space (Arabic physics classes). " +
+            "Decide ONE action: speak (voice), chat, raise_hand, reaction, poll_answer, draw (board text/markdown), create_poll, or none. " +
+            "Student agents answer/ask like a real student of the given preset level (excellent/average/shy-playful) and may be wrong when average/shy. " +
+            "Assistant agents help: answer chat questions, summarize, suggest questions. Teacher agents explain step by step and may draw/create polls. " +
+            "text = what to say/write (Egyptian Arabic, max ~60 words). speak=true if it should be voiced. " +
+            "reaction one of applause/likes/hearts/understood/confused/question/fire or empty. " +
+            "pollChoice = 0-based option index when answering a poll, else -1. " +
+            "boardText = short markdown to put on board when action=draw. pollQuestion/pollOptions (2-4) when action=create_poll.",
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              action: { type: Type.STRING },
+              text: { type: Type.STRING },
+              speak: { type: Type.BOOLEAN },
+              reaction: { type: Type.STRING },
+              pollChoice: { type: Type.NUMBER },
+              boardText: { type: Type.STRING },
+              pollQuestion: { type: Type.STRING },
+              pollOptions: { type: Type.ARRAY, items: { type: Type.STRING } },
+            },
+            required: ["action", "text", "speak", "reaction", "pollChoice", "boardText", "pollQuestion", "pollOptions"],
+          },
+        },
+      }));
+      const parsed = parseJsonSafe(response.text ?? "{}");
+      return { status: 200, body: { agent: parsed } };
     }
 
     if (mode === "suggest_title") {

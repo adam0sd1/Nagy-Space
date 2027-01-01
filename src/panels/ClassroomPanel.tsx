@@ -49,6 +49,7 @@ import {
   X
 } from 'lucide-react';
 import { FloatingWindow } from '../components/FloatingWindow';
+import { AiAgentPanel } from '../components/AiAgentPanel';
 import { getEffectiveBoardVolume, syncBoardMediaDom, useAudioOutput } from '../core/audio-output';
 import { $, el, esc, nbCloseModal, nbModal, toast } from '../core/dom';
 import { ic } from '../core/icons';
@@ -481,6 +482,8 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
 
   // Hand Raise Queue (synced via Realtime Presence + broadcast)
   const [raisedHands, setRaisedHands] = useState<RaisedHandEntry[]>([]);
+  const [agentHands, setAgentHands] = useState<RaisedHandEntry[]>([]);
+  const allRaisedHands = useMemo(() => [...raisedHands, ...agentHands], [raisedHands, agentHands]);
   const myHandRaised = useMemo(
     () => raisedHands.some((h) => h.userId === perms.userId),
     [raisedHands, perms.userId]
@@ -593,12 +596,42 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
     }
   }, [studentOptions, selectedStudentId]);
 
+  // AI Agent events -> chat / hand queue / reactions (clear AI badge in name)
+  useEffect(() => {
+    const onAgent = (e: Event) => {
+      const detail = (e as CustomEvent).detail || {};
+      const ev = detail.event; const agent = detail.agent;
+      if (!ev) return;
+      const agentName = `🤖 ${ev.meta?.agentName || agent?.name || 'AI'} (AI)`;
+      const senderId = `ai-agent:${ev.agent_id}`;
+      if (ev.event_type === 'chat' && ev.content) {
+        setExtraProfiles((prev) => ({ ...prev, [senderId]: agentName }));
+        setDbMessages((prev) => prev.some((m) => m.id === ev.id) ? prev : [...prev, {
+          id: ev.id, session_id: session.id, sender_id: senderId,
+          content: String(ev.content), created_at: ev.created_at,
+        } as ChatMessageRow]);
+        if (!openStateRef.current.open || openStateRef.current.activeTab !== 'chat') setUnreadChat((c) => c + 1);
+      } else if (ev.event_type === 'raise_hand') {
+        setAgentHands((prev) => prev.some((h) => h.userId === senderId) ? prev
+          : [...prev, { userId: senderId, name: agentName, raisedAt: Date.now() }]);
+        window.setTimeout(() => setAgentHands((prev) => prev.filter((h) => h.userId !== senderId)), 45000);
+        if (isTeacher) toast(`${agentName} رفع إيده ✋`);
+      } else if (ev.event_type === 'reaction' && !detail.local) {
+        triggerReactionBurst({ effectId: String(ev.meta?.effectId || 'applause') as any, senderName: agentName });
+      } else if (ev.event_type === 'poll_answer' && isTeacher) {
+        toast(`${agentName} جاوب على الاستطلاع`, 'ok');
+      }
+    };
+    window.addEventListener('nb-ai-agent-event', onAgent);
+    return () => window.removeEventListener('nb-ai-agent-event', onAgent);
+  }, [isTeacher, session.id]);
+
   // Register top-bar buttons (#nb-btn-classroom & #nb-btn-chat)
   const refreshClassroomBtn = useCallback(() => {
     const btn = $<HTMLButtonElement>('#nb-btn-classroom');
     if (btn) {
       btn.style.display = '';
-      const alertCount = isTeacher ? waitingParticipants.length + raisedHands.length : 0;
+      const alertCount = isTeacher ? waitingParticipants.length + allRaisedHands.length : 0;
       const badge = alertCount > 0 ? `<span class="nb-badge">${alertCount}</span>` : '';
       btn.innerHTML = ic('shield', 17) + badge;
       btn.classList.toggle('on', open);
@@ -2076,14 +2109,14 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             className={`flex h-8 shrink-0 whitespace-nowrap items-center justify-center gap-1 rounded-lg px-2.5 font-semibold transition cursor-pointer ${
               activeTab === 'activities'
                 ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35'
-                : raisedHands.length > 0 && isTeacher
+                : allRaisedHands.length > 0 && isTeacher
                 ? 'text-[#FBBF24]'
                 : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
             }`}
           >
             <BarChart3 className="h-3 w-3" />
             <span>الأنشطة</span>
-            {isTeacher && raisedHands.length > 0 && (
+            {isTeacher && allRaisedHands.length > 0 && (
               <span className="rounded bg-[#FBBF24] px-1 text-[9.5px] font-bold text-[#050A18]">
                 {raisedHands.length}
               </span>
@@ -2266,6 +2299,8 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                     </button>
                   </div>
                 </div>
+
+                <AiAgentPanel session={session} userId={perms.userId} userName={perms.userName} isTeacher mediaAdapter={mediaAdapter} />
 
                 {/* Waiting Room */}
                 {waitingParticipants.length > 0 && (
@@ -2482,6 +2517,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
             ) : (
               /* Student Session Info & Media Permissions Summary */
               <div className="space-y-2.5">
+                <AiAgentPanel session={session} userId={perms.userId} userName={perms.userName} isTeacher={false} mediaAdapter={mediaAdapter} />
                 <div className="flex items-center justify-between rounded-xl border border-white/5 bg-[#050A18]/70 px-3 py-2">
                   <span className="text-[#A8B6D8]">الحصة</span>
                   <span className="font-bold text-[#F4F7FF] truncate max-w-[160px]">{session.title}</span>
@@ -2749,7 +2785,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 font-bold text-[#F4F7FF]">
                   <Hand className="h-3.5 w-3.5 text-[#FBBF24]" />
-                  <span>طابور رفع اليد ({raisedHands.length})</span>
+                  <span>طابور رفع اليد ({allRaisedHands.length})</span>
                 </span>
                 {!isTeacher && (
                   <button
@@ -2767,11 +2803,11 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                 )}
               </div>
 
-              {raisedHands.length === 0 ? (
+              {allRaisedHands.length === 0 ? (
                 <div className="text-[12px] text-[#7286B3]">لا توجد أيادٍ مرفوعة حالياً</div>
               ) : (
                 <div className="space-y-1.5">
-                  {raisedHands.map((entry, idx) => (
+                  {allRaisedHands.map((entry, idx) => (
                     <div
                       key={entry.userId}
                       className="flex items-center justify-between gap-2 rounded-lg border border-[#FBBF24]/25 bg-[#FBBF24]/10 px-2.5 py-1.5"
@@ -2782,7 +2818,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                         </span>
                         <span className="truncate font-semibold text-[#F4F7FF]">{entry.name}</span>
                       </div>
-                      {isTeacher && (
+                      {isTeacher && !entry.userId.startsWith('ai-agent:') && (
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"

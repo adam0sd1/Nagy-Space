@@ -7,7 +7,8 @@ type AssistMode =
   | 'analyze'
   | 'polish_text'
   | 'fix_markdown'
-  | 'suggest_title';
+  | 'suggest_title'
+  | 'agent_turn';
 
 const ALLOWED_MODES = new Set<AssistMode>([
   'markdown',
@@ -16,6 +17,7 @@ const ALLOWED_MODES = new Set<AssistMode>([
   'polish_text',
   'fix_markdown',
   'suggest_title',
+  'agent_turn',
 ]);
 
 const ALLOWED_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
@@ -408,6 +410,41 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const userApiKey = (req.headers.get('x-gemini-api-key') ?? '').trim();
     const resolved = await resolveEntries(userClient, userApiKey);
     resolvedForError = resolved;
+
+    if (mode === 'agent_turn') {
+      if (!prompt && !context) {
+        return jsonResponse({ error: 'لا يوجد سياق للحصة ليتفاعل معه الوكيل.' }, 400, corsHeaders);
+      }
+      const response = await generateWithRotation(resolved, userClient, FAST_MODELS, (model, allowThinking) => ({
+        contents: [
+          `تعليمات الشخصية والدور:\n${prompt}`,
+          context ? `سياق الحصة الحالي:\n${context}` : '',
+          'اختر إجراءً واحدًا فقط مناسبًا الآن. اكتب بالعربية المصرية الطبيعية، قصيرًا وواضحًا. لا تدّعِ أنك إنسان؛ أنت وكيل ذكاء اصطناعي ظاهر للجميع. إن لم يكن التدخل مفيدًا اختر none.',
+        ].filter(Boolean).join('\n\n'),
+        config: {
+          ...(allowThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
+          systemInstruction:
+            'You are a live-class AI agent participant in Nagy Space. Decide ONE action: speak, chat, raise_hand, reaction, poll_answer, draw, create_poll, or none. ' +
+            'Student agents act like a real student of the given preset; assistant agents help/summarize; teacher agents explain and may draw/create polls. ' +
+            'text in Egyptian Arabic max ~60 words. reaction: applause/likes/hearts/understood/confused/question/fire or empty. pollChoice 0-based or -1.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              action: { type: Type.STRING }, text: { type: Type.STRING },
+              speak: { type: Type.BOOLEAN }, reaction: { type: Type.STRING },
+              pollChoice: { type: Type.NUMBER }, boardText: { type: Type.STRING },
+              pollQuestion: { type: Type.STRING },
+              pollOptions: { type: Type.ARRAY, items: { type: Type.STRING } },
+            },
+            required: ['action','text','speak','reaction','pollChoice','boardText','pollQuestion','pollOptions'],
+          },
+        },
+      }));
+      let parsed: unknown = {};
+      try { parsed = JSON.parse(response.text ?? '{}'); } catch { parsed = {}; }
+      return jsonResponse({ agent: parsed }, 200, corsHeaders);
+    }
 
     if (mode === 'suggest_title') {
       if (!context) {

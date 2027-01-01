@@ -4,7 +4,7 @@ export type MediaProviderKind = 'p2p' | 'daily';
 
 export type MediaConnectionQuality = 'good' | 'fair' | 'poor' | 'unknown';
 
-export type MediaTrackKind = 'audio' | 'video' | 'screenVideo' | 'screenAudio';
+export type MediaTrackKind = 'audio' | 'video' | 'screenVideo' | 'screenAudio' | 'agentAudio';
 
 export interface MediaUserProfile {
   id: string;
@@ -38,6 +38,12 @@ export interface MediaParticipantState {
   videoTrack: MediaStreamTrack | null;
   screenVideoTrack: MediaStreamTrack | null;
   screenAudioTrack: MediaStreamTrack | null;
+  /**
+   * Virtual-mic (AI agent) audio track published by this participant,
+   * independent of their real microphone (`audioTrack`). Null/absent
+   * when no agent audio is being published.
+   */
+  agentAudioTrack?: MediaStreamTrack | null;
 }
 
 export interface MediaTrackEventPayload {
@@ -79,6 +85,15 @@ export interface MediaAdapter {
   disconnect(): Promise<void>;
 
   toggleMic(enabled: boolean, deviceId?: string): Promise<boolean>;
+  /**
+   * Publish a virtual-mic (AI agent) audio track alongside — never instead
+   * of — the real microphone. The caller keeps ownership of `track`/`stream`
+   * (adapters never stop them); call again with a new track to replace it.
+   * Resolves false when the track cannot be published (e.g. not live audio).
+   */
+  publishAgentAudio(track: MediaStreamTrack, stream: MediaStream): Promise<boolean>;
+  /** Unpublish the agent audio track (does not stop the caller's track). */
+  stopAgentAudio(): Promise<void>;
   toggleCam(enabled: boolean, deviceId?: string): Promise<boolean>;
   toggleScreenShare(enabled: boolean, opts?: ToggleScreenOptions): Promise<boolean>;
   setDevices(devices: MediaDeviceSelection): Promise<void>;
