@@ -146,27 +146,30 @@ export const HomePage: React.FC = () => {
       if (sceneRef.current !== 0) return;
       const target = portalTargetRef.current;
       const cur = portalCurrentRef.current;
-      const nextP = cur + (target - cur) * (portalAutoRef.current ? 0.055 : 0.085);
+      const nextP = cur + (target - cur) * (portalAutoRef.current ? 0.09 : 0.15);
       portalCurrentRef.current = Math.abs(target - nextP) < 0.0008 ? target : nextP;
       const p = portalCurrentRef.current;
       const ease = p * p * (3 - 2 * p);
-      /* Walk cycle is scroll-driven only: frame frozen when not scrolling,
-         reverse scroll walks frames backward. ~6 cycles over full entry. */
-      const walkFrame = Math.floor(p * 6 * 4) % 4;
       if (portalBgRef.current) {
         portalBgRef.current.style.transform = `scale(${1 + ease * 1.65})`;
         portalBgRef.current.style.filter = `brightness(${1 + ease * 0.35}) saturate(${1 + ease * 0.25})`;
       }
+      /* Flying student: starts right, arcs into portal centre, shrinking.
+         Static at rest (p=0) — motion is scroll-driven only. */
+      const arc = Math.sin(ease * Math.PI);
+      const flyX = (1 - ease) * 29;            /* vw right of centre -> 0 */
+      const flyY = (1 - ease) * 23 - arc * 7;  /* dvh below centre, arc lift */
+      const bank = 7 - ease * 19 - arc * 5;    /* banking into the turn */
       if (duoRef.current) {
-        const scale = 1 - ease * 0.75;
-        duoRef.current.style.transform = `translate(-50%, ${-ease * 30}dvh) scale(${scale})`;
-        duoRef.current.style.backgroundPositionX = `${walkFrame * (100 / 3)}%`;
+        const scale = 1 - ease * 0.82;
+        duoRef.current.style.transform = `translate(calc(-50% + ${flyX}vw), calc(-50% + ${flyY}dvh)) rotate(${bank}deg) scale(${scale})`;
         duoRef.current.style.opacity = String(1 - Math.max(0, (p - 0.86) / 0.14));
-        duoRef.current.style.filter = `drop-shadow(0 ${18 - ease * 10}px ${26 - ease * 12}px rgba(0,0,0,.55)) brightness(${1 + ease * 0.45})`;
+        duoRef.current.style.filter = `drop-shadow(0 ${14 - ease * 8}px ${22 - ease * 10}px rgba(0,0,0,.5)) drop-shadow(${-26 * ease}px ${10 * ease}px ${18 * ease}px rgba(56,189,248,.55)) brightness(${1 + ease * 0.5})`;
       }
       if (duoShadowRef.current) {
-        duoShadowRef.current.style.transform = `translate(-50%, ${-ease * 26}dvh) scale(${1 - ease * 0.72})`;
-        duoShadowRef.current.style.opacity = String(0.55 * (1 - ease));
+        /* Glow trail behind the flyer, fades in with speed (progress). */
+        duoShadowRef.current.style.transform = `translate(calc(-50% + ${flyX + 7}vw), calc(-50% + ${flyY + 9}dvh)) rotate(${-38 + bank}deg) scale(${1 - ease * 0.55})`;
+        duoShadowRef.current.style.opacity = String(Math.min(0.85, p * 2.4) * (1 - Math.max(0, (p - 0.8) / 0.2)));
       }
       if (heroCopyRef.current) {
         const o = Math.max(0, 1 - p * 1.7);
@@ -212,7 +215,7 @@ export const HomePage: React.FC = () => {
       e.preventDefault();
       if (sceneRef.current === 0 && !reduced) {
         portalAutoRef.current = false;
-        portalTargetRef.current = Math.max(0, Math.min(1, portalTargetRef.current + e.deltaY / 850));
+        portalTargetRef.current = Math.max(0, Math.min(1, portalTargetRef.current + e.deltaY / 300));
         lastWheelAtRef.current = Date.now();
         return;
       }
@@ -324,16 +327,16 @@ export const HomePage: React.FC = () => {
     const dy = touchLastYRef.current - y;
     touchLastYRef.current = y;
     portalAutoRef.current = false;
-    portalTargetRef.current = Math.max(0, Math.min(1, portalTargetRef.current + dy / 420));
+    portalTargetRef.current = Math.max(0, Math.min(1, portalTargetRef.current + dy / 150));
   };
   const onTouchEnd = (e: React.TouchEvent) => {
     const s = touchRef.current; touchRef.current = null;
     if (!s) return;
     touchLastYRef.current = null;
     if (sceneRef.current === 0 && !reduced) {
-      /* Snap: past halfway walk in, otherwise step back out. */
+      /* Snap: past 30% fly in, otherwise step back out. */
       portalAutoRef.current = true;
-      portalTargetRef.current = portalTargetRef.current > 0.42 ? 1 : 0;
+      portalTargetRef.current = portalTargetRef.current > 0.3 ? 1 : 0;
       return;
     }
     const dy = s.y - e.changedTouches[0].clientY;
@@ -551,7 +554,7 @@ export const HomePage: React.FC = () => {
         </div>
       </div>
 
-      {/* ============ Scene 0 — Portal entry (scroll walks duo inside) ============ */}
+      {/* ============ Scene 0 — Portal entry (scroll flies student inside) ============ */}
       <section style={sceneStyle(0)} className={`${shell} pt-[clamp(3.8rem,9vmin,5.2rem)]`} aria-hidden={scene !== 0}>
         {/* Portal background: scales up as camera enters */}
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -568,17 +571,17 @@ export const HomePage: React.FC = () => {
           <Chip className="right-[6%] top-[19%] hidden sm:flex" depth={34}>{liveBadge}</Chip>
           <Chip className="left-[7%] top-[27%] hidden md:flex" depth={42} delay=".5s"><Zap className="h-4 w-4 text-[#FBBF24]" /> +25 XP على كل إجابة صح</Chip>
           <Chip className="left-[9%] bottom-[26%] hidden lg:flex" depth={30} delay="1s"><Flame className="h-4 w-4 text-[#FB923C]" /> سلسلة 7 أيام مولّعة</Chip>
-          <Chip className="right-[9%] bottom-[32%] hidden lg:flex" depth={48} delay=".8s"><span dir="ltr" className="font-bold text-[#7DD3FC]">F = ma</span></Chip>
+          <Chip className="left-[6%] top-[46%] hidden lg:flex" depth={48} delay=".8s"><span dir="ltr" className="font-bold text-[#7DD3FC]">F = ma</span></Chip>
         </div>
-        {/* Student walking into portal (sprite) */}
-        <div ref={duoShadowRef} aria-hidden="true" className="absolute bottom-[10dvh] left-1/2 z-[6] h-[3.2dvh] w-[min(40vw,380px)] sm:bottom-[11.5dvh] rounded-[50%] bg-black/70 blur-xl will-change-transform"
-          style={{ transform: 'translate(-50%,0)', opacity: .55 }} />
-        {/* Student walk sprite: 4 frames, advanced only by scroll progress */}
-        <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute bottom-[11dvh] left-1/2 z-[7] h-[min(38dvh,340px)] aspect-[448/943] max-w-[82vw] will-change-transform sm:bottom-[12.5dvh] sm:h-[min(42dvh,470px)] [@media(max-height:540px)]:h-[32dvh]"
+        {/* Glow trail behind flying student */}
+        <div ref={duoShadowRef} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[44%] z-[6] h-[min(34dvh,340px)] w-[min(12vw,120px)] rounded-full will-change-transform"
+          style={{ transform: 'translate(calc(-50% + 36vw), calc(-50% + 32dvh)) rotate(-31deg)', opacity: 0, background: 'linear-gradient(to top, transparent, rgba(56,189,248,.55) 55%, rgba(186,230,253,.9))', filter: 'blur(14px)' }} />
+        {/* Flying student: starts right, scroll flies him into portal centre */}
+        <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[44%] z-[7] h-[min(40dvh,380px)] aspect-[1059/1380] max-w-[70vw] will-change-transform sm:h-[min(50dvh,520px)] [@media(max-height:540px)]:h-[36dvh]"
           style={{
-            transform: 'translate(-50%,0)', transformOrigin: '50% 100%',
-            backgroundImage: 'url(/walk-sprite.png)', backgroundSize: '400% 100%',
-            backgroundPositionX: '0%', backgroundPositionY: '0%', backgroundRepeat: 'no-repeat'
+            transform: 'translate(calc(-50% + 29vw), calc(-50% + 23dvh)) rotate(7deg)', transformOrigin: '50% 50%',
+            backgroundImage: 'url(/fly-student.png)', backgroundSize: 'contain',
+            backgroundPosition: 'center', backgroundRepeat: 'no-repeat'
           }} />
         {/* Copy on top, fades past camera while entering */}
         <div ref={heroCopyRef} className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center gap-[clamp(.45rem,1.6vmin,.9rem)] will-change-transform">
