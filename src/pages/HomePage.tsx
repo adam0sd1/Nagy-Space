@@ -92,6 +92,9 @@ export const HomePage: React.FC = () => {
   const wheelQuietRef = useRef<number | undefined>(undefined);
   const wheelBlockedRef = useRef(false);
   const lastWheelAtRef = useRef(0);
+  const seenWheelEventsRef = useRef(new WeakSet<Event>());
+  const lastNativeWheelAtRef = useRef(0);
+  const scrollFallbackAtRef = useRef(0);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const particlesRef = useRef<HTMLCanvasElement | null>(null);
   const touchRef = useRef<{ x: number; y: number } | null>(null);
@@ -194,8 +197,15 @@ export const HomePage: React.FC = () => {
       const fq = Math.max(0, Math.min(1, (p - 0.54) / 0.46));
       const fe = fq * fq * (3 - 2 * fq);
       const arc = Math.sin(fe * Math.PI);
+      /* Close-up start: at p=0 the student is very large on the left,
+         only head/torso/thumbs-up above the viewport's bottom edge.
+         Scrolling pulls the camera back (scale 2.2 -> 1, rising to the
+         full-body rest position) by p~0.55, before takeoff/flight. */
+      const cq = Math.max(0, Math.min(1, p / 0.55));
+      const ce = cq * cq * (3 - 2 * cq);
+      const closeScale = 2.2 - ce * 1.2;
       const flyX = -(1 - fe) * 31;             /* vw left of centre -> 0 */
-      const flyY = (1 - fe) * 26 - arc * 7;    /* dvh below centre, arc lift */
+      const flyY = (1 - fe) * (47 - ce * 21) - arc * 7; /* close-up low -> rest 26dvh */
       const bank = (-7 + fe * 19 + arc * 5) * fq; /* banking into the turn */
       const fade = (a: number, b: number, c: number, d: number) =>
         Math.max(0, Math.min(1, (p - a) / (b - a), (d - p) / (d - c)));
@@ -208,7 +218,7 @@ export const HomePage: React.FC = () => {
       poseRefs.current.forEach((img, i) => { if (img) img.style.opacity = String(poseOpacity[i]); });
       if (duoRef.current) {
         const sq = Math.max(0, Math.min(1, (p - 0.68) / 0.32));
-        const scale = 1 - (sq * sq * (3 - 2 * sq)) * 0.82;
+        const scale = closeScale * (1 - (sq * sq * (3 - 2 * sq)) * 0.82);
         duoRef.current.style.transform = `translate(calc(-50% + ${flyX}vw), calc(-50% + ${flyY}dvh)) rotate(${bank}deg) scale(${scale})`;
         duoRef.current.style.opacity = String(1 - Math.max(0, (p - 0.86) / 0.14));
         duoRef.current.style.filter = `drop-shadow(0 ${14 - ease * 8}px ${22 - ease * 10}px rgba(0,0,0,.5)) drop-shadow(${26 * fe}px ${10 * fe}px ${18 * fe}px rgba(56,189,248,.55)) brightness(${1 + ease * 0.5})`;
@@ -258,8 +268,12 @@ export const HomePage: React.FC = () => {
      big trackpad fling can never skip stations (V1 bug). */
   useEffect(() => {
     const onWheel = (e: WheelEvent) => {
+      /* Same event reaches both document and window capture listeners. */
+      if (seenWheelEventsRef.current.has(e)) return;
+      seenWheelEventsRef.current.add(e);
+      lastNativeWheelAtRef.current = Date.now();
       const t = e.target as HTMLElement | null;
-      if (t?.closest('input, textarea, select')) return;
+      if (t?.closest?.('input, textarea, select')) return;
       e.preventDefault();
       /* Normalize line/page deltas and cap per-event magnitude so one
          full-page fling can't blast through multiple scenes. */
@@ -304,22 +318,62 @@ export const HomePage: React.FC = () => {
       if (wheelAccumRef.current > 48) { wheelBlockedRef.current = true; wheelAccumRef.current = 0; next(); }
       else if (wheelAccumRef.current < -upThreshold) { wheelBlockedRef.current = true; wheelAccumRef.current = 0; prev(); }
     };
+    /* Listen on BOTH document and window, capture phase: the gesture is
+       caught no matter which element is focused/hovered or whether the
+       page sits in an iframe preview — no click-to-focus needed first. */
+    document.addEventListener('wheel', onWheel, { passive: false, capture: true });
     window.addEventListener('wheel', onWheel, { passive: false, capture: true });
-    return () => window.removeEventListener('wheel', onWheel, { capture: true });
+    /* Legacy mousewheel fallback (old engines); suppressed when a real
+       wheel event just fired so Chrome never double-handles a gesture. */
+    const onMouseWheel = (e: Event) => {
+      if (Date.now() - lastNativeWheelAtRef.current < 120) return;
+      const mw = e as WheelEvent & { wheelDelta?: number };
+      const deltaY = -(mw.wheelDelta ?? 0);
+      if (!deltaY) return;
+      onWheel({ ...mw, deltaY, deltaMode: 0, target: mw.target, preventDefault: () => mw.preventDefault() } as WheelEvent);
+    };
+    document.addEventListener('mousewheel', onMouseWheel, { passive: false, capture: true });
+    /* Native-scroll fallback: if some embedding lets the document itself
+       scroll instead of delivering wheel events, map that movement to a
+       scene change and snap the document back to the top. */
+    const onNativeScroll = () => {
+      const y = window.scrollY || document.documentElement.scrollTop;
+      if (Math.abs(y) < 24) return;
+      window.scrollTo(0, 0);
+      const now = Date.now();
+      if (now - scrollFallbackAtRef.current < LOCK_MS) return;
+      scrollFallbackAtRef.current = now;
+      if (y > 0) next(); else prev();
+    };
+    window.addEventListener('scroll', onNativeScroll, { passive: true });
+    document.addEventListener('scroll', onNativeScroll, { passive: true });
+    return () => {
+      document.removeEventListener('wheel', onWheel, { capture: true });
+      window.removeEventListener('wheel', onWheel, { capture: true });
+      document.removeEventListener('mousewheel', onMouseWheel, { capture: true });
+      window.removeEventListener('scroll', onNativeScroll);
+      document.removeEventListener('scroll', onNativeScroll);
+    };
   }, [next, prev, reduced, schedulePortalSettle]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (seenWheelEventsRef.current.has(e)) return;
+      seenWheelEventsRef.current.add(e);
       const t = e.target as HTMLElement | null;
-      if (t?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (t?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (['ArrowDown', 'ArrowLeft', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); }
       else if (['ArrowUp', 'ArrowRight', 'PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
       else if (e.key === 'Home') { e.preventDefault(); goTo(0, true); }
       else if (e.key === 'End') { e.preventDefault(); goTo(COUNT - 1, true); }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey, { capture: true });
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => {
+      document.removeEventListener('keydown', onKey, { capture: true });
+      window.removeEventListener('keydown', onKey, { capture: true });
+    };
   }, [next, prev, goTo]);
 
   /* Canvas particle starfield (foreground dust, drifts upward). */
@@ -362,7 +416,30 @@ export const HomePage: React.FC = () => {
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
   }, [reduced]);
 
+  /* On mount: guards start clean (no stale lock/block from a previous
+     mount) and the root takes focus so keyboard/wheel work immediately
+     without the user clicking a slide first. */
+  useEffect(() => {
+    lockUntilRef.current = 0;
+    wheelBlockedRef.current = false;
+    entryBlockedRef.current = false;
+    wheelAccumRef.current = 0;
+    touchBlockedUntilRef.current = 0;
+    const ae = document.activeElement as HTMLElement | null;
+    if (!ae || ae === document.body) rootRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const focusRootUnlessInteractive = (target: EventTarget | null) => {
+    const t = target as HTMLElement | null;
+    if (t?.closest('input, textarea, select, button, a, canvas, [contenteditable="true"]')) return;
+    if (document.activeElement !== rootRef.current) rootRef.current?.focus({ preventScroll: true });
+  };
+
   const onMouseMove = (e: React.MouseEvent) => {
+    /* Hovering alone reclaims focus if it was lost to <body>. */
+    if (!document.activeElement || document.activeElement === document.body) {
+      rootRef.current?.focus({ preventScroll: true });
+    }
     if (reduced || !rootRef.current) return;
     const r = rootRef.current.getBoundingClientRect();
     rootRef.current.style.setProperty('--px', (((e.clientX - r.left) / r.width - 0.5) * 2).toFixed(3));
@@ -370,13 +447,19 @@ export const HomePage: React.FC = () => {
   };
 
   const onTouchStart = (e: TouchEvent) => {
+    if (seenWheelEventsRef.current.has(e)) return;
+    seenWheelEventsRef.current.add(e);
     if (Date.now() < touchBlockedUntilRef.current) { touchRef.current = null; touchLastYRef.current = null; return; }
     const t = e.target as HTMLElement;
-    if (t.closest('canvas, input, textarea, button, a, [data-no-swipe]')) { touchRef.current = null; return; }
+    if (t.closest?.('canvas, input, textarea, button, a, [data-no-swipe]')) { touchRef.current = null; return; }
     touchRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     touchLastYRef.current = e.touches[0].clientY;
   };
   const onTouchMove = (e: TouchEvent) => {
+    if (seenWheelEventsRef.current.has(e)) return;
+    seenWheelEventsRef.current.add(e);
+    const t = e.target as HTMLElement | null;
+    if (!t?.closest?.('input, textarea, select, canvas, [data-no-swipe]')) e.preventDefault();
     if (sceneRef.current !== 0 || reduced || touchLastYRef.current === null) return;
     const y = e.touches[0].clientY;
     const dy = Math.max(-60, Math.min(60, touchLastYRef.current - y));
@@ -386,6 +469,8 @@ export const HomePage: React.FC = () => {
     schedulePortalSettle();
   };
   const onTouchEnd = (e: TouchEvent) => {
+    if (seenWheelEventsRef.current.has(e)) return;
+    seenWheelEventsRef.current.add(e);
     const s = touchRef.current; touchRef.current = null;
     if (!s) return;
     touchLastYRef.current = null;
@@ -404,13 +489,19 @@ export const HomePage: React.FC = () => {
   };
 
   useEffect(() => {
-    window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: true });
-    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    document.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
+    document.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
+    document.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
     return () => {
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', onTouchEnd);
+      document.removeEventListener('touchstart', onTouchStart, { capture: true });
+      window.removeEventListener('touchstart', onTouchStart, { capture: true });
+      document.removeEventListener('touchmove', onTouchMove, { capture: true });
+      window.removeEventListener('touchmove', onTouchMove, { capture: true });
+      document.removeEventListener('touchend', onTouchEnd, { capture: true });
+      window.removeEventListener('touchend', onTouchEnd, { capture: true });
     };
   });
 
@@ -599,7 +690,8 @@ export const HomePage: React.FC = () => {
       tabIndex={-1}
       autoFocus
       onMouseMove={onMouseMove}
-      className="fixed inset-0 h-[100dvh] w-[100dvw] overflow-hidden bg-[#050A18] text-[#F4F7FF] select-none"
+      onPointerDown={(e) => focusRootUnlessInteractive(e.target)}
+      className="fixed inset-0 h-[100dvh] w-[100dvw] touch-none overflow-hidden bg-[#050A18] text-[#F4F7FF] select-none"
       aria-label="Nagy-Space — حصص فيزياء لايف وتفاعلية"
     >
       {/* Particle dust above scenes, below content controls */}
@@ -647,7 +739,7 @@ export const HomePage: React.FC = () => {
         {/* Student poses: like -> turn -> takeoff -> fly, crossfaded by
             scroll progress; starts left, flies into portal centre. */}
         <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[44%] z-[7] h-[min(36dvh,340px)] aspect-[620/1000] max-w-[70vw] will-change-transform sm:h-[min(44dvh,460px)] [@media(max-height:540px)]:h-[36dvh]"
-          style={{ transform: 'translate(calc(-50% - 31vw), calc(-50% + 26dvh))', transformOrigin: '50% 50%' }}>
+          style={{ transform: 'translate(calc(-50% - 31vw), calc(-50% + 47dvh)) scale(2.2)', transformOrigin: '50% 50%' }}>
           {[
             { src: '/pose-like.png', o: 1, flip: false },
             { src: '/pose-turn.png', o: 0, flip: false },
@@ -660,7 +752,7 @@ export const HomePage: React.FC = () => {
           ))}
         </div>
         {/* Copy on top, fades past camera while entering */}
-        <div ref={heroCopyRef} className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center gap-[clamp(.45rem,1.6vmin,.9rem)] will-change-transform">
+        <div ref={heroCopyRef} className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center gap-[clamp(.45rem,1.6vmin,.9rem)] will-change-transform sm:pl-[16vw] lg:pl-[20vw]">
           <span {...rise(0)} className={`${kicker} ${rise(0).className ?? ''}`} style={rise(0).style}><Radio className="h-4 w-4" /> فيزياء لايف.. مش تسجيلات تنام عليها</span>
           <h1 {...rise(0, 90)} className={`font-black leading-[1.15] text-[#F4F7FF] drop-shadow-[0_6px_30px_rgba(0,0,0,.65)] ${rise(0, 90).className ?? ''} text-[clamp(1.5rem,5.4vmin,3.6rem)]`} style={rise(0, 90).style}>
             مش هتتفرج على الحصة..
