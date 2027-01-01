@@ -396,14 +396,14 @@ export function buildMainBar(body: HTMLElement): void {
     const close=(e:PointerEvent)=>{ if(!menu.contains(e.target as Node)){menu.remove();document.removeEventListener('pointerdown',close);} };
     setTimeout(()=>document.addEventListener('pointerdown',close),0);
   },{id:'nb-btn-overflow'});
+  S();
+  B('keyboard','مفاتيح الاختصارات',openHelp,{id:'nb-btn-shortcuts'});
+  B('maximize','عرض ملء شاشة كاملة',toggleFullscreen,{id:'nb-btn-fs'});
   if (classroomRuntime.role === 'teacher' && classroomRuntime.onEndSession) {
     const endBtn = el('button',{class:'nb-end-btn','aria-label':'إنهاء الحصة'},ic('stopRec',14)+'<span>إنهاء الحصة</span>');
     endBtn.onclick = () => classroomRuntime.onEndSession?.();
     body.appendChild(endBtn);
   }
-  S();
-  B('keyboard','مفاتيح الاختصارات',openHelp,{id:'nb-btn-shortcuts'});
-  B('maximize','عرض ملء شاشة كاملة',toggleFullscreen,{id:'nb-btn-fs'});
   refreshStatus();
   refreshFullscreenBtn();
   refreshVolumeBtn();
