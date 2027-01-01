@@ -574,7 +574,7 @@ export const HomePage: React.FC = () => {
         <div ref={duoShadowRef} aria-hidden="true" className="absolute bottom-[10dvh] left-1/2 z-[6] h-[3.2dvh] w-[min(40vw,380px)] sm:bottom-[11.5dvh] rounded-[50%] bg-black/70 blur-xl will-change-transform"
           style={{ transform: 'translate(-50%,0)', opacity: .55 }} />
         {/* Student walk sprite: 4 frames, advanced only by scroll progress */}
-        <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute bottom-[11dvh] left-1/2 z-[7] h-[min(38dvh,340px)] aspect-[572/943] max-w-[82vw] will-change-transform sm:bottom-[12.5dvh] sm:h-[min(42dvh,470px)] [@media(max-height:540px)]:h-[32dvh]"
+        <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute bottom-[11dvh] left-1/2 z-[7] h-[min(38dvh,340px)] aspect-[448/943] max-w-[82vw] will-change-transform sm:bottom-[12.5dvh] sm:h-[min(42dvh,470px)] [@media(max-height:540px)]:h-[32dvh]"
           style={{
             transform: 'translate(-50%,0)', transformOrigin: '50% 100%',
             backgroundImage: 'url(/walk-sprite.png)', backgroundSize: '400% 100%',
@@ -757,7 +757,7 @@ export const HomePage: React.FC = () => {
           <div className="grid w-full max-w-4xl grid-cols-2 gap-[clamp(.55rem,1.8vmin,1rem)] lg:grid-cols-4">
             {[
               { icon: Play, t: 'إعادة الحصة', d: 'ارجع لأي شرح فاتك قبل الامتحان.' },
-              { icon: Sigma, t: 'اسأل Σ', d: 'واقف في مسألة؟ اسأل ويجيلك الشرح على طول.' },
+              { icon: Sigma, t: 'اسأل سيجما (Σ)', d: 'واقف في مسألة؟ اسأل ويجيلك الشرح على طول.' },
               { icon: Target, t: 'مهام وتحديات', d: 'مهمة كل يوم تخليك دايمًا في اللعبة.' },
               { icon: BarChart3, t: 'تقارير تقدمك', d: 'شوف مستواك بيطلع إزاي، وولي أمرك مطمّن.' }
             ].map((f, i) => (

@@ -301,7 +301,7 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
               <span>{isAdmin ? 'ميدان التدريب على مستوى المنصة' : 'ميدان التدريب بتاعي'}</span>
             </h2>
             <p className="mt-0.5 text-xs text-[#A8B6D8]">
-              جهّز أسئلتك مرة واحدة وارجع استخدمها في مهمة النهاردة وتحدي أول الحصة — مع معادلات وصور واضحة، أو خلّي اسأل Σ يولّد لك أسئلة جديدة، أو ارفع ملف أسئلة جاهز.
+              جهّز أسئلتك مرة واحدة وارجع استخدمها في مهمة النهاردة وتحدي أول الحصة — مع معادلات وصور واضحة، أو خلّي اسأل سيجما (Σ) يولّد لك أسئلة جديدة، أو ارفع ملف أسئلة جاهز.
             </p>
           </div>
           <button
@@ -413,7 +413,7 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
         <div className="nb-card nb-starfield p-10 text-center space-y-2">
           <Database className="mx-auto h-8 w-8 text-[#38BDF8]" />
           <div className="text-sm font-bold text-[#F4F7FF]">ميدان التدريب لسه فاضي — يلا نبدأه</div>
-          <p className="text-xs text-[#A8B6D8]">اعمل أول مجموعة أسئلة من الزر اللي فوق، وبعدين ضيف أسئلتك بنفسك أو خلّي اسأل Σ يساعدك أو ارفع ملف جاهز.</p>
+          <p className="text-xs text-[#A8B6D8]">اعمل أول مجموعة أسئلة من الزر اللي فوق، وبعدين ضيف أسئلتك بنفسك أو خلّي اسأل سيجما (Σ) يساعدك أو ارفع ملف جاهز.</p>
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-12">
@@ -506,7 +506,7 @@ export const QuestionBanksManager: React.FC<QuestionBanksManagerProps> = ({
                         className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#2E7CF6]/40 bg-[#2E7CF6]/12 px-3.5 text-xs font-bold text-[#2E7CF6] hover:bg-[#2E7CF6]/20 cursor-pointer"
                       >
                         <Sparkles className="h-3.5 w-3.5" />
-                        <span>اسأل Σ يولّد أسئلة</span>
+                        <span>اسأل سيجما (Σ) يولّد أسئلة</span>
                       </button>
                       <button
                         type="button"

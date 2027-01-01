@@ -509,7 +509,7 @@ export const AssignmentsManager: React.FC<AssignmentsManagerProps> = ({
                     className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#FBBF24]/40 bg-[#FBBF24]/12 px-3 text-xs font-bold text-[#FBBF24] cursor-pointer"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    <span>اسأل Σ</span>
+                    <span>اسأل سيجما (Σ)</span>
                   </button>
                   <button
                     type="button"
