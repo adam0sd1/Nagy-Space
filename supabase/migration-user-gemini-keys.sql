@@ -15,7 +15,7 @@ create table if not exists public.user_gemini_keys (
   key_fingerprint text not null,
   ciphertext text not null,
   iv text not null,
-  position integer not null default 1,
+  "position" integer not null default 1,
   is_enabled boolean not null default true,
   cooldown_until timestamptz,
   last_error_kind text,
@@ -29,7 +29,7 @@ create table if not exists public.user_gemini_keys (
 );
 
 create index if not exists user_gemini_keys_user_position_idx
-  on public.user_gemini_keys (user_id, position, created_at);
+  on public.user_gemini_keys (user_id, "position", created_at);
 
 alter table public.user_gemini_keys enable row level security;
 revoke all on table public.user_gemini_keys from anon, authenticated;
@@ -41,7 +41,7 @@ returns table (
   id uuid,
   label text,
   masked text,
-  position integer,
+  "position" integer,
   is_enabled boolean,
   cooldown_until timestamptz,
   last_error_kind text,
@@ -56,12 +56,12 @@ language sql
 security definer
 set search_path = public
 as $$
-  select k.id, k.label, '••••' || k.masked_last4, k.position, k.is_enabled,
+  select k.id, k.label, '••••' || k.masked_last4, k."position", k.is_enabled,
          k.cooldown_until, k.last_error_kind, k.last_used_at, k.last_success_at,
          k.failure_count, k.success_count, k.created_at, k.updated_at
   from public.user_gemini_keys k
   where k.user_id = auth.uid()
-  order by k.position, k.created_at;
+  order by k."position", k.created_at;
 $$;
 
 create or replace function public.upsert_my_gemini_key(
@@ -75,7 +75,7 @@ returns table (
   id uuid,
   label text,
   masked text,
-  position integer,
+  "position" integer,
   is_enabled boolean,
   cooldown_until timestamptz,
   last_error_kind text,
@@ -109,7 +109,7 @@ begin
   where user_id = v_user;
 
   insert into public.user_gemini_keys (
-    user_id, label, masked_last4, key_fingerprint, ciphertext, iv, position
+    user_id, label, masked_last4, key_fingerprint, ciphertext, iv, "position"
   )
   values (
     v_user,
@@ -118,7 +118,7 @@ begin
     trim(p_key_fingerprint),
     trim(p_ciphertext),
     trim(p_iv),
-    coalesce((select max(position) + 1 from public.user_gemini_keys where user_id = v_user), 1)
+    coalesce((select max("position") + 1 from public.user_gemini_keys where user_id = v_user), 1)
   )
   on conflict (user_id, key_fingerprint) do update
     set label = case when excluded.label <> '' then excluded.label else public.user_gemini_keys.label end,
@@ -196,7 +196,7 @@ begin
     raise exception 'Authentication required';
   end if;
   update public.user_gemini_keys k
-  set position = ordered.pos,
+  set "position" = ordered.pos,
       updated_at = now()
   from (
     select id, row_number() over () as pos
@@ -217,7 +217,7 @@ returns table (
   masked text,
   ciphertext text,
   iv text,
-  position integer,
+  "position" integer,
   cooldown_until timestamptz
 )
 language sql
@@ -225,10 +225,10 @@ security definer
 set search_path = public
 as $$
   select k.id, k.label, '••••' || k.masked_last4, k.ciphertext, k.iv,
-         k.position, k.cooldown_until
+         k."position", k.cooldown_until
   from public.user_gemini_keys k
   where k.user_id = auth.uid() and k.is_enabled
-  order by k.position, k.created_at;
+  order by k."position", k.created_at;
 $$;
 
 create or replace function public.record_my_gemini_key_result(
@@ -318,7 +318,7 @@ create table if not exists public.admin_gemini_keys (
   key_fingerprint text not null unique,
   ciphertext text not null,
   iv text not null,
-  position integer not null default 1,
+  "position" integer not null default 1,
   is_enabled boolean not null default true,
   cooldown_until timestamptz,
   last_error_kind text,
@@ -331,7 +331,7 @@ create table if not exists public.admin_gemini_keys (
 );
 
 create index if not exists admin_gemini_keys_position_idx
-  on public.admin_gemini_keys (position, created_at);
+  on public.admin_gemini_keys ("position", created_at);
 
 alter table public.admin_gemini_keys enable row level security;
 revoke all on table public.admin_gemini_keys from anon, authenticated;
@@ -364,7 +364,7 @@ $$;
 
 create or replace function public.list_admin_gemini_keys()
 returns table (
-  id uuid, label text, masked text, position integer, is_enabled boolean,
+  id uuid, label text, masked text, "position" integer, is_enabled boolean,
   cooldown_until timestamptz, last_error_kind text, last_used_at timestamptz,
   last_success_at timestamptz, failure_count integer, success_count integer,
   created_at timestamptz, updated_at timestamptz
@@ -378,11 +378,11 @@ begin
     raise exception 'Admin only';
   end if;
   return query
-    select k.id, k.label, '••••' || k.masked_last4, k.position, k.is_enabled,
+    select k.id, k.label, '••••' || k.masked_last4, k."position", k.is_enabled,
            k.cooldown_until, k.last_error_kind, k.last_used_at, k.last_success_at,
            k.failure_count, k.success_count, k.created_at, k.updated_at
     from public.admin_gemini_keys k
-    order by k.position, k.created_at;
+    order by k."position", k.created_at;
 end;
 $$;
 
@@ -391,7 +391,7 @@ create or replace function public.upsert_admin_gemini_key(
   p_ciphertext text, p_iv text
 )
 returns table (
-  id uuid, label text, masked text, position integer, is_enabled boolean,
+  id uuid, label text, masked text, "position" integer, is_enabled boolean,
   cooldown_until timestamptz, last_error_kind text, last_used_at timestamptz,
   last_success_at timestamptz, failure_count integer, success_count integer,
   created_at timestamptz, updated_at timestamptz
@@ -413,13 +413,13 @@ begin
     raise exception 'Invalid encrypted key payload';
   end if;
   insert into public.admin_gemini_keys (
-    created_by, label, masked_last4, key_fingerprint, ciphertext, iv, position
+    created_by, label, masked_last4, key_fingerprint, ciphertext, iv, "position"
   )
   values (
     auth.uid(), left(coalesce(trim(p_label), ''), 60),
     right(coalesce(trim(p_masked_last4), '••••'), 4),
     trim(p_key_fingerprint), trim(p_ciphertext), trim(p_iv),
-    coalesce((select max(position) + 1 from public.admin_gemini_keys), 1)
+    coalesce((select max("position") + 1 from public.admin_gemini_keys), 1)
   )
   on conflict (key_fingerprint) do update
     set label = case when excluded.label <> '' then excluded.label else public.admin_gemini_keys.label end,
@@ -484,7 +484,7 @@ as $$
 begin
   if not public.is_approved_admin() then raise exception 'Admin only'; end if;
   update public.admin_gemini_keys k
-  set position = ordered.pos, updated_at = now()
+  set "position" = ordered.pos, updated_at = now()
   from (select id, row_number() over () as pos
         from unnest(coalesce(p_ids, array[]::uuid[])) as id) ordered
   where k.id = ordered.id;
@@ -496,17 +496,17 @@ $$;
 create or replace function public.get_admin_gemini_key_ciphertexts()
 returns table (
   id uuid, label text, masked text, ciphertext text, iv text,
-  position integer, cooldown_until timestamptz
+  "position" integer, cooldown_until timestamptz
 )
 language sql
 security definer
 set search_path = public
 as $$
   select k.id, k.label, '••••' || k.masked_last4, k.ciphertext, k.iv,
-         k.position, k.cooldown_until
+         k."position", k.cooldown_until
   from public.admin_gemini_keys k
   where k.is_enabled and public.is_approved_user()
-  order by k.position, k.created_at;
+  order by k."position", k.created_at;
 $$;
 
 create or replace function public.record_admin_gemini_key_result(
