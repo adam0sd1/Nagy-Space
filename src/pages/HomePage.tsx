@@ -113,8 +113,9 @@ export const HomePage: React.FC = () => {
   const portalGlowRef = useRef<HTMLDivElement | null>(null);
   const portalFlashRef = useRef<HTMLDivElement | null>(null);
   const planetRef = useRef<HTMLDivElement | null>(null);
-  const islandRef = useRef<HTMLDivElement | null>(null);
-  const meteorRef = useRef<HTMLDivElement | null>(null);
+  const domeRef = useRef<HTMLDivElement | null>(null);
+  const leftIslandRef = useRef<HTMLDivElement | null>(null);
+  const nearIslandRef = useRef<HTMLDivElement | null>(null);
   const roomInputRef = useRef<HTMLInputElement | null>(null);
   const hintDismissedRef = useRef(false);
 
@@ -126,9 +127,9 @@ export const HomePage: React.FC = () => {
     return () => mq.removeEventListener('change', fn);
   }, []);
 
-  /* Preload AI PNG foreground layers so scroll never flashes. */
+  /* Preload user cutout layers so scroll never flashes. */
   useEffect(() => {
-    ['/layer-planet.png', '/layer-island.png', '/layer-meteor.png'].forEach((src) => {
+    ['/scene-user-bg.jpg', '/user-island-dome.png', '/user-island-left.png', '/user-island-near.png', '/user-planet.png'].forEach((src) => {
       const img = new Image();
       img.src = src;
     });
@@ -211,46 +212,32 @@ export const HomePage: React.FC = () => {
         heroCopyRef.current.style.pointerEvents = p > 0.12 ? 'none' : 'auto';
       }
       if (heroChipsRef.current) heroChipsRef.current.style.opacity = String(Math.max(0, 1 - p * 2.2));
-      /* AI PNG foreground layers: camera flies INTO the portal, so
-         planet (LEFT, closer) and island (RIGHT, slightly farther)
-         move OPPOSITE — growing and passing beside the camera,
-         exiting their side edges before portal entry. Planet is
-         faster/larger parallax; island slower. Reverse reverses. */
-      if (planetRef.current) {
-        const q = Math.min(1, p / 0.85);
+      /* User cutout layers (exact elements from original scene):
+         camera flies INTO portal, foreground layers pass beside it
+         at depth speeds — near island fastest, dome slowest.
+         Blur/fade near exits; reverse scroll reverses all. */
+      const passBy = (
+        el: HTMLDivElement | null, exitP: number,
+        x0: number, dx: number, y0: number, dy: number,
+        maxScale: number, rot: number, parX: number, parY: number,
+      ) => {
+        if (!el) return;
+        const q = Math.min(1, p / exitP);
         const qe = q * q * (3 - 2 * q);
-        const px = 17 - 42 * Math.pow(q, 1.6);
-        const py = 69 + 32 * Math.pow(q, 1.5);
-        const ps = 1 + 3.2 * Math.pow(q, 2.2);
-        planetRef.current.style.transform =
-          `translate3d(calc(${px}vw - 50% + var(--px,0) * -22px), calc(${py}dvh - 50% + var(--py,0) * -15px), 0) rotate(${-2 - 8 * qe}deg) scale(${ps})`;
-        planetRef.current.style.opacity = String(q < 0.72 ? 1 : Math.max(0, 1 - (q - 0.72) / 0.28));
-        planetRef.current.style.filter = q > 0.65 ? `blur(${(q - 0.65) * 18}px) brightness(${1 + (q - 0.65) * 0.6})` : 'drop-shadow(0 24px 44px rgba(0,0,0,.55))';
-      }
-      if (islandRef.current) {
-        const q = Math.min(1, p / 0.92);
-        const qe = q * q * (3 - 2 * q);
-        const ix = 86 + 38 * Math.pow(q, 1.55);
-        const iy = 65 + 30 * Math.pow(q, 1.5);
-        const is = 1 + 2.1 * Math.pow(q, 2.1);
-        islandRef.current.style.transform =
-          `translate3d(calc(${ix}vw - 50% + var(--px,0) * -14px), calc(${iy}dvh - 50% + var(--py,0) * -10px), 0) rotate(${2 + 6 * qe}deg) scale(${is})`;
-        islandRef.current.style.opacity = String(q < 0.76 ? 1 : Math.max(0, 1 - (q - 0.76) / 0.24));
-        islandRef.current.style.filter = q > 0.68 ? `blur(${(q - 0.68) * 16}px) brightness(${1 + (q - 0.68) * 0.55})` : 'drop-shadow(0 24px 44px rgba(0,0,0,.55))';
-      }
-      /* Meteor PNG: scroll-driven only, crosses LEFT -> RIGHT with a
-         slight downward diagonal across p 0.08..0.75. */
-      if (meteorRef.current) {
-        const mp = Math.max(0, Math.min(1, (p - 0.08) / 0.67));
-        const mx = -38 + 148 * mp;
-        const my = 6 + 20 * mp;
-        const fadeIn = Math.min(1, mp / 0.14);
-        const fadeOut = Math.min(1, (1 - mp) / 0.16);
-        const fade = Math.min(fadeIn, fadeOut);
-        meteorRef.current.style.transform =
-          `translate3d(${mx}vw, ${my}dvh, 0) rotate(8deg) scale(${1 + mp * 0.45})`;
-        meteorRef.current.style.opacity = String(fade * fade * (3 - 2 * fade));
-      }
+        const x = x0 + dx * Math.pow(q, 1.55);
+        const y = y0 + dy * Math.pow(q, 1.5);
+        const sc = 1 + (maxScale - 1) * Math.pow(q, 2.15);
+        el.style.transform =
+          `translate3d(calc(${x}vw - 50% + var(--px,0) * ${parX}px), calc(${y}dvh - 50% + var(--py,0) * ${parY}px), 0) rotate(${rot * qe}deg) scale(${sc})`;
+        el.style.opacity = String(q < 0.72 ? 1 : Math.max(0, 1 - (q - 0.72) / 0.28));
+        el.style.filter = q > 0.65
+          ? `blur(${(q - 0.65) * 18}px) brightness(${1 + (q - 0.65) * 0.6})`
+          : 'drop-shadow(0 24px 44px rgba(0,0,0,.55))';
+      };
+      passBy(nearIslandRef.current, 0.7, 94, 32, 78, 36, 3.5, 5, -30, -20);
+      passBy(leftIslandRef.current, 0.8, 6, -36, 55, 30, 3, -6, -22, -15);
+      passBy(domeRef.current, 0.9, 78, 42, 58, 28, 2.4, 3, -14, -10);
+      passBy(planetRef.current, 0.85, 35, -46, 57, 38, 6, -8, -18, -12);
       if (p > 0.02 && !hintDismissedRef.current) { hintDismissedRef.current = true; setHintDismissed(true); }
       if (portalGlowRef.current) {
         const pulse = 0.55 + 0.45 * Math.sin(time * 0.0022);
@@ -735,7 +722,7 @@ export const HomePage: React.FC = () => {
         {/* Portal background: scales up as camera enters */}
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           <div ref={portalBgRef} className="absolute -inset-[3%] will-change-transform" style={{ transformOrigin: '50% 44%' }}>
-            <img src="/scene-portal-clean.webp" alt="" className="h-full w-full object-cover" style={{ objectPosition: 'center 44%' }} />
+            <img src="/scene-user-bg.jpg" alt="" className="h-full w-full object-cover" style={{ objectPosition: 'center 44%' }} />
           </div>
           <div className="absolute inset-0 bg-gradient-to-b from-[#050A18]/62 via-transparent to-[#050A18]/82" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_46%,rgba(5,10,24,.66)_100%)]" />
@@ -743,25 +730,30 @@ export const HomePage: React.FC = () => {
             style={{ transform: 'translate(-50%,-50%)', background: 'radial-gradient(circle, rgba(125,211,252,.5) 0%, rgba(56,189,248,.22) 42%, transparent 70%)', opacity: .5 }} />
         </div>
         <Orbits className="left-1/2 top-[44%] z-[1] h-[min(105vmin,820px)] w-[min(105vmin,820px)] -translate-x-1/2 -translate-y-1/2 opacity-60" />
-        {/* AI PNG cutout layers (same model as background):
-            portal bg (back) -> island RIGHT -> planet LEFT (closer)
-            -> meteor -> chips (z-20) / copy (z-[18]).
-            Transforms driven by portal progress in rAF loop;
-            static at rest / under reduced motion. */}
-        <div ref={islandRef} aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 z-[12] aspect-[1287/1550] w-[min(27vmin,280px)] will-change-transform"
-          style={{ transform: 'translate3d(calc(86vw - 50%), calc(65dvh - 50%), 0) rotate(2deg)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
-          <img src="/layer-island.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
-        </div>
+        {/* User cutout layers from original scene, depth order:
+            bg portal -> planet -> dome island RIGHT -> left island
+            -> near rocky island bottom-right (closest)
+            -> copy z-[18] -> chips z-20. Meteor is in the bg.
+            Transforms driven by portal progress in rAF loop. */}
         <div ref={planetRef} aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 z-[15] aspect-[1369/819] w-[min(39vmin,408px)] will-change-transform"
-          style={{ transform: 'translate3d(calc(17vw - 50%), calc(69dvh - 50%), 0) rotate(-2deg)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
-          <img src="/layer-planet.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
+          className="pointer-events-none absolute left-0 top-0 z-[10] aspect-square w-[54px] will-change-transform"
+          style={{ transform: 'translate3d(calc(35vw - 50%), calc(57dvh - 50%), 0)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
+          <img src="/user-planet.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
         </div>
-        <div ref={meteorRef} aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 z-[16] aspect-[1591/927] w-[min(360px,58vw)] will-change-transform"
-          style={{ transform: 'translate3d(-38vw, 6dvh, 0) rotate(8deg)', opacity: 0 }}>
-          <img src="/layer-meteor.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
+        <div ref={domeRef} aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 z-[12] aspect-[939/660] w-[min(38vmin,420px)] will-change-transform"
+          style={{ transform: 'translate3d(calc(78vw - 50%), calc(58dvh - 50%), 0)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
+          <img src="/user-island-dome.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
+        </div>
+        <div ref={leftIslandRef} aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 z-[14] aspect-[252/405] w-[min(24vmin,260px)] will-change-transform"
+          style={{ transform: 'translate3d(calc(6vw - 50%), calc(55dvh - 50%), 0)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
+          <img src="/user-island-left.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
+        </div>
+        <div ref={nearIslandRef} aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 z-[16] aspect-[254/355] w-[min(26vmin,300px)] will-change-transform"
+          style={{ transform: 'translate3d(calc(94vw - 50%), calc(78dvh - 50%), 0)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
+          <img src="/user-island-near.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
         </div>
         {/* Chips balanced on BOTH sides (2 right, 2 left),
             staggered heights, static. */}
