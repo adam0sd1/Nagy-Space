@@ -1,4 +1,76 @@
-import { GoogleGenAI, ThinkingLevel, Type, type GenerateContentResponse } from "@google/genai";
+import { GoogleGenAI, Modality, ThinkingLevel, Type, type GenerateContentResponse } from "@google/genai";
+import {
+  classifyGeminiKeyError,
+  createGeminiClient,
+  getGeminiKeyPoolStatus,
+  maskGeminiKey,
+  parseGeminiKeys,
+  resolveGeminiKeyPool,
+  resolvePersonalKeyEntries,
+  runWithGeminiKeyRotation,
+  type GeminiKeyEntry,
+} from "./gemini-keys.js";
+import {
+  loadAdminGeminiKeyEntries,
+  loadUserGeminiKeyEntries,
+  recordUserGeminiKeyResult,
+} from "./user-gemini-keys.js";
+
+export { getGeminiKeyPoolStatus };
+
+export interface GeminiRequestAuth {
+  /** Legacy browser-stored personal key(s) from x-gemini-api-key header. */
+  overrideKey?: string;
+  /** Supabase JWT of the signed-in teacher/student/admin, when present. */
+  authToken?: string;
+}
+
+export const GEMINI_TRIAL_EXHAUSTED_MESSAGE =
+  "Σ خلصت مفاتيح التجربة المجانية بتاعة المنصة دلوقتي. عشان تكمل استخدام مميزات الذكاء الاصطناعي، دخّل مفاتيح Gemini بتاعتك من «الإعدادات ← مفاتيح سيجما Σ» — تقدر تضيف أكتر من مفتاح وهيتبدلوا تلقائيًا لما واحد يخلص.";
+
+interface ResolvedEntries {
+  entries: GeminiKeyEntry[];
+  hasOwnKeys: boolean;
+  hasAdminKeys: boolean;
+}
+
+/**
+ * Key priority for every AI feature:
+ * 1) admin shared trial pool, 2) the user's own stored keys,
+ * 3) legacy browser personal key, 4) platform env fallback.
+ */
+async function resolveGeminiEntries(auth: GeminiRequestAuth): Promise<ResolvedEntries> {
+  const jwt = (auth.authToken || "").trim();
+  const [adminEntries, userEntries] = jwt
+    ? await Promise.all([loadAdminGeminiKeyEntries(jwt), loadUserGeminiKeyEntries(jwt)])
+    : [[], []];
+  const personalEntries = resolvePersonalKeyEntries(auth.overrideKey);
+  return {
+    entries: [...adminEntries, ...userEntries, ...personalEntries, ...resolveGeminiKeyPool()],
+    hasOwnKeys: userEntries.length > 0 || personalEntries.length > 0,
+    hasAdminKeys: adminEntries.length > 0,
+  };
+}
+
+function recorderFor(auth: GeminiRequestAuth) {
+  const jwt = (auth.authToken || "").trim();
+  return (entry: GeminiKeyEntry, success: boolean, kind: any, cooldownSeconds: number) =>
+    recordUserGeminiKeyResult(jwt, entry, success, kind, cooldownSeconds);
+}
+
+/** Map a final failure, prompting for own keys when the trial pool is done. */
+function mapFinalGeminiError(err: unknown, resolved: ResolvedEntries): ServiceResult {
+  const kind = classifyGeminiKeyError(err);
+  const missing = extractErrorMessage(err) === "GEMINI_API_KEY_MISSING";
+  if ((missing || kind !== "other") && !resolved.hasOwnKeys) {
+    return {
+      status: 429,
+      body: { error: GEMINI_TRIAL_EXHAUSTED_MESSAGE, code: "GEMINI_TRIAL_EXHAUSTED" },
+    };
+  }
+  return mapGeminiError(err);
+}
+
 
 export type AssistMode =
   | "markdown"
@@ -34,37 +106,6 @@ export interface AssistBody {
 export interface ServiceResult {
   status: number;
   body: Record<string, unknown>;
-}
-
-export function resolveServerGeminiKey(overrideKey?: string): string {
-  const candidates = [
-    overrideKey,
-    process.env.GEMINI_API_KEY,
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-    process.env.GOOGLE_API_KEY,
-  ];
-  for (const raw of candidates) {
-    const clean = typeof raw === "string" ? raw.trim() : "";
-    if (clean && clean !== "MY_GEMINI_API_KEY") {
-      return clean;
-    }
-  }
-  return "";
-}
-
-export function getAiClient(overrideKey?: string): GoogleGenAI {
-  const apiKey = resolveServerGeminiKey(overrideKey);
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY_MISSING");
-  }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        "User-Agent": "aistudio-build",
-      },
-    },
-  });
 }
 
 function asTrimmedString(val: unknown, maxLen: number): string {
@@ -151,6 +192,22 @@ async function generateWithFallback(
   throw lastErr instanceof Error ? lastErr : new Error(extractErrorMessage(lastErr));
 }
 
+async function generateWithRotation(
+  resolved: ResolvedEntries,
+  auth: GeminiRequestAuth,
+  models: string[],
+  buildParams: (model: string, allowThinking: boolean) => {
+    contents: any;
+    config?: Record<string, any>;
+  }
+): Promise<GenerateContentResponse> {
+  return runWithGeminiKeyRotation(
+    resolved.entries,
+    (ai) => generateWithFallback(ai, models, buildParams),
+    recorderFor(auth)
+  );
+}
+
 function mapGeminiError(err: unknown): ServiceResult {
   const message = extractErrorMessage(err);
   if (message === "GEMINI_API_KEY_MISSING") {
@@ -195,29 +252,48 @@ function mapGeminiError(err: unknown): ServiceResult {
 }
 
 export async function handleGeminiTestKeyRequest(candidateKey: string): Promise<ServiceResult> {
-  try {
-    const clean = (candidateKey || "").trim();
-    if (!clean) {
-      return { status: 400, body: { ok: false, error: "أدخل مفتاح Gemini API أولاً." } };
-    }
-    const ai = getAiClient(clean);
-    await generateWithFallback(ai, FAST_MODELS, () => ({
-      contents: "Reply with OK",
-    }));
-    return { status: 200, body: { ok: true } };
-  } catch (err) {
-    const mapped = mapGeminiError(err);
-    return {
-      status: mapped.status,
-      body: { ok: false, ...mapped.body },
-    };
+  const keys = parseGeminiKeys(candidateKey);
+  if (keys.length === 0) {
+    return { status: 400, body: { ok: false, error: "أدخل مفتاح Gemini API أولاً." } };
   }
+  const results: Array<{ masked: string; ok: boolean; errorKind?: string }> = [];
+  for (const key of keys) {
+    try {
+      const ai = createGeminiClient(key);
+      await generateWithFallback(ai, FAST_MODELS, () => ({ contents: "Reply with OK" }));
+      results.push({ masked: maskGeminiKey(key), ok: true });
+    } catch (err) {
+      results.push({
+        masked: maskGeminiKey(key),
+        ok: false,
+        errorKind: classifyGeminiKeyError(err),
+      });
+    }
+  }
+  const passed = results.filter((r) => r.ok).length;
+  if (passed === results.length) {
+    return { status: 200, body: { ok: true, tested: results.length, passed, keys: results } };
+  }
+  return {
+    status: passed > 0 ? 200 : 400,
+    body: {
+      ok: passed > 0,
+      tested: results.length,
+      passed,
+      keys: results,
+      error:
+        passed > 0
+          ? `اشتغل ${passed} من ${results.length} مفتاح. راجع المفاتيح اللي ما اشتغلتش.`
+          : "المفاتيح دي ما اشتغلتش. تأكد منها أو جرّب مفاتيح تانية.",
+    },
+  };
 }
 
 export async function handleGeminiAssistRequest(
   rawBody: unknown,
-  overrideKey?: string
+  auth: GeminiRequestAuth = {}
 ): Promise<ServiceResult> {
+  const resolved = await resolveGeminiEntries(auth);
   try {
     const body = (rawBody && typeof rawBody === "object" ? rawBody : {}) as AssistBody;
     const mode =
@@ -251,13 +327,11 @@ export async function handleGeminiAssistRequest(
       imagePart = { inlineData: { mimeType, data: cleanB64 } };
     }
 
-    const ai = getAiClient(overrideKey);
-
     if (mode === "suggest_title") {
       if (!context) {
         return { status: 400, body: { error: "لا يوجد محتوى كافٍ لاقتراح عنوان." } };
       }
-      const response = await generateWithFallback(ai, FAST_MODELS, (model, allowThinking) => ({
+      const response = await generateWithRotation(resolved, auth, FAST_MODELS, (model, allowThinking) => ({
         contents: `اقترح عنواناً قصيراً وواضحاً (من 2 إلى 5 كلمات فقط، بدون علامات تنصيص أو ترقيم) للوحة بيضاء تحتوي على:\n${context}`,
         config: {
           ...(allowThinking && model === "gemini-3.5-flash-lite"
@@ -278,7 +352,7 @@ export async function handleGeminiAssistRequest(
         return { status: 400, body: { error: "أدخل النص المراد تحسينه." } };
       }
       const instruction = style || "improve";
-      const response = await generateWithFallback(ai, FAST_MODELS, (model, allowThinking) => ({
+      const response = await generateWithRotation(resolved, auth, FAST_MODELS, (model, allowThinking) => ({
         contents: `المطلوب (${instruction}):\n${prompt || context}`,
         config: {
           ...(allowThinking && model === "gemini-3.5-flash-lite"
@@ -301,7 +375,7 @@ export async function handleGeminiAssistRequest(
       }
       const taskNote =
         prompt || "أصلح أي أخطاء في صياغة Mermaid أو KaTeX أو Markmap وحسّن تنسيق Markdown دون تغيير المعنى.";
-      const response = await generateWithFallback(ai, PRIMARY_MODELS, (_model, allowThinking) => ({
+      const response = await generateWithRotation(resolved, auth, PRIMARY_MODELS, (_model, allowThinking) => ({
         contents: `التعليمات: ${taskNote}\n\nالمحتوى الحالي:\n${context}`,
         config: {
           ...(allowThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
@@ -338,7 +412,7 @@ export async function handleGeminiAssistRequest(
           .join("\n\n"),
       });
 
-      const response = await generateWithFallback(ai, PRIMARY_MODELS, (_model, allowThinking) => ({
+      const response = await generateWithRotation(resolved, auth, PRIMARY_MODELS, (_model, allowThinking) => ({
         contents: { parts },
         config: {
           ...(allowThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
@@ -366,7 +440,7 @@ export async function handleGeminiAssistRequest(
           .join("\n\n"),
       });
 
-      const response = await generateWithFallback(ai, PRIMARY_MODELS, (_model, allowThinking) => ({
+      const response = await generateWithRotation(resolved, auth, PRIMARY_MODELS, (_model, allowThinking) => ({
         contents: { parts },
         config: {
           // LOW, not MEDIUM: MEDIUM on the primary model exceeded the 60s
@@ -395,7 +469,7 @@ export async function handleGeminiAssistRequest(
         .join("\n\n"),
     });
 
-    const response = await generateWithFallback(ai, PRIMARY_MODELS, (_model, allowThinking) => ({
+    const response = await generateWithRotation(resolved, auth, PRIMARY_MODELS, (_model, allowThinking) => ({
       contents: { parts },
       config: {
         ...(allowThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
@@ -449,7 +523,7 @@ export async function handleGeminiAssistRequest(
     const parsed = parseJsonSafe(response.text ?? "{}");
     return { status: 200, body: { diagram: parsed } };
   } catch (err) {
-    return mapGeminiError(err);
+    return mapFinalGeminiError(err, resolved);
   }
 }
 
@@ -482,8 +556,9 @@ function makeClientSafeId(prefix: string, idx: number): string {
 
 export async function handleGeminiGenerateQuestionsRequest(
   rawBody: unknown,
-  overrideKey?: string
+  auth: GeminiRequestAuth = {}
 ): Promise<ServiceResult> {
+  const resolved = await resolveGeminiEntries(auth);
   try {
     const body = (rawBody && typeof rawBody === "object" ? rawBody : {}) as GenerateQuestionsBody;
     const topic = asTrimmedString(body.topic, 12000);
@@ -508,7 +583,6 @@ export async function handleGeminiGenerateQuestionsRequest(
       : [];
     const types = requestedTypes.length ? requestedTypes : ["mcq_single", "true_false", "fill_blank", "short_answer"];
 
-    const ai = getAiClient(overrideKey);
 
     const langInstruction =
       language === "en"
@@ -532,7 +606,7 @@ export async function handleGeminiGenerateQuestionsRequest(
       .filter(Boolean)
       .join("\n");
 
-    const response = await generateWithFallback(ai, PRIMARY_MODELS, (_model, allowThinking) => ({
+    const response = await generateWithRotation(resolved, auth, PRIMARY_MODELS, (_model, allowThinking) => ({
       contents: promptText,
       config: {
         ...(allowThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
@@ -754,6 +828,69 @@ export async function handleGeminiGenerateQuestionsRequest(
 
     return { status: 200, body: { questions: normalized } };
   } catch (err) {
-    return mapGeminiError(err);
+    return mapFinalGeminiError(err, resolved);
+  }
+}
+
+/**
+ * Gemini TTS (Arabic/Egyptian voice for the AI agent), same key priority and
+ * rotation as every other AI feature. Returns base64 PCM audio + mime type;
+ * the client/agent wraps it into a playable/virtual-mic track.
+ */
+export async function handleGeminiTtsRequest(
+  rawBody: unknown,
+  auth: GeminiRequestAuth = {}
+): Promise<ServiceResult> {
+  const resolved = await resolveGeminiEntries(auth);
+  try {
+    const body = (rawBody && typeof rawBody === "object" ? rawBody : {}) as Record<string, unknown>;
+    const text = asTrimmedString(body.text, 4000);
+    if (!text) return { status: 400, body: { error: "اكتب النص المطلوب نطقه أولاً." } };
+    const voiceName = asTrimmedString(body.voiceName, 60) || "Kore";
+    const style = asTrimmedString(body.style, 300);
+    const model =
+      asTrimmedString(body.model, 80) ||
+      (process.env.GEMINI_TTS_MODEL || "").trim() ||
+      "gemini-2.5-flash-preview-tts";
+    const prompt = style
+      ? `${style}\n\nSay the following in Egyptian Arabic, naturally and warmly:\n${text}`
+      : `Say the following in Egyptian Arabic, naturally and warmly:\n${text}`;
+    const response = await runWithGeminiKeyRotation(
+      resolved.entries,
+      async (ai) =>
+        Promise.race([
+          ai.models.generateContent({
+            model,
+            contents: prompt,
+            config: {
+              responseModalities: [Modality.AUDIO],
+              speechConfig: {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName } },
+              },
+            },
+          }),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error("GEMINI_ATTEMPT_TIMEOUT")), 45000)
+          ),
+        ]),
+      recorderFor(auth)
+    );
+    const part: any = (response as any)?.candidates?.[0]?.content?.parts?.find(
+      (p: any) => p?.inlineData?.data
+    );
+    if (!part?.inlineData?.data) {
+      return { status: 502, body: { error: "Σ ما وصلناش صوت من Gemini، جرّب تاني." } };
+    }
+    return {
+      status: 200,
+      body: {
+        audioBase64: part.inlineData.data,
+        mimeType: part.inlineData.mimeType || "audio/L16;codec=pcm;rate=24000",
+        model,
+        voiceName,
+      },
+    };
+  } catch (err) {
+    return mapFinalGeminiError(err, resolved);
   }
 }

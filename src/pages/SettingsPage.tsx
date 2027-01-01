@@ -10,6 +10,7 @@ import {
 } from '../core/media-permissions';
 import { getMediaPrefs, saveMediaPrefs } from '../core/storage';
 import { OrbitShell, OrbitKicker } from '../components/OrbitShell';
+import { GeminiKeysSettings } from '../components/GeminiKeysSettings';
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../state/auth';
 import {
@@ -20,7 +21,7 @@ import {
 } from '../lib/classroom-helpers';
 import type { GroupScheduleSlot } from '../types/classroom';
 
-type SettingsTab = 'av' | 'board';
+type SettingsTab = 'av' | 'board' | 'ai';
 
 
 interface MyGroup {
@@ -551,10 +552,22 @@ export const SettingsPage: React.FC = () => {
               <Sliders className="h-4 w-4" />
               <span>سبورتي وأدواتي</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('ai')}
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 text-sm font-bold transition-colors cursor-pointer ${
+                activeTab === 'ai' ? 'bg-[#2E7CF6] text-white' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
+              }`}
+            >
+              <KeyRound className="h-4 w-4" />
+              <span>مفاتيح سيجما Σ</span>
+            </button>
           </div>
         </div>
 
-        {activeTab === 'av' ? (
+        {activeTab === 'ai' ? (
+          <GeminiKeysSettings scope="own" />
+        ) : activeTab === 'av' ? (
           <div className="space-y-6">
             <MyGroupsSection />
             {deviceErr && (

@@ -36,6 +36,7 @@ import {
   X
 } from 'lucide-react';
 import { AssignmentsManager } from '../components/AssignmentsManager';
+import { GeminiKeysSettings } from '../components/GeminiKeysSettings';
 import { CouponsManager } from '../components/CouponsManager';
 import { GroupScheduleEditor } from '../components/GroupScheduleEditor';
 import { QuestionBanksManager } from '../components/QuestionBanksManager';
@@ -91,7 +92,8 @@ type AdminTabId =
   | 'banks'
   | 'calendar'
   | 'coupons'
-  | 'reports';
+  | 'reports'
+  | 'ai';
 
 interface AdminGroupMemberLite {
   id: string;
@@ -1149,7 +1151,8 @@ export const AdminDashboard: React.FC = () => {
     { id: 'banks', label: 'ميدان التدريب', count: banksCount, icon: Database },
     { id: 'calendar', label: 'التقويم الأسبوعي', count: countRollingWeekItems(sessions, groups), icon: CalendarDays },
     { id: 'coupons', label: 'الكوبونات', count: coupons.length, icon: Ticket },
-    { id: 'reports', label: 'تقارير الطلاب', count: adminReportRows.length, icon: BarChart3 }
+    { id: 'reports', label: 'تقارير الطلاب', count: adminReportRows.length, icon: BarChart3 },
+    { id: 'ai', label: 'مفاتيح سيجما Σ', count: 0, icon: KeyRound }
   ];
 
   return (
@@ -2407,6 +2410,9 @@ export const AdminDashboard: React.FC = () => {
                   teachers={teachers}
                 />
               )}
+
+              {/* Tab: مفاتيح التجربة العامة لسيجما (Admin) */}
+              {activeTab === 'ai' && <GeminiKeysSettings scope="admin" />}
 
               {/* Tab: تقارير وتحليلات الطلاب (Admin) */}
               {activeTab === 'reports' && (

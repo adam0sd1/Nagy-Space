@@ -561,12 +561,12 @@ function tabGeneral(c: HTMLElement): void {
   const keyTitle = el(
     'div',
     { class: 'nb-apikey-title' },
-    `${ic('sparkle', 16)}<b>مفتاح Gemini API لذكاء السبورة</b>`
+    `${ic('sparkle', 16)}<b>مفاتيح Gemini لسيجما (Σ)</b>`
   );
   const statusBadge = el(
     'span',
     { class: 'nb-apikey-badge' + (savedKey ? ' ok' : '') },
-    savedKey ? 'مفتاح شخصي مُفعّل' : 'افتراضي (مفتاح الخادم)'
+    savedKey ? 'مفتاح محلي مُفعّل' : 'مفاتيح التجربة ثم مفاتيحك'
   );
   keyHead.append(keyTitle, statusBadge);
 
@@ -575,7 +575,7 @@ function tabGeneral(c: HTMLElement): void {
     type: 'password',
     class: 'nb-apikey-input',
     value: savedKey,
-    placeholder: 'AIzaSy... (اتركه فارغاً لاستخدام مفتاح الخادم الافتراضي)',
+    placeholder: 'AIzaSy... (اختياري — الأفضل تضيف مفاتيحك من الإعدادات ← مفاتيح سيجما Σ)',
     autocomplete: 'off',
     spellcheck: 'false'
   }) as HTMLInputElement;
@@ -597,7 +597,7 @@ function tabGeneral(c: HTMLElement): void {
 
   const feedback = el('div', { class: 'nb-apikey-fb', style: 'display:none' });
   const setStatus = (hasKey: boolean) => {
-    statusBadge.textContent = hasKey ? 'مفتاح شخصي مُفعّل' : 'افتراضي (مفتاح الخادم)';
+    statusBadge.textContent = hasKey ? 'مفتاح محلي مُفعّل' : 'مفاتيح التجربة ثم مفاتيحك';
     statusBadge.classList.toggle('ok', hasKey);
   };
   const showFeedback = (msg: string, kind: 'ok' | 'err') => {
@@ -611,7 +611,7 @@ function tabGeneral(c: HTMLElement): void {
     setPersonalGeminiKey(val);
     setStatus(!!val);
     if (val) {
-      showFeedback('تم حفظ مفتاح Gemini API في متصفحك بنجاح.', 'ok');
+      showFeedback('تم حفظ المفتاح محليًا في متصفحك. للحفظ المشفر على حسابك واستخدامه من أي جهاز، ضيفه من «الإعدادات ← مفاتيح سيجما Σ».', 'ok');
       toast('تم حفظ مفتاح Gemini API', 'ok');
     } else {
       showFeedback('تم تفريغ المفتاح الشخصي وسيُستخدم مفتاح الخادم الافتراضي.', 'ok');
@@ -662,7 +662,7 @@ function tabGeneral(c: HTMLElement): void {
     `<li>اضغط على زر <b>Create API key</b> ثم اختر مشروعاً أو أنشئ مشروعاً جديداً.</li>` +
     `<li>انسخ المفتاح الذي يبدأ بـ <code>AIza...</code> والصقه في المربع أعلاه ثم اضغط <b>حفظ</b> أو <b>اختبار</b>.</li>` +
     `</ol>` +
-    `<div class="nb-apikey-priv">${ic('shield', 13)}<span>يُحفظ مفتاحك محلياً في متصفحك فقط ويُمرَّر عبر خادم التطبيق الآمن عند استخدام ميزات الذكاء الاصطناعي.</span></div>`;
+    `<div class="nb-apikey-priv">${ic('shield', 13)}<span>الأفضل: ضيف مفاتيحك من «الإعدادات ← مفاتيح سيجما Σ» عشان تتحفظ مشفرة على حسابك وتشتغل من أي جهاز وتتبدل تلقائيًا لما حصتها تخلص. المفتاح هنا محلي في متصفحك بس.</span></div>`;
 
   keyCard.append(keyHead, keyRow, feedback, guide);
   c.appendChild(keyCard);

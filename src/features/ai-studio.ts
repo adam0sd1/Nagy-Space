@@ -121,6 +121,16 @@ export async function testPersonalGeminiKey(candidateKey: string): Promise<{ ok:
 export async function callGeminiAssist(payload: Record<string, any>): Promise<any> {
   const personalKey = getPersonalGeminiKey();
   const extraHeaders: Record<string, string> = personalKey ? { 'x-gemini-api-key': personalKey } : {};
+  // Auth token lets the server load admin trial keys + this user's own
+  // stored keys (in that order) for rotation.
+  if (isSupabaseConfigured() && supabase) {
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (data?.session?.access_token) {
+        extraHeaders.Authorization = `Bearer ${data.session.access_token}`;
+      }
+    } catch { /* anonymous: platform fallback only */ }
+  }
   let serverErr: Error | null = null;
 
   // 1. Primary server proxy path (/api/gemini/assist handled by server.ts)
@@ -146,8 +156,17 @@ export async function callGeminiAssist(payload: Record<string, any>): Promise<an
       )
     );
     // Fall back to the Supabase Edge Function when the server route/key is
-    // unavailable or failing (non-JSON, 404/405/5xx); definitive errors throw.
-    if (data && res.status < 500 && res.status !== 404 && res.status !== 405) {
+    // unavailable or failing (non-JSON, 404/405/5xx) or its key pool is
+    // exhausted (429/403 — the edge pool rotates separately). A trial-
+    // exhausted prompt is definitive only after the edge also fails.
+    if (
+      data &&
+      res.status < 500 &&
+      res.status !== 404 &&
+      res.status !== 405 &&
+      res.status !== 429 &&
+      res.status !== 403
+    ) {
       throw serverErr;
     }
   } catch (err: unknown) {

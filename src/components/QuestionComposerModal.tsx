@@ -430,9 +430,16 @@ export const QuestionComposerModal: React.FC<QuestionComposerModalProps> = ({
     setAiLoading(true);
     setAiGenerated([]);
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      try {
+        const { data } = supabase ? await supabase.auth.getSession() : { data: null };
+        if (data?.session?.access_token) {
+          headers.Authorization = `Bearer ${data.session.access_token}`;
+        }
+      } catch { /* anonymous: platform fallback only */ }
       const res = await fetch('/api/gemini/generate-questions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           topic: aiTopic.trim(),
           subject: aiSubject.trim() || 'عام',

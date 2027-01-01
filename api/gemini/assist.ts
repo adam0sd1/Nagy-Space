@@ -24,7 +24,12 @@ export default async function handler(req: ServerlessRequest, res: ServerRespons
     const body = await readJsonBody(req);
     const rawHeaderKey = req.headers["x-gemini-api-key"];
     const headerKey = typeof rawHeaderKey === "string" ? rawHeaderKey : "";
-    const result = await handleGeminiAssistRequest(body, headerKey);
+    const rawAuth = req.headers["authorization"];
+    const authToken =
+      typeof rawAuth === "string" && /^Bearer\s+/i.test(rawAuth)
+        ? rawAuth.replace(/^Bearer\s+/i, "").trim()
+        : "";
+    const result = await handleGeminiAssistRequest(body, { overrideKey: headerKey, authToken });
     sendJson(res, result.status, result.body);
   } catch (err) {
     // Log details server-side only; clients always get friendly Arabic JSON.

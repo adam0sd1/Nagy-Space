@@ -4,8 +4,10 @@ import path from "path";
 import {
   handleGeminiAssistRequest,
   handleGeminiGenerateQuestionsRequest,
-  handleGeminiTestKeyRequest
+  handleGeminiTestKeyRequest,
+  handleGeminiTtsRequest
 } from "./server/gemini-service";
+import { handleGeminiKeysRequest } from "./server/gemini-keys-handler";
 
 function resolvePort(): number {
   const args = process.argv.slice(2);
@@ -43,15 +45,40 @@ app.post("/api/gemini/test-key", async (req, res) => {
   res.status(result.status).json(result.body);
 });
 
-app.post("/api/gemini/assist", async (req, res) => {
+function geminiAuth(req: any) {
   const headerKey = typeof req.headers["x-gemini-api-key"] === "string" ? req.headers["x-gemini-api-key"] : "";
-  const result = await handleGeminiAssistRequest(req.body, headerKey);
+  const rawAuth = typeof req.headers["authorization"] === "string" ? req.headers["authorization"] : "";
+  const authToken = /^Bearer\s+/i.test(rawAuth) ? rawAuth.replace(/^Bearer\s+/i, "").trim() : "";
+  return { overrideKey: headerKey, authToken };
+}
+
+app.post("/api/gemini/assist", async (req, res) => {
+  const result = await handleGeminiAssistRequest(req.body, geminiAuth(req));
   res.status(result.status).json(result.body);
 });
 
 app.post("/api/gemini/generate-questions", async (req, res) => {
-  const headerKey = typeof req.headers["x-gemini-api-key"] === "string" ? req.headers["x-gemini-api-key"] : "";
-  const result = await handleGeminiGenerateQuestionsRequest(req.body, headerKey);
+  const result = await handleGeminiGenerateQuestionsRequest(req.body, geminiAuth(req));
+  res.status(result.status).json(result.body);
+});
+
+app.post("/api/gemini/tts", async (req, res) => {
+  const auth = geminiAuth(req);
+  if (!auth.authToken && !auth.overrideKey) {
+    res.status(401).json({ error: "Σ سجّل دخولك الأول عشان تستخدم صوت سيجما (Σ)." });
+    return;
+  }
+  const result = await handleGeminiTtsRequest(req.body, auth);
+  res.status(result.status).json(result.body);
+});
+
+app.all("/api/gemini/keys", async (req, res) => {
+  const result = await handleGeminiKeysRequest("own", req.method, req.body, geminiAuth(req).authToken);
+  res.status(result.status).json(result.body);
+});
+
+app.all("/api/gemini/admin-keys", async (req, res) => {
+  const result = await handleGeminiKeysRequest("admin", req.method, req.body, geminiAuth(req).authToken);
   res.status(result.status).json(result.body);
 });
 

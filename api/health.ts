@@ -33,7 +33,7 @@ export function sanitizeErrorPayload(
 export function setCorsHeaders(req: ServerlessRequest, res: ServerResponse): void {
   const origin = typeof req.headers.origin === "string" ? req.headers.origin : "*";
   res.setHeader("Access-Control-Allow-Origin", origin);
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-gemini-api-key, authorization");
   res.setHeader("Vary", "Origin");
 }
