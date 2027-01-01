@@ -90,7 +90,9 @@ import {
   destroyPanels,
   initPanelUiEvents,
   rebuild,
-  setStudentReadOnlyPanelCollapse
+  setStudentReadOnlyPanelCollapse,
+  createLocalSidePanel,
+  openSideTab
 } from '../ui/panels';
 
 export interface BoardEngineOptions {
@@ -172,9 +174,7 @@ export function ensureBoardHooksRegistered(): void {
     schedulePropsRebuild,
     scheduleLayers,
     refreshStatus,
-    openSettings: (tab?: string) => {
-      void import('../features/settings-modal').then((m) => m.openSettings(tab));
-    },
+    openSettings: (_tab?: string) => { openSideTab('settings'); },
     openAiModal: (mode?: string, mdId?: string | null) => {
       void import('../features/ai-studio').then((m) => m.openAiModal(mode, mdId));
     },
@@ -300,6 +300,7 @@ export function mountBoardEngine(host: HTMLElement, options: BoardEngineOptions 
     applyLayout(d.id);
   });
   initPanelUiEvents(signal);
+  if ((options.role || 'local') === 'local') createLocalSidePanel(signal);
   initEdgeDockListeners(signal);
   initPropsListeners(signal);
   initMobileSheetBar(signal);

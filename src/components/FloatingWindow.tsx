@@ -31,6 +31,7 @@ export interface FloatingWindowProps {
   headerExtra?: React.ReactNode;
   bodyClassName?: string;
   stopKeyboardPropagation?: boolean;
+  dockedSide?: boolean;
   children: React.ReactNode;
 }
 
@@ -48,6 +49,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
   headerExtra,
   bodyClassName = '',
   stopKeyboardPropagation = false,
+  dockedSide = false,
   children
 }) => {
   const win = useWindowState(id);
@@ -231,11 +233,13 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
       onPointerDownCapture={bringToFront}
       onKeyDown={stopKeyboardPropagation ? (e) => e.stopPropagation() : undefined}
       onKeyUp={stopKeyboardPropagation ? (e) => e.stopPropagation() : undefined}
-      className={`nb-panel ${win.pinned ? 'pinned' : ''} ${win.collapsed && !isSheet ? 'collapsed' : ''} ${
+      className={`nb-panel ${dockedSide ? 'nb-side-docked' : ''} ${win.pinned ? 'pinned' : ''} ${win.collapsed && !isSheet ? 'collapsed' : ''} ${
         isEdgeDocked ? 'edge-docked' : ''
       } ${isEdgeExpanded ? 'edge-expanded' : ''} ${isSheet ? 'nb-as-mobile-sheet' : ''}`}
       style={
-        isSheet
+        dockedSide
+          ? { zIndex: 60 }
+          : isSheet
           ? {
               zIndex: win.zIndex + 20,
               display: hiddenByTab ? 'none' : undefined
@@ -257,12 +261,12 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
           if (!(e.target as Element | null)?.closest('button') && !isSheet) toggleCollapse();
         }}
       >
-        <span className="nb-grip" dangerouslySetInnerHTML={{ __html: ic('grip', 14) }} />
+        {!dockedSide && <span className="nb-grip" dangerouslySetInnerHTML={{ __html: ic('grip', 14) }} />}
         <span className="nb-head-ic">{icon}</span>
         <span className="nb-title">{title}</span>
         {headerExtra}
         <span className="nb-head-actions">
-          {!isSheet && (
+          {!isSheet && !dockedSide && (
             <button
               type="button"
               className={`nb-hbtn ${win.edgeDocked ? 'on' : ''}`}
@@ -326,7 +330,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
       <div className={`nb-panel-body ${bodyClassName}`}>{children}</div>
       <div className="nb-size">{sizeText}</div>
 
-      {!isSheet &&
+      {!isSheet && !dockedSide &&
         RESIZE_DIRS.map((d) => (
           <div
             key={d}

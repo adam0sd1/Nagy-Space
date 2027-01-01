@@ -59,6 +59,7 @@ import {
 } from '../features/classroom-reactions';
 import { createMdBlock } from '../features/md-studio';
 import { TOOL_DEFS } from '../features/tools';
+import { registerSideHost } from '../ui/panels';
 import { formatPollOptionLabel } from '../lib/classroom-helpers';
 import { BOARD_ASSETS_BUCKET, supabase } from '../lib/supabase.js';
 import type { MediaAdapter, MediaParticipantState } from '../media/MediaAdapter';
@@ -78,7 +79,7 @@ import type {
   SessionRow
 } from '../types/classroom';
 
-export type ClassroomTabId = 'properties' | 'participants' | 'chat' | 'activities' | 'tools';
+export type ClassroomTabId = 'properties' | 'participants' | 'chat' | 'activities' | 'tools' | 'layers' | 'fonts' | 'settings' | 'media';
 
 export interface RaisedHandEntry {
   userId: string;
@@ -135,6 +136,7 @@ export interface ClassroomPanelProps {
   boardSync: BoardSyncController | null;
   onEndSession: () => Promise<void>;
   endingSession: boolean;
+  mediaNode?: React.ReactNode;
 }
 
 const TOOL_PRESETS: Array<{ label: string; canDraw: boolean; tools: string[] }> = [
@@ -324,7 +326,8 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
   permHandle,
   boardSync,
   onEndSession,
-  endingSession
+  endingSession,
+  mediaNode
 }) => {
   const isTeacher = perms.role === 'teacher';
   const { boardVolume01 } = useAudioOutput();
@@ -348,7 +351,6 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
   // Copy room code & motivational effects state
   const [copiedRoomCode, setCopiedRoomCode] = useState(false);
   const [reactionTargetStudentId, setReactionTargetStudentId] = useState<string>('');
-  const propsHostRef = useRef<HTMLDivElement | null>(null);
   const [pointsCfg, setPointsCfg] = useState<{enabled:boolean;correct:number;participation:number}>({enabled:true,correct:10,participation:2});
   const [pointsDelta, setPointsDelta] = useState(5);
   const [pointsStudentId, setPointsStudentId] = useState('');
@@ -358,22 +360,22 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
       if (data) { const d=data as any; setPointsCfg({enabled:d.points_enabled!==false,correct:Number(d.points_correct??10),participation:Number(d.points_participation??2)}); }
     });
   }, [session.id]);
-  // Host the imperative properties panel inside the side-panel tab (live room).
+  // Properties/layers/fonts render directly into side-tab hosts (no DOM move).
+  const sideHostRef = useCallback((id: string) => (node: HTMLDivElement | null) => {
+    if (node) registerSideHost(id, node);
+  }, []);
+  const settingsHostRef = useCallback((node: HTMLDivElement | null) => {
+    if (node && !node.dataset.built) { node.dataset.built='1';
+      void import('../features/settings-modal').then(m=>m.renderSettingsTabs(node,'panels')); }
+  }, []);
   useEffect(() => {
-    if (activeTab !== 'properties' || !open) return;
-    let raf = 0; let tries = 0;
-    const attach = () => {
-      const host = propsHostRef.current; const panel = document.getElementById('panel-props');
-      if (host && panel && panel.parentElement !== host) host.appendChild(panel);
-      else if ((!host || !panel) && tries++ < 30) raf = requestAnimationFrame(attach);
+    const onOpen = (e: Event) => {
+      const tab = String((e as CustomEvent).detail || 'properties') as ClassroomTabId;
+      onOpenChange(true); onActiveTabChange(tab);
     };
-    attach();
-    return () => {
-      cancelAnimationFrame(raf);
-      const panel = document.getElementById('panel-props'); const ui = document.getElementById('nb-ui');
-      if (panel && ui && panel.parentElement !== ui) ui.appendChild(panel);
-    };
-  }, [activeTab, open]);
+    window.addEventListener('nb-open-side-tab', onOpen);
+    return () => window.removeEventListener('nb-open-side-tab', onOpen);
+  }, [onOpenChange, onActiveTabChange]);
 
   // Hand Raise Queue (synced via Realtime Presence + broadcast)
   const [raisedHands, setRaisedHands] = useState<RaisedHandEntry[]>([]);
@@ -1889,12 +1891,13 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
         minW={270}
         minH={250}
         stopKeyboardPropagation
+        dockedSide
         bodyClassName="!p-0 !flex !flex-col !overflow-hidden"
         headerExtra={
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={onToggleMediaPanel}
+              onClick={() => onActiveTabChange('media')}
               title={mediaPanelOpen ? 'إخفاء نافذة الوسائط' : 'إظهار نافذة الوسائط'}
               className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] font-bold cursor-pointer ${
                 mediaPanelOpen
@@ -1922,7 +1925,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
         }
       >
         {/* 4 Inner Tabs */}
-        <div className="grid grid-cols-5 gap-1 border-b border-white/10 bg-[#0A1226]/90 p-1.5 text-[12px] shrink-0">
+        <div className="flex flex-wrap gap-1 border-b border-white/10 bg-[#0A1226]/90 p-1.5 text-[12px] shrink-0">
           <button type="button" onClick={() => onActiveTabChange('properties')}
             className={`flex h-9 flex-col items-center justify-center gap-0.5 rounded-lg font-semibold transition cursor-pointer ${activeTab==='properties' ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'}`}>
             <SlidersHorizontal className="h-3.5 w-3.5" /><span>الخصائص</span>
@@ -1997,14 +2000,30 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
               </span>
             )}
           </button>
+          {([['layers','الطبقات'],['fonts','الخطوط'],['media','الوسائط'],['settings','الإعدادات']] as Array<[ClassroomTabId,string]>).map(([id,label])=>(
+            <button key={id} type="button" onClick={() => onActiveTabChange(id)}
+              className={`flex h-7 items-center justify-center gap-1 rounded-lg px-2 font-semibold transition cursor-pointer ${activeTab===id ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'}`}>
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
 
         {/* Tab Body */}
-        {activeTab === 'properties' && (
-          <div className="flex-1 min-h-0 overflow-hidden p-2">
-            <div ref={propsHostRef} className="nb-props-host" />
-          </div>
-        )}
+        <div className="flex-1 min-h-0 overflow-y-auto p-2" style={{display: activeTab==='properties'?'':'none'}}>
+          <div ref={sideHostRef('props')} className="nb-side-host" />
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto p-2" style={{display: activeTab==='layers'?'':'none'}}>
+          <div ref={sideHostRef('layers')} className="nb-side-host" />
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto p-2" style={{display: activeTab==='fonts'?'':'none'}}>
+          <div ref={sideHostRef('fonts')} className="nb-side-host" />
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto p-2" style={{display: activeTab==='settings'?'':'none'}}>
+          <div ref={settingsHostRef} className="nb-side-host" />
+        </div>
+        <div className="flex-1 min-h-0 overflow-hidden" style={{display: activeTab==='media'?'flex':'none',flexDirection:'column'}}>
+          {mediaNode}
+        </div>
         {activeTab === 'participants' && (
           <div className="flex-1 min-h-0 overflow-y-auto p-3 text-xs space-y-3">
             {isTeacher ? (

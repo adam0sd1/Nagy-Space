@@ -321,10 +321,26 @@ export function buildMainBar(body: HTMLElement): void {
     body.appendChild(chip);
   }
   S();
-  if (!isStudent) O('folder','فتح ملف .nboard',() => $('#nb-open-file')?.click());
-  O('save','حفظ .nboard',() => hooks.saveNboard());
-  O('download','تصدير صورة PNG',() => hooks.exportPng());
-  if (!isStudent) O('trash','مسح السبورة بالكامل',() => hooks.clearBoard(),'nb-btn-clear');
+  const fileItems: Array<{icon:string;label:string;fn:()=>void}> = [];
+  if (!isStudent) fileItems.push({icon:'folder',label:'فتح ملف سبورة',fn:() => $('#nb-open-file')?.click()});
+  fileItems.push({icon:'save',label:'حفظ السبورة',fn:() => hooks.saveNboard()});
+  fileItems.push({icon:'download',label:'تصدير',fn:() => hooks.exportPng()});
+  if (!isStudent) fileItems.push({icon:'trash',label:'مسح السبورة بالكامل',fn:() => hooks.clearBoard()});
+  const fileBtn = B('folder','ملف',() => {
+    document.getElementById('nb-file-menu')?.remove();
+    const menu = el('div',{id:'nb-file-menu',class:'nb-overflow-menu',dir:'rtl',role:'menu'});
+    fileItems.forEach((it)=>{
+      const item = el('button',{type:'button',class:'nb-add-item',role:'menuitem'},ic(it.icon,16)+`<span>${it.label}</span>`);
+      item.onclick = () => { menu.remove(); it.fn(); };
+      menu.appendChild(item);
+    });
+    document.body.appendChild(menu);
+    const r = fileBtn.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(innerWidth-240, r.left))+'px';
+    menu.style.top = (r.bottom+6)+'px';
+    const close=(e:PointerEvent)=>{ if(!menu.contains(e.target as Node)){menu.remove();document.removeEventListener('pointerdown',close);} };
+    setTimeout(()=>document.addEventListener('pointerdown',close),0);
+  },{id:'nb-btn-file',label:'ملف'});
   if (!readOnlyStudent) {
     S();
     B('undo', 'تراجع|Ctrl + Z', () => triggerHistory('undo'));
@@ -341,11 +357,7 @@ export function buildMainBar(body: HTMLElement): void {
   if (!readOnlyStudent) O('magnet','الالتصاق بالعناصر',() => { if (api) api.updateScene({ appState: { objectsSnapModeEnabled: !api.getAppState().objectsSnapModeEnabled } }); },'nb-btn-snap');
   if (!isStudent) O('pulse','حركة الحدود',() => hooks.toggleAllAnim(),'nb-btn-anim');
   S();
-  O('layers','الطبقات',() => {
-    const next = !windowManager.getWindow('layers').open;
-    windowManager.setWindowOpen('layers', next);
-    if (next) hooks.rebuild('layers');
-  },'nb-btn-layers');
+  O('layers','الطبقات',() => window.dispatchEvent(new CustomEvent('nb-open-side-tab',{detail:'layers'})),'nb-btn-layers');
   if (!readOnlyStudent) {
     B('library', 'المكتبة — Library', () => hooks.toggleLibraryWin(), { id: 'nb-btn-lib' });
   }
@@ -357,16 +369,14 @@ export function buildMainBar(body: HTMLElement): void {
   B('messageSquare', 'شات المجموعة والمعلم', () => hooks.toggleChat(), { id: 'nb-btn-chat' });
   B('recordCircle', 'تسجيل كامل السبورة فيديو MP4', () => hooks.toggleBoardRecord(), { id: 'nb-btn-rec' });
   const clsBtn = B('shield', 'إدارة الحصة التفاعلية', () => hooks.toggleClassroomWin(), { id: 'nb-btn-classroom' });
-  if (classroomRuntime.role === 'local') clsBtn.style.display = 'none';
+  if (classroomRuntime.role === 'local') { clsBtn.onclick = () => window.dispatchEvent(new CustomEvent('nb-open-side-tab',{detail:'properties'})); clsBtn.setAttribute('data-tip','اللوحة الجانبية'); }
   S();
   O('command','لوحة الأوامر السريعة',() => toggleCommandPalette(),'nb-btn-cmd');
   O('settings','إعدادات الواجهة',() => hooks.openSettings());
-  O('keyboard','اختصارات لوحة المفاتيح',openHelp);
   O('panelEdge','تصغير الشريط للحافة',() => {
     const docked = windowManager.toggleEdgeDock('main');
     toast(docked ? 'تم تصغير الشريط الرئيسي إلى الحافة العلوية' : 'تم تثبيت الشريط الرئيسي');
   },'nb-btn-main-edge');
-  O('maximize','ملء الشاشة',toggleFullscreen,'nb-btn-fs');
   const moreBtn = B('moreVertical','المزيد: حفظ / تصدير / طبقات / إعدادات',() => {
     document.getElementById('nb-overflow-menu')?.remove();
     const menu = el('div',{id:'nb-overflow-menu',class:'nb-overflow-menu',dir:'rtl',role:'menu'});
@@ -388,6 +398,9 @@ export function buildMainBar(body: HTMLElement): void {
     endBtn.onclick = () => classroomRuntime.onEndSession?.();
     body.appendChild(endBtn);
   }
+  S();
+  B('keyboard','مفاتيح الاختصارات',openHelp,{id:'nb-btn-shortcuts'});
+  B('maximize','عرض ملء شاشة كاملة',toggleFullscreen,{id:'nb-btn-fs'});
   refreshStatus();
   refreshFullscreenBtn();
   refreshVolumeBtn();

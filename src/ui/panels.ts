@@ -40,6 +40,16 @@ export function getL(id: string): PanelLayout {
 }
 
 const panelObservers: ResizeObserver[] = [];
+// Side-panel hosts: props/layers/fonts render directly into side tabs (no DOM move).
+const sideHosts = new Map<string, Set<HTMLElement>>();
+export function registerSideHost(id:string, host:HTMLElement|null):()=>void{
+  if(!host) return ()=>{};
+  let set=sideHosts.get(id); if(!set){set=new Set();sideHosts.set(id,set);}
+  set.add(host); rebuild(id);
+  return ()=>{ set!.delete(host); };
+}
+export function openSideTab(tab:string):void{ window.dispatchEvent(new CustomEvent('nb-open-side-tab',{detail:tab})); }
+
 const hostCleanups: (() => void)[] = [];
 let unsubWmPanels: (() => void) | null = null;
 let studentPanelsLockedHidden = false;
@@ -256,10 +266,13 @@ export function destroyPanels(): void {
 }
 
 export function rebuild(id: string, listOnly?: boolean): void {
+  const def = panelDef(id);
+  if (!def) return;
+  const hosts = sideHosts.get(id);
+  if (hosts && hosts.size) { hosts.forEach(h=>{ if(h.isConnected) def.build(h, listOnly); }); return; }
   const p = document.getElementById('panel-' + id);
   const body = p?.querySelector<HTMLElement>('.nb-panel-body');
-  const def = panelDef(id);
-  if (!p || !body || !def) return;
+  if (!p || !body) return;
   def.build(body, listOnly);
 }
 
@@ -532,7 +545,7 @@ export function applyPanelVisibility(): void {
     const hiddenByUser = uiPrefs.panels[d.id] === false && !d.noClose;
     const hiddenByTab = Boolean(win?.hiddenByTabGroup);
     const isSheet = mobile && snap.activeMobileSheetId === d.id;
-    const shouldHide = lockedByStudentReadOnly || hiddenByUser || hiddenByTab;
+    const shouldHide = lockedByStudentReadOnly || hiddenByUser || hiddenByTab || d.id==='props' || d.id==='layers' || d.id==='fonts';
     p.style.display = shouldHide && !isSheet ? 'none' : '';
   });
   hooks.refreshLayersBtn();
@@ -583,4 +596,39 @@ export function initPanelUiEvents(signal?: AbortSignal): void {
     },
     { once: true }
   );
+}
+
+// Local (non-live) side panel: props/layers/fonts/settings as tabs. Library stays floating.
+export function createLocalSidePanel(signal?: AbortSignal): void {
+  if (document.getElementById('nb-side-panel')) return;
+  const tabs: Array<[string,string,string]> = [
+    ['properties','الخصائص','sliders'],['layers','الطبقات','layers'],['fonts','الخطوط','type'],['settings','الإعدادات','settings']
+  ];
+  const root = el('aside',{id:'nb-side-panel',class:'nb-side-panel',dir:'rtl','aria-label':'اللوحة الجانبية'});
+  const head = el('div',{class:'nb-side-head'},'<span>اللوحة الجانبية</span>');
+  const close = el('button',{type:'button',class:'nb-hbtn','aria-label':'إغلاق اللوحة الجانبية'},ic('x',14));
+  close.onclick=()=>{root.classList.add('hidden');};
+  head.appendChild(close); root.appendChild(head);
+  const strip = el('div',{class:'nb-side-tabs',role:'tablist'});
+  const bodies = new Map<string,HTMLElement>(); const btns=new Map<string,HTMLButtonElement>();
+  const select=(id:string)=>{
+    root.classList.remove('hidden');
+    tabs.forEach(([tid])=>{ bodies.get(tid)!.style.display = tid===id?'':'none'; btns.get(tid)!.classList.toggle('on',tid===id); });
+    if(id==='properties') rebuild('props'); if(id==='layers') rebuild('layers'); if(id==='fonts') rebuild('fonts');
+    if(id==='settings' && !bodies.get(id)!.dataset.built){ bodies.get(id)!.dataset.built='1';
+      void import('../features/settings-modal').then(m=>m.renderSettingsTabs(bodies.get(id)!,'panels')); }
+  };
+  tabs.forEach(([id,label,icon])=>{
+    const b=el('button',{type:'button',class:'nb-side-tab',role:'tab'},ic(icon,14)+`<span>${label}</span>`) as HTMLButtonElement;
+    b.onclick=()=>select(id); btns.set(id,b); strip.appendChild(b);
+    const body=el('div',{class:'nb-side-body nb-panel-body','data-side-host':id}); bodies.set(id,body);
+  });
+  root.appendChild(strip); tabs.forEach(([id])=>root.appendChild(bodies.get(id)!));
+  document.getElementById('nb-ui')?.appendChild(root);
+  registerSideHost('props',bodies.get('properties')!);
+  registerSideHost('layers',bodies.get('layers')!);
+  registerSideHost('fonts',bodies.get('fonts')!);
+  const onOpen=(e:Event)=>select(String((e as CustomEvent).detail||'properties'));
+  window.addEventListener('nb-open-side-tab',onOpen,{signal});
+  select('properties');
 }

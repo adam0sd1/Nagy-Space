@@ -1153,9 +1153,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
             boardSync={syncRef.current}
             onEndSession={handleEndSession}
             endingSession={endingSession}
-          />
-
-          <MediaPanel
+            mediaNode={<MediaPanel embedded
             adapter={mediaAdapter}
             participants={mediaParticipants}
             isTeacher={effectiveRole === 'teacher'}
@@ -1165,7 +1163,9 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
             overallQuality={overallQuality}
             open={mediaPanelOpen}
             onOpenChange={setMediaPanelOpen}
+          />}
           />
+
         </>
       )}
 

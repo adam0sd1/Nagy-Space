@@ -54,6 +54,7 @@ export interface MediaPanelProps {
   overallQuality: MediaConnectionQuality;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  embedded?: boolean;
 }
 
 const TrackVideo: React.FC<{
@@ -149,7 +150,8 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
   canShareScreen,
   overallQuality,
   open,
-  onOpenChange
+  onOpenChange,
+  embedded = false
 }) => {
   const [withSystemAudio, setWithSystemAudio] = useState(true);
   const [showDevices, setShowDevices] = useState(false);
@@ -642,79 +644,7 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
       ? 'grid-cols-2'
       : 'grid-cols-3';
 
-  return (
-    <>
-      {/* Hidden Remote Audio Renderers for ALL participants' microphones & screen audio */}
-      {participants
-        .filter((p) => !p.isLocal)
-        .map((p) => {
-          const mutedLocally = Boolean(locallyMutedIds[p.userId]);
-          return (
-            <React.Fragment key={`aud-${p.userId}`}>
-              {p.audioTrack && (
-                <RemoteAudioPlayer
-                  track={p.audioTrack}
-                  enabled={p.audioEnabled}
-                  mutedLocally={mutedLocally}
-                  masterVolume={participantsVolume01}
-                  outputDeviceId={selectedSpeakerId}
-                  unlockNonce={unlockNonce}
-                  onAutoplayBlocked={handleAutoplayBlocked}
-                />
-              )}
-              {p.screenAudioTrack && (
-                <RemoteAudioPlayer
-                  track={p.screenAudioTrack}
-                  enabled={p.screenEnabled}
-                  mutedLocally={mutedLocally}
-                  masterVolume={participantsVolume01}
-                  outputDeviceId={selectedSpeakerId}
-                  unlockNonce={unlockNonce}
-                  onAutoplayBlocked={handleAutoplayBlocked}
-                />
-              )}
-            </React.Fragment>
-          );
-        })}
-
-      {/* Main Floating Media Panel (.nb-panel) */}
-      <FloatingWindow
-        id="media"
-        title="الوسائط والبث"
-        icon={<Radio className="h-3.5 w-3.5 text-[#34D399]" />}
-        open={open}
-        onClose={() => onOpenChange(false)}
-        defaultLayout={{ x: defaultMediaX, y: defaultMediaY, w: 375, h: 430 }}
-        minW={265}
-        minH={240}
-        bodyClassName="!p-0 !flex !flex-col !overflow-hidden bg-[#11131a]"
-        headerExtra={
-          <div className="flex items-center gap-1.5">
-            {activeAudioParticipants.length > 0 && (
-              <span
-                className="inline-flex items-center gap-1 rounded-md bg-[#34D399]/15 px-1.5 py-0.5 text-[12px] font-bold text-[#34D399]"
-                title="قنوات الصوت النشطة"
-              >
-                <Volume2 className="h-3 w-3" />
-                <span>{activeAudioParticipants.length}</span>
-              </span>
-            )}
-            <span
-              className={`rounded-md px-1.5 py-0.5 text-[12px] font-bold ${
-                adapter?.provider === 'daily'
-                  ? 'bg-[#2E7CF6]/15 text-[#2E7CF6]'
-                  : 'bg-[#34D399]/15 text-[#34D399]'
-              }`}
-              title="مزود البث النشط تلقائياً"
-            >
-              {providerLabel}
-            </span>
-            <span className={`inline-flex items-center gap-0.5 text-[12px] font-semibold ${qMeta.color}`}>
-              <Signal className="h-3 w-3" />
-            </span>
-          </div>
-        }
-      >
+  const mediaMainContent = (<>
         {/* Autoplay Blocked Unlock Banner */}
         {audioBlocked && (
           <button
@@ -1157,7 +1087,86 @@ export const MediaPanel: React.FC<MediaPanelProps> = ({
             <Settings2 className="h-4 w-4" />
           </button>
         </div>
+      </>);
+
+  return (
+    <>
+      {/* Hidden Remote Audio Renderers for ALL participants' microphones & screen audio */}
+      {participants
+        .filter((p) => !p.isLocal)
+        .map((p) => {
+          const mutedLocally = Boolean(locallyMutedIds[p.userId]);
+          return (
+            <React.Fragment key={`aud-${p.userId}`}>
+              {p.audioTrack && (
+                <RemoteAudioPlayer
+                  track={p.audioTrack}
+                  enabled={p.audioEnabled}
+                  mutedLocally={mutedLocally}
+                  masterVolume={participantsVolume01}
+                  outputDeviceId={selectedSpeakerId}
+                  unlockNonce={unlockNonce}
+                  onAutoplayBlocked={handleAutoplayBlocked}
+                />
+              )}
+              {p.screenAudioTrack && (
+                <RemoteAudioPlayer
+                  track={p.screenAudioTrack}
+                  enabled={p.screenEnabled}
+                  mutedLocally={mutedLocally}
+                  masterVolume={participantsVolume01}
+                  outputDeviceId={selectedSpeakerId}
+                  unlockNonce={unlockNonce}
+                  onAutoplayBlocked={handleAutoplayBlocked}
+                />
+              )}
+            </React.Fragment>
+          );
+        })}
+
+      {embedded ? (
+        <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[#11131a]">{mediaMainContent}</div>
+      ) : (
+      <FloatingWindow
+        id="media"
+        title="الوسائط والبث"
+        icon={<Radio className="h-3.5 w-3.5 text-[#34D399]" />}
+        open={open}
+        onClose={() => onOpenChange(false)}
+        defaultLayout={{ x: defaultMediaX, y: defaultMediaY, w: 375, h: 430 }}
+        minW={265}
+        minH={240}
+        bodyClassName="!p-0 !flex !flex-col !overflow-hidden bg-[#11131a]"
+        headerExtra={
+          <div className="flex items-center gap-1.5">
+            {activeAudioParticipants.length > 0 && (
+              <span
+                className="inline-flex items-center gap-1 rounded-md bg-[#34D399]/15 px-1.5 py-0.5 text-[12px] font-bold text-[#34D399]"
+                title="قنوات الصوت النشطة"
+              >
+                <Volume2 className="h-3 w-3" />
+                <span>{activeAudioParticipants.length}</span>
+              </span>
+            )}
+            <span
+              className={`rounded-md px-1.5 py-0.5 text-[12px] font-bold ${
+                adapter?.provider === 'daily'
+                  ? 'bg-[#2E7CF6]/15 text-[#2E7CF6]'
+                  : 'bg-[#34D399]/15 text-[#34D399]'
+              }`}
+              title="مزود البث النشط تلقائياً"
+            >
+              {providerLabel}
+            </span>
+            <span className={`inline-flex items-center gap-0.5 text-[12px] font-semibold ${qMeta.color}`}>
+              <Signal className="h-3 w-3" />
+            </span>
+          </div>
+        }
+      >
+        {mediaMainContent}
       </FloatingWindow>
+      )}
 
       {/* Smart PiP Floating Multi-Screen Share Viewer */}
       {!screenDocked && screenSharers.length > 0 && (
