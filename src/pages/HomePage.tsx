@@ -113,9 +113,7 @@ export const HomePage: React.FC = () => {
   const portalGlowRef = useRef<HTMLDivElement | null>(null);
   const portalFlashRef = useRef<HTMLDivElement | null>(null);
   const planetRef = useRef<HTMLDivElement | null>(null);
-  const planetSurfaceRef = useRef<SVGGElement | null>(null);
-  const planetRingRef = useRef<SVGPathElement | null>(null);
-  const planetGlowRef = useRef<HTMLDivElement | null>(null);
+  const islandRef = useRef<HTMLDivElement | null>(null);
   const meteorRef = useRef<HTMLDivElement | null>(null);
   const roomInputRef = useRef<HTMLInputElement | null>(null);
   const hintDismissedRef = useRef(false);
@@ -126,6 +124,14 @@ export const HomePage: React.FC = () => {
     const fn = (e: MediaQueryListEvent) => setReduced(e.matches);
     mq.addEventListener('change', fn);
     return () => mq.removeEventListener('change', fn);
+  }, []);
+
+  /* Preload AI PNG foreground layers so scroll never flashes. */
+  useEffect(() => {
+    ['/layer-planet.png', '/layer-island.png', '/layer-meteor.png'].forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
   }, []);
 
   const goTo = useCallback((next: number, force = false) => {
@@ -205,42 +211,44 @@ export const HomePage: React.FC = () => {
         heroCopyRef.current.style.pointerEvents = p > 0.12 ? 'none' : 'auto';
       }
       if (heroChipsRef.current) heroChipsRef.current.style.opacity = String(Math.max(0, 1 - p * 2.2));
-      /* Small planet foreground: camera flies INTO the portal, so the
-         planet moves OPPOSITE — toward/past the camera, growing fast,
-         drifting bottom-left and exiting the frame edge by p~0.85
-         («بعدي من جنب الكوكب الصغير»). Parallax faster than the bg.
-         Reverse scroll brings it back. Idle: only a faint ring/glow
-         shimmer, no float. */
+      /* AI PNG foreground layers: camera flies INTO the portal, so
+         planet (LEFT, closer) and island (RIGHT, slightly farther)
+         move OPPOSITE — growing and passing beside the camera,
+         exiting their side edges before portal entry. Planet is
+         faster/larger parallax; island slower. Reverse reverses. */
       if (planetRef.current) {
         const q = Math.min(1, p / 0.85);
         const qe = q * q * (3 - 2 * q);
-        const px = 24 - 44 * Math.pow(q, 1.6);
-        const py = 64 + 32 * Math.pow(q, 1.5);
-        const ps = 1 + 3.4 * Math.pow(q, 2.2);
+        const px = 20 - 42 * Math.pow(q, 1.6);
+        const py = 66 + 32 * Math.pow(q, 1.5);
+        const ps = 1 + 3.2 * Math.pow(q, 2.2);
         planetRef.current.style.transform =
-          `translate3d(calc(${px}vw - 50% + var(--px,0) * -20px), calc(${py}dvh - 50% + var(--py,0) * -14px), 0) rotate(${-3 - 11 * qe}deg) scale(${ps})`;
+          `translate3d(calc(${px}vw - 50% + var(--px,0) * -22px), calc(${py}dvh - 50% + var(--py,0) * -15px), 0) rotate(${-2 - 8 * qe}deg) scale(${ps})`;
         planetRef.current.style.opacity = String(q < 0.72 ? 1 : Math.max(0, 1 - (q - 0.72) / 0.28));
-        planetRef.current.style.filter = q > 0.65 ? `blur(${(q - 0.65) * 16}px) brightness(${1 + (q - 0.65) * 0.7})` : 'none';
-        if (planetSurfaceRef.current) {
-          planetSurfaceRef.current.style.transform = `rotate(${-7 * qe}deg)`;
-        }
-        const shimmer = 0.5 + 0.5 * Math.sin(time * 0.0016);
-        if (planetRingRef.current) planetRingRef.current.style.opacity = String(0.78 + shimmer * 0.22);
-        if (planetGlowRef.current) planetGlowRef.current.style.opacity = String(0.45 + shimmer * 0.2 + q * 0.25);
+        planetRef.current.style.filter = q > 0.65 ? `blur(${(q - 0.65) * 18}px) brightness(${1 + (q - 0.65) * 0.6})` : 'drop-shadow(0 24px 44px rgba(0,0,0,.55))';
       }
-      /* Meteor: scroll-driven only, crosses LEFT -> RIGHT with a slight
-         downward diagonal across p 0.08..0.75. It fades in quickly,
-         holds at full opacity for most of the crossing, then fades out
-         near the right edge. Reverse scroll retraces it. */
+      if (islandRef.current) {
+        const q = Math.min(1, p / 0.92);
+        const qe = q * q * (3 - 2 * q);
+        const ix = 83 + 38 * Math.pow(q, 1.55);
+        const iy = 62 + 30 * Math.pow(q, 1.5);
+        const is = 1 + 2.1 * Math.pow(q, 2.1);
+        islandRef.current.style.transform =
+          `translate3d(calc(${ix}vw - 50% + var(--px,0) * -14px), calc(${iy}dvh - 50% + var(--py,0) * -10px), 0) rotate(${2 + 6 * qe}deg) scale(${is})`;
+        islandRef.current.style.opacity = String(q < 0.76 ? 1 : Math.max(0, 1 - (q - 0.76) / 0.24));
+        islandRef.current.style.filter = q > 0.68 ? `blur(${(q - 0.68) * 16}px) brightness(${1 + (q - 0.68) * 0.55})` : 'drop-shadow(0 24px 44px rgba(0,0,0,.55))';
+      }
+      /* Meteor PNG: scroll-driven only, crosses LEFT -> RIGHT with a
+         slight downward diagonal across p 0.08..0.75. */
       if (meteorRef.current) {
         const mp = Math.max(0, Math.min(1, (p - 0.08) / 0.67));
-        const mx = -30 + 146 * mp;
-        const my = 10 + 21 * mp;
+        const mx = -38 + 148 * mp;
+        const my = 6 + 20 * mp;
         const fadeIn = Math.min(1, mp / 0.14);
         const fadeOut = Math.min(1, (1 - mp) / 0.16);
         const fade = Math.min(fadeIn, fadeOut);
         meteorRef.current.style.transform =
-          `translate3d(${mx}vw, ${my}dvh, 0) rotate(11deg) scale(${1.2 + mp * 0.7})`;
+          `translate3d(${mx}vw, ${my}dvh, 0) rotate(8deg) scale(${1 + mp * 0.45})`;
         meteorRef.current.style.opacity = String(fade * fade * (3 - 2 * fade));
       }
       if (p > 0.02 && !hintDismissedRef.current) { hintDismissedRef.current = true; setHintDismissed(true); }
@@ -735,97 +743,25 @@ export const HomePage: React.FC = () => {
             style={{ transform: 'translate(-50%,-50%)', background: 'radial-gradient(circle, rgba(125,211,252,.5) 0%, rgba(56,189,248,.22) 42%, transparent 70%)', opacity: .5 }} />
         </div>
         <Orbits className="left-1/2 top-[44%] z-[1] h-[min(105vmin,820px)] w-[min(105vmin,820px)] -translate-x-1/2 -translate-y-1/2 opacity-60" />
-        {/* Small planet (code-drawn SVG, site palette): foreground layer
-            the camera passes beside while entering the portal. Rest
-            position left-of-center, below the headline; transform is
-            driven by portal progress in the rAF loop. Static under
-            reduced motion (rAF loop does not run). */}
-        <div ref={planetRef} aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 z-[15] aspect-[400/260] w-[min(36vmin,350px)] will-change-transform"
-          style={{ transform: 'translate3d(calc(24vw - 50%), calc(64dvh - 50%), 0) rotate(-3deg)' }}>
-          <div ref={planetGlowRef} className="absolute left-1/2 top-1/2 h-[85%] w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{ background: 'radial-gradient(circle, rgba(56,189,248,.42) 0%, rgba(46,124,246,.18) 48%, transparent 72%)', opacity: .55 }} />
-          <svg viewBox="0 0 400 260" className="relative h-full w-full" style={{ filter: 'drop-shadow(0 18px 34px rgba(0,0,0,.5))' }}>
-            <defs>
-              <radialGradient id="nsPlanetBody" cx="34%" cy="28%" r="82%">
-                <stop offset="0%" stopColor="#BAE6FD" />
-                <stop offset="26%" stopColor="#38BDF8" />
-                <stop offset="56%" stopColor="#2E7CF6" />
-                <stop offset="84%" stopColor="#0B2A5E" />
-                <stop offset="100%" stopColor="#050A18" />
-              </radialGradient>
-              <linearGradient id="nsPlanetRing" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#FBBF24" stopOpacity=".08" />
-                <stop offset="28%" stopColor="#FDE68A" />
-                <stop offset="55%" stopColor="#FBBF24" />
-                <stop offset="82%" stopColor="#F59E0B" />
-                <stop offset="100%" stopColor="#FBBF24" stopOpacity=".08" />
-              </linearGradient>
-              <radialGradient id="nsPlanetMoon" cx="35%" cy="30%" r="80%">
-                <stop offset="0%" stopColor="#E0F2FE" />
-                <stop offset="60%" stopColor="#38BDF8" />
-                <stop offset="100%" stopColor="#0B2A5E" />
-              </radialGradient>
-              <clipPath id="nsPlanetClip"><circle cx="200" cy="130" r="78" /></clipPath>
-            </defs>
-            {/* tiny moons */}
-            <circle cx="56" cy="46" r="10" fill="url(#nsPlanetMoon)" opacity=".95" />
-            <circle cx="52" cy="43" r="2.6" fill="#0B2A5E" opacity=".35" />
-            <circle cx="350" cy="58" r="6.5" fill="#FBBF24" opacity=".9" />
-            {/* ring: back half behind the sphere */}
-            <g transform="rotate(-14 200 130)">
-              <ellipse cx="200" cy="130" rx="172" ry="42" fill="none" stroke="url(#nsPlanetRing)" strokeWidth="11" opacity=".5" />
-              <ellipse cx="200" cy="130" rx="150" ry="35" fill="none" stroke="#38BDF8" strokeWidth="2" opacity=".35" />
-            </g>
-            {/* sphere with surface bands + craters (rotates slightly) */}
-            <circle cx="200" cy="130" r="78" fill="url(#nsPlanetBody)" />
-            <g ref={planetSurfaceRef} clipPath="url(#nsPlanetClip)" style={{ transformOrigin: '200px 130px' }}>
-              <ellipse cx="200" cy="92" rx="86" ry="15" fill="#7DD3FC" opacity=".28" />
-              <ellipse cx="196" cy="122" rx="90" ry="13" fill="#050A18" opacity=".22" />
-              <ellipse cx="204" cy="150" rx="88" ry="14" fill="#BAE6FD" opacity=".2" />
-              <ellipse cx="198" cy="180" rx="80" ry="13" fill="#0B2A5E" opacity=".4" />
-              <circle cx="162" cy="104" r="11" fill="#0B2A5E" opacity=".3" />
-              <circle cx="159" cy="101" r="8" fill="#7DD3FC" opacity=".22" />
-              <circle cx="232" cy="142" r="8" fill="#0B2A5E" opacity=".32" />
-              <circle cx="205" cy="82" r="6" fill="#0B2A5E" opacity=".26" />
-              <circle cx="176" cy="164" r="6.5" fill="#7DD3FC" opacity=".18" />
-            </g>
-            <circle cx="200" cy="130" r="78" fill="none" stroke="#7DD3FC" strokeWidth="1.6" opacity=".55" />
-            <ellipse cx="168" cy="88" rx="30" ry="16" fill="#FFFFFF" opacity=".28" transform="rotate(-24 168 88)" />
-            {/* ring: front arc over the sphere (3D wrap) */}
-            <g transform="rotate(-14 200 130)">
-              <path ref={planetRingRef} d="M 28 130 A 172 42 0 0 0 372 130" fill="none" stroke="url(#nsPlanetRing)" strokeWidth="11" strokeLinecap="round" opacity=".92" />
-              <path d="M 50 130 A 150 35 0 0 0 350 130" fill="none" stroke="#FDE68A" strokeWidth="2" opacity=".55" />
-            </g>
-          </svg>
+        {/* AI PNG cutout layers (same model as background):
+            portal bg (back) -> island RIGHT -> planet LEFT (closer)
+            -> meteor -> chips (z-20) / copy (z-[18]).
+            Transforms driven by portal progress in rAF loop;
+            static at rest / under reduced motion. */}
+        <div ref={islandRef} aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 z-[12] aspect-[1287/1550] w-[min(32vmin,330px)] will-change-transform"
+          style={{ transform: 'translate3d(calc(83vw - 50%), calc(62dvh - 50%), 0) rotate(2deg)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
+          <img src="/layer-island.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
         </div>
-        {/* Meteor / shooting star: scroll-driven LEFT -> RIGHT crossing,
-            hidden at rest and under reduced motion. */}
+        <div ref={planetRef} aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 z-[15] aspect-[1369/819] w-[min(46vmin,480px)] will-change-transform"
+          style={{ transform: 'translate3d(calc(20vw - 50%), calc(66dvh - 50%), 0) rotate(-2deg)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
+          <img src="/layer-planet.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
+        </div>
         <div ref={meteorRef} aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 z-[16] w-[min(230px,42vw)] will-change-transform"
-          style={{ transform: 'translate3d(-30vw, 10dvh, 0) rotate(11deg) scale(1.2)', opacity: 0 }}>
-          <svg viewBox="0 0 240 36" className="w-full overflow-visible" style={{ filter: 'drop-shadow(0 0 18px rgba(125,211,252,1)) drop-shadow(0 0 44px rgba(56,189,248,.6))' }}>
-            <defs>
-              <linearGradient id="nsMeteorTrail" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#38BDF8" stopOpacity="0" />
-                <stop offset="38%" stopColor="#38BDF8" stopOpacity=".34" />
-                <stop offset="68%" stopColor="#7DD3FC" stopOpacity=".78" />
-                <stop offset="90%" stopColor="#E0F2FE" stopOpacity="1" />
-                <stop offset="100%" stopColor="#FFFFFF" />
-              </linearGradient>
-              <radialGradient id="nsMeteorHead" cx="42%" cy="42%" r="65%">
-                <stop offset="0%" stopColor="#FFFFFF" />
-                <stop offset="38%" stopColor="#F0F9FF" />
-                <stop offset="68%" stopColor="#BAE6FD" stopOpacity=".92" />
-                <stop offset="88%" stopColor="#38BDF8" stopOpacity=".62" />
-                <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-            <polygon points="0,18 206,8.5 206,27.5" fill="url(#nsMeteorTrail)" />
-            <polygon points="72,18 206,14 206,22" fill="#FFFFFF" opacity=".48" />
-            <circle cx="212" cy="18" r="23" fill="url(#nsMeteorHead)" />
-            <circle cx="212" cy="18" r="6.4" fill="#FFFFFF" />
-          </svg>
+          className="pointer-events-none absolute left-0 top-0 z-[16] aspect-[1591/927] w-[min(360px,58vw)] will-change-transform"
+          style={{ transform: 'translate3d(-38vw, 6dvh, 0) rotate(8deg)', opacity: 0 }}>
+          <img src="/layer-meteor.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
         </div>
         {/* Chips balanced on BOTH sides (2 right, 2 left),
             staggered heights, static. */}
@@ -836,7 +772,7 @@ export const HomePage: React.FC = () => {
           <Chip className="left-[5%] bottom-[17%] hidden shadow-xl md:flex" depth={30}><Flame className="h-4 w-4 text-[#FB923C]" /> سلسلة 7 أيام مولّعة</Chip>
         </div>
         {/* Copy on top, fades past camera while entering */}
-        <div ref={heroCopyRef} className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center gap-[clamp(.45rem,1.6vmin,.9rem)] will-change-transform">
+        <div ref={heroCopyRef} className="relative z-[18] mx-auto flex w-full max-w-5xl flex-col items-center text-center gap-[clamp(.45rem,1.6vmin,.9rem)] will-change-transform">
           <span {...rise(0)} className={`${kicker} ${rise(0).className ?? ''}`} style={rise(0).style}><Radio className="h-4 w-4" /> فيزياء لايف.. مش تسجيلات تنام عليها</span>
           <h1 {...rise(0, 90)} className={`font-black leading-[1.15] text-[#F4F7FF] drop-shadow-[0_6px_30px_rgba(0,0,0,.65)] ${rise(0, 90).className ?? ''} text-[clamp(1.5rem,5.4vmin,3.6rem)]`} style={rise(0, 90).style}>
             مش هتتفرج على الحصة..
