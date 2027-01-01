@@ -175,12 +175,17 @@ export const HomePage: React.FC = () => {
       if (sceneRef.current !== 0) return;
       const target = portalTargetRef.current;
       const cur = portalCurrentRef.current;
-      /* Auto-complete runs at a constant rate: full entry ~2s.
-         Manual scroll stays scrubbed via a
-         frame-rate-independent lerp (tau 160ms) following the target. */
+      /* Auto-complete runs at a steady rate for most of the entry, then
+         eases out through the final segment (p > 0.8) so arriving at
+         the next scene never feels abrupt. The rate floor keeps the
+         transition completing instead of asymptotically stalling.
+         Manual scroll stays scrubbed via a frame-rate-independent lerp
+         (tau 160ms) following the target. */
       let nextP: number;
       if (portalAutoRef.current) {
-        const step = dt / 2000;
+        const tail = target > cur ? Math.max(0, Math.min(1, (cur - 0.8) / 0.2)) : 0;
+        const tailEase = tail * tail * (3 - 2 * tail);
+        const step = (dt / 2000) * (1 - tailEase * 0.68);
         nextP = target > cur ? Math.min(target, cur + step) : Math.max(target, cur - step);
       } else {
         nextP = cur + (target - cur) * (1 - Math.exp(-dt / 160));
@@ -224,15 +229,19 @@ export const HomePage: React.FC = () => {
         if (planetGlowRef.current) planetGlowRef.current.style.opacity = String(0.45 + shimmer * 0.2 + q * 0.25);
       }
       /* Meteor: scroll-driven only, crosses LEFT -> RIGHT with a slight
-         downward diagonal across p 0.15..0.85, fading at both ends.
-         Reverse scroll retraces it. */
+         downward diagonal across p 0.08..0.75. It fades in quickly,
+         holds at full opacity for most of the crossing, then fades out
+         near the right edge. Reverse scroll retraces it. */
       if (meteorRef.current) {
-        const mp = Math.max(0, Math.min(1, (p - 0.15) / 0.7));
-        const mx = -16 + 132 * mp;
-        const my = 11 + 20 * mp;
+        const mp = Math.max(0, Math.min(1, (p - 0.08) / 0.67));
+        const mx = -30 + 146 * mp;
+        const my = 10 + 21 * mp;
+        const fadeIn = Math.min(1, mp / 0.14);
+        const fadeOut = Math.min(1, (1 - mp) / 0.16);
+        const fade = Math.min(fadeIn, fadeOut);
         meteorRef.current.style.transform =
-          `translate3d(${mx}vw, ${my}dvh, 0) rotate(11deg) scale(${0.8 + mp * 0.55})`;
-        meteorRef.current.style.opacity = String(Math.pow(Math.sin(Math.PI * mp), 0.7));
+          `translate3d(${mx}vw, ${my}dvh, 0) rotate(11deg) scale(${1.2 + mp * 0.7})`;
+        meteorRef.current.style.opacity = String(fade * fade * (3 - 2 * fade));
       }
       if (p > 0.02 && !hintDismissedRef.current) { hintDismissedRef.current = true; setHintDismissed(true); }
       if (portalGlowRef.current) {
@@ -794,25 +803,28 @@ export const HomePage: React.FC = () => {
             hidden at rest and under reduced motion. */}
         <div ref={meteorRef} aria-hidden="true"
           className="pointer-events-none absolute left-0 top-0 z-[16] w-[min(230px,42vw)] will-change-transform"
-          style={{ transform: 'translate3d(-16vw, 11dvh, 0) rotate(11deg) scale(.8)', opacity: 0 }}>
-          <svg viewBox="0 0 240 36" className="w-full" style={{ filter: 'drop-shadow(0 0 10px rgba(56,189,248,.85))' }}>
+          style={{ transform: 'translate3d(-30vw, 10dvh, 0) rotate(11deg) scale(1.2)', opacity: 0 }}>
+          <svg viewBox="0 0 240 36" className="w-full overflow-visible" style={{ filter: 'drop-shadow(0 0 18px rgba(125,211,252,1)) drop-shadow(0 0 44px rgba(56,189,248,.6))' }}>
             <defs>
               <linearGradient id="nsMeteorTrail" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#38BDF8" stopOpacity="0" />
-                <stop offset="55%" stopColor="#38BDF8" stopOpacity=".38" />
-                <stop offset="86%" stopColor="#BAE6FD" stopOpacity=".85" />
+                <stop offset="38%" stopColor="#38BDF8" stopOpacity=".34" />
+                <stop offset="68%" stopColor="#7DD3FC" stopOpacity=".78" />
+                <stop offset="90%" stopColor="#E0F2FE" stopOpacity="1" />
                 <stop offset="100%" stopColor="#FFFFFF" />
               </linearGradient>
               <radialGradient id="nsMeteorHead" cx="42%" cy="42%" r="65%">
                 <stop offset="0%" stopColor="#FFFFFF" />
-                <stop offset="45%" stopColor="#BAE6FD" />
-                <stop offset="78%" stopColor="#38BDF8" stopOpacity=".55" />
+                <stop offset="38%" stopColor="#F0F9FF" />
+                <stop offset="68%" stopColor="#BAE6FD" stopOpacity=".92" />
+                <stop offset="88%" stopColor="#38BDF8" stopOpacity=".62" />
                 <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
               </radialGradient>
             </defs>
-            <polygon points="0,18 206,11.5 206,24.5" fill="url(#nsMeteorTrail)" />
-            <circle cx="212" cy="18" r="17" fill="url(#nsMeteorHead)" />
-            <circle cx="212" cy="18" r="4.6" fill="#FFFFFF" />
+            <polygon points="0,18 206,8.5 206,27.5" fill="url(#nsMeteorTrail)" />
+            <polygon points="72,18 206,14 206,22" fill="#FFFFFF" opacity=".48" />
+            <circle cx="212" cy="18" r="23" fill="url(#nsMeteorHead)" />
+            <circle cx="212" cy="18" r="6.4" fill="#FFFFFF" />
           </svg>
         </div>
         {/* Chips balanced on BOTH sides (2 right, 2 left),
