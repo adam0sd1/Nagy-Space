@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { GraduationCap, Mic, MicOff, MonitorOff, MonitorUp, RefreshCw, ShieldCheck, Sliders, Users, Video, VideoOff } from 'lucide-react';
+import { Clock, GraduationCap, KeyRound, Mic, MicOff, MonitorOff, MonitorUp, RefreshCw, ShieldCheck, Sliders, Users, Video, VideoOff } from 'lucide-react';
 import {
   type PermissionStateValue,
   requestCameraStream,
@@ -13,48 +13,169 @@ import { OrbitShell, OrbitKicker } from '../components/OrbitShell';
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../state/auth';
 import { formatGroupScheduleSlots } from '../lib/classroom-helpers';
-import type { RegistrationTeacherOption } from '../types/classroom';
 
 type SettingsTab = 'av' | 'board';
 
 
-const TeachersGroupsSection: React.FC = () => {
-  const { user, profile, submitStudentOnboarding } = useAuth();
-  const [directory, setDirectory] = useState<RegistrationTeacherOption[]>([]);
-  const [memberGroupIds, setMemberGroupIds] = useState<Set<string>>(new Set());
-  const [pendingGroupIds, setPendingGroupIds] = useState<Set<string>>(new Set());
+interface MyGroup {
+  groupId: string;
+  name: string;
+  subject?: string | null;
+  teacherName?: string | null;
+  schedule: string;
+}
+
+interface PendingJoinRequest {
+  groupId: string;
+  name?: string | null;
+  subject?: string | null;
+  teacherName?: string | null;
+  createdAt?: string | null;
+}
+
+/** PostgREST many-to-one joins normally come back as an object, but tolerate an array too. */
+const one = (v: any): any => (Array.isArray(v) ? v[0] ?? null : v ?? null);
+
+const parseMembership = (row: any): MyGroup => {
+  const g = one(row?.groups);
+  return {
+    groupId: String(row?.group_id || g?.id || ''),
+    name: g?.name || 'مجموعتي',
+    subject: g?.subject ?? null,
+    teacherName: one(g?.teacher)?.full_name ?? null,
+    schedule: g ? formatGroupScheduleSlots(g) : ''
+  };
+};
+
+const parsePending = (row: any): PendingJoinRequest => {
+  const g = one(row?.groups);
+  return {
+    groupId: String(row?.group_id || g?.id || ''),
+    name: g?.name ?? null,
+    subject: g?.subject ?? null,
+    teacherName: one(row?.teacher)?.full_name ?? one(g?.teacher)?.full_name ?? null,
+    createdAt: row?.created_at ?? null
+  };
+};
+
+/**
+ * Student's own groups only — there is intentionally NO directory/chooser of
+ * all teachers or groups here. Joining a new group happens solely by the
+ * invite code the teacher gives the student, so a student can belong to
+ * several teachers' groups by entering each group's code.
+ */
+const MyGroupsSection: React.FC = () => {
+  const { user, profile } = useAuth();
+  const [memberships, setMemberships] = useState<MyGroup[]>([]);
+  const [pending, setPending] = useState<PendingJoinRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyGroupId, setBusyGroupId] = useState('');
+  const [code, setCode] = useState('');
+  const [joining, setJoining] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const load = useCallback(async () => {
-    if (!supabase || !user) { setLoading(false); return; }
+  const load = useCallback(async (): Promise<MyGroup[]> => {
+    if (!supabase || !user) { setLoading(false); return []; }
     setLoading(true);
-    const [dirRes, memRes, reqRes] = await Promise.all([
-      supabase.rpc('get_registration_directory'),
-      supabase.from('group_members').select('group_id').eq('student_id', user.id),
-      supabase.from('student_join_requests').select('group_id,status').eq('student_id', user.id)
-    ]);
-    if (Array.isArray(dirRes.data)) {
-      setDirectory((dirRes.data as RegistrationTeacherOption[]).map((t) => ({ ...t, groups: Array.isArray(t.groups) ? t.groups : [] })));
+
+    // Own memberships, with the group's name/subject/schedule and (when RLS
+    // allows reading the teacher's profile) the teacher's name. If the rich
+    // join is not permitted, fall back to the group name only.
+    let memRows: any[] | null = null;
+    const richMem = await supabase
+      .from('group_members')
+      .select('group_id, joined_at, groups(id, name, subject, schedule_slots, schedule_days, schedule_time, session_duration_minutes, schedule_recurring_weekly, teacher:profiles!teacher_id(full_name))')
+      .eq('student_id', user.id)
+      .order('joined_at', { ascending: false });
+    if (!richMem.error && Array.isArray(richMem.data)) {
+      memRows = richMem.data;
+    } else {
+      const basicMem = await supabase
+        .from('group_members')
+        .select('group_id, groups(id, name)')
+        .eq('student_id', user.id);
+      if (!basicMem.error && Array.isArray(basicMem.data)) {
+        memRows = basicMem.data;
+      } else {
+        const bareMem = await supabase
+          .from('group_members')
+          .select('group_id')
+          .eq('student_id', user.id);
+        memRows = Array.isArray(bareMem.data) ? bareMem.data : [];
+        if (bareMem.error) setErr('مقدرناش نجيب مجموعاتك دلوقتي، حدّث الصفحة وجرّب تاني.');
+      }
     }
-    setMemberGroupIds(new Set((memRes.data || []).map((m: any) => m.group_id)));
-    setPendingGroupIds(new Set((reqRes.data || []).filter((r: any) => r.status === 'pending').map((r: any) => r.group_id)));
+    const myGroups = (memRows || []).map(parseMembership).filter((g) => g.groupId);
+    setMemberships(myGroups);
+
+    // Own pending join requests only.
+    let reqRows: any[] = [];
+    const richReq = await supabase
+      .from('student_join_requests')
+      .select('group_id, status, created_at, groups(id, name, subject), teacher:profiles!teacher_id(full_name)')
+      .eq('student_id', user.id)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false });
+    if (!richReq.error && Array.isArray(richReq.data)) {
+      reqRows = richReq.data;
+    } else {
+      const basicReq = await supabase
+        .from('student_join_requests')
+        .select('group_id, status, created_at')
+        .eq('student_id', user.id)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
+      reqRows = Array.isArray(basicReq.data) ? basicReq.data : [];
+    }
+    setPending(reqRows.map(parsePending).filter((r) => r.groupId));
     setLoading(false);
+    return myGroups;
   }, [user]);
 
   useEffect(() => { void load(); }, [load]);
 
   if (!user || profile?.role !== 'student') return null;
 
-  const join = async (teacherId: string, groupId: string, groupName: string) => {
-    setMsg(''); setErr(''); setBusyGroupId(groupId);
-    const res = await submitStudentOnboarding({ teacherId, groupId, paymentPlan: 'per_session' });
-    setBusyGroupId('');
-    if (res.error) { setErr(res.error); return; }
-    setMsg(res.autoApproved ? `مبروك يا بطل! بقيت في مجموعة «${groupName}» على طول.` : `طلبك وصل للمستر عشان تنضم لـ«${groupName}»، هيوافق عليك قريب.`);
-    await load();
+  const joinByCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase || joining) return;
+    const clean = code.trim().toUpperCase().replace(/\s+/g, '');
+    setMsg(''); setErr('');
+    if (!clean) { setErr('اكتب كود المجموعة الأول، الكود بيجيلك من المستر.'); return; }
+    const alreadyIds = new Set(memberships.map((g) => g.groupId));
+    setJoining(true);
+    const { data, error } = await supabase.rpc('join_group_by_invite_code', { p_invite_code: clean });
+    setJoining(false);
+    if (error) {
+      const m = String(error.message || '');
+      if (m.includes('COUPON_REQUIRED')) {
+        setErr('المجموعة دي محتاجة كوبون اشتراك الأول. فعّل الكوبون وبعدين جرّب الكود تاني، أو كلّم المستر.');
+      } else if (m.includes('Invalid group invite code')) {
+        setErr('الكود ده مش صح. اتأكد منه من المستر وجرّب تاني.');
+      } else if (/already/i.test(m)) {
+        setErr('انت أصلاً عضو في المجموعة دي يا بطل.');
+      } else if (m.includes('closed for new registrations')) {
+        setErr('المجموعة دي مقفولة للانضمام دلوقتي، كلّم المستر.');
+      } else if (m.includes('maximum student capacity')) {
+        setErr('المجموعة دي اكتملت ومفيهاش مكان دلوقتي، كلّم المستر.');
+      } else if (m.includes('must be approved')) {
+        setErr('حسابك لسه مستني الموافقة، أول ما يتفعّل هتقدر تنضم بالكود.');
+      } else {
+        setErr('مقدرناش نضمك للمجموعة دلوقتي، اتأكد من الكود وجرّب تاني.');
+      }
+      return;
+    }
+    setCode('');
+    const joinedId = typeof data === 'string' ? data : '';
+    const after = await load();
+    if (joinedId && alreadyIds.has(joinedId)) {
+      const existing = after.find((g) => g.groupId === joinedId);
+      setMsg(existing ? `انت أصلاً عضو في مجموعة «${existing.name}» يا بطل.` : 'انت أصلاً عضو في المجموعة دي يا بطل.');
+      return;
+    }
+    const joined = joinedId ? after.find((g) => g.groupId === joinedId) : undefined;
+    setMsg(joined ? `مبروك يا بطل! بقيت في مجموعة «${joined.name}».` : 'مبروك يا بطل! انضميت للمجموعة بنجاح.');
   };
 
   const leave = async (groupId: string, groupName: string) => {
@@ -63,7 +184,7 @@ const TeachersGroupsSection: React.FC = () => {
     const { error } = await supabase.from('group_members').delete().eq('group_id', groupId).eq('student_id', user.id);
     setBusyGroupId('');
     if (error) { setErr('مقدرناش نطلعك من المجموعة دلوقتي، جرّب تاني.'); return; }
-    setMsg(`طلعت من مجموعة «${groupName}». تقدر ترجع أي وقت.`);
+    setMsg(`طلعت من مجموعة «${groupName}». تقدر ترجع أي وقت بكود المجموعة.`);
     await load();
   };
 
@@ -72,58 +193,80 @@ const TeachersGroupsSection: React.FC = () => {
       <div className="flex items-center gap-2.5">
         <GraduationCap className="h-5 w-5 text-[#FBBF24]" />
         <div>
-          <h2 className="text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>مدرسيني ومجموعاتي</h2>
-          <p className="text-sm leading-relaxed text-[#A8B6D8]">اختار مسترك ومجموعتك، أو اشترك مع أكتر من مستر. لو سجلت برايفت من غير مجموعة، اختار من هنا أي وقت.</p>
+          <h2 className="text-base font-bold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>مجموعاتي</h2>
+          <p className="text-sm leading-relaxed text-[#A8B6D8]">دي المجموعات اللي انت مشترك فيها بس. عايز تنضم لمجموعة جديدة؟ هات كودها من المستر واكتبه تحت — وتقدر تشترك مع أكتر من مستر.</p>
         </div>
       </div>
       {msg && <div className="rounded-xl border border-[#34D399]/30 bg-[#34D399]/10 p-3.5 text-sm text-[#34D399]">{msg}</div>}
       {err && <div className="rounded-xl border border-[#FB7185]/30 bg-[#FB7185]/10 p-3.5 text-sm text-[#FB7185]">{err}</div>}
+
       {loading ? (
-        <p className="text-sm text-[#A8B6D8]">لحظة، بنجهز قائمة المسترين…</p>
-      ) : directory.length === 0 ? (
-        <p className="text-sm text-[#A8B6D8]">لسه مفيش مسترين متاحين دلوقتي.</p>
+        <p className="text-sm text-[#A8B6D8]">لحظة، بنجيب مجموعاتك…</p>
+      ) : memberships.length === 0 ? (
+        <p className="text-sm text-[#A8B6D8]">لسه مش مشترك في أي مجموعة. اكتب كود مجموعة تحت عشان تنضم.</p>
       ) : (
-        <div className="space-y-4">
-          {directory.map((t) => (
-            <div key={t.teacher_id} className="rounded-xl border border-white/[0.08] bg-[#050A18] p-4 space-y-3">
-              <div className="flex items-center gap-2 font-bold text-[#F4F7FF]">
-                <Users className="h-4 w-4 text-[#38BDF8]" /> {t.full_name}
-              </div>
-              {t.groups.length === 0 ? (
-                <p className="text-sm text-[#A8B6D8]">لسه مفيش مجموعات للمستر ده، هيعملك مجموعة مخصوص لو انت برايفت.</p>
-              ) : (
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {t.groups.map((g) => {
-                    const joined = memberGroupIds.has(g.id);
-                    const pending = pendingGroupIds.has(g.id);
-                    const closed = g.is_open_for_join === false || Boolean(g.is_full);
-                    return (
-                      <div key={g.id} className="rounded-lg border border-white/[0.08] bg-[#0A1226] p-3.5 space-y-2">
-                        <div className="font-bold text-[#F4F7FF]">{g.name}{g.subject ? ` · ${g.subject}` : ''}</div>
-                        {formatGroupScheduleSlots(g) && <div className="text-sm text-[#C9D6F5]">مواعيد الحصص: {formatGroupScheduleSlots(g)}</div>}
-                        <div className="text-sm text-[#A8B6D8]">{g.current_students_count ?? 0} طالب{g.max_students ? ` من ${g.max_students}` : ''}</div>
-                        {joined ? (
-                          <button type="button" disabled={busyGroupId === g.id} onClick={() => void leave(g.id, g.name)}
-                            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-[#FB7185]/40 bg-[#FB7185]/10 px-3 text-sm font-bold text-[#FB7185] disabled:opacity-50 cursor-pointer">
-                            {busyGroupId === g.id ? 'ثواني…' : 'أنا في المجموعة دي — اطلع منها'}
-                          </button>
-                        ) : pending ? (
-                          <div className="flex min-h-[44px] items-center justify-center rounded-lg border border-[#FBBF24]/30 bg-[#FBBF24]/10 px-3 text-sm font-bold text-[#FBBF24]">طلبك مستني موافقة المستر</div>
-                        ) : (
-                          <button type="button" disabled={closed || busyGroupId === g.id} onClick={() => void join(t.teacher_id, g.id, g.name)}
-                            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[#2E7CF6] px-3 text-sm font-bold text-white disabled:opacity-50 cursor-pointer">
-                            {busyGroupId === g.id ? 'بنبعت طلبك…' : closed ? 'المجموعة مقفولة دلوقتي' : 'اشترك في المجموعة دي'}
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {memberships.map((g) => (
+            <div key={g.groupId} className="rounded-lg border border-white/[0.08] bg-[#0A1226] p-3.5 space-y-2">
+              <div className="font-bold text-[#F4F7FF]">{g.name}{g.subject ? ` · ${g.subject}` : ''}</div>
+              {g.teacherName && (
+                <div className="flex items-center gap-1.5 text-sm text-[#C9D6F5]">
+                  <Users className="h-4 w-4 text-[#38BDF8]" /> {g.teacherName}
                 </div>
               )}
+              {g.schedule && <div className="text-sm text-[#C9D6F5]">مواعيد الحصص: {g.schedule}</div>}
+              <button type="button" disabled={busyGroupId === g.groupId} onClick={() => void leave(g.groupId, g.name)}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-[#FB7185]/40 bg-[#FB7185]/10 px-3 text-sm font-bold text-[#FB7185] disabled:opacity-50 cursor-pointer">
+                {busyGroupId === g.groupId ? 'ثواني…' : 'اطلع من المجموعة دي'}
+              </button>
             </div>
           ))}
         </div>
       )}
+
+      {!loading && pending.length > 0 && (
+        <div className="space-y-2.5">
+          <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#FBBF24]">
+            <Clock className="h-4 w-4" /> طلبات مستنية الموافقة
+          </h3>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {pending.map((r) => (
+              <div key={r.groupId} className="rounded-lg border border-[#FBBF24]/25 bg-[#FBBF24]/[0.06] p-3.5 space-y-1.5">
+                <div className="font-bold text-[#F4F7FF]">
+                  {r.name ? `${r.name}${r.subject ? ` · ${r.subject}` : ''}` : 'طلب انضمام لمجموعة'}
+                </div>
+                {r.teacherName && <div className="text-sm text-[#C9D6F5]">{r.teacherName}</div>}
+                <div className="text-sm text-[#FBBF24]">طلبك مستني موافقة المستر</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={(e) => void joinByCode(e)} className="rounded-xl border border-white/[0.08] bg-[#050A18] p-4 space-y-3">
+        <label htmlFor="join-group-code" className="flex items-center gap-2 font-bold text-[#F4F7FF]">
+          <KeyRound className="h-4 w-4 text-[#38BDF8]" /> انضم لمجموعة جديدة بالكود
+        </label>
+        <div className="flex flex-col gap-2.5 sm:flex-row">
+          <input
+            id="join-group-code"
+            type="text"
+            dir="ltr"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            placeholder="AB12CD34"
+            className="h-12 flex-1 rounded-xl border border-white/10 bg-[#0A1226] px-3 text-center font-mono text-base tracking-widest text-[#F4F7FF] placeholder:text-[#A8B6D8]/50 focus:border-[#38BDF8] focus:outline-none"
+          />
+          <button type="submit" disabled={joining}
+            className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#2E7CF6] px-6 text-sm font-bold text-white disabled:opacity-50 cursor-pointer">
+            {joining ? 'بنضمك…' : 'انضم بالكود'}
+          </button>
+        </div>
+        <p className="text-sm text-[#A8B6D8]">الكود بيجيلك من المستر نفسه. كل مجموعة ليها كودها، فتقدر تنضم لمجموعات أكتر من مستر.</p>
+      </form>
     </section>
   );
 };
@@ -385,7 +528,7 @@ export const SettingsPage: React.FC = () => {
 
         {activeTab === 'av' ? (
           <div className="space-y-6">
-            <TeachersGroupsSection />
+            <MyGroupsSection />
             {deviceErr && (
               <div className="rounded-xl border border-[#FB7185]/30 bg-[#FB7185]/10 p-3.5 text-sm leading-relaxed text-[#FB7185]">
                 {deviceErr}

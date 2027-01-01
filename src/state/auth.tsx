@@ -17,6 +17,7 @@ export interface SignUpArgs {
   whatsappPhone?: string | null;
   requestedTeacherId?: string | null;
   requestedGroupId?: string | null;
+  requestedGroupCode?: string | null;
   studentNote?: string | null;
   paymentPlan?: 'bundle' | 'per_session' | null;
 }
@@ -270,6 +271,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       whatsappPhone,
       requestedTeacherId,
       requestedGroupId,
+      requestedGroupCode,
       studentNote,
       paymentPlan
     }: SignUpArgs) => {
@@ -291,6 +293,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       if (cleanRole === 'student' && requestedGroupId) {
         metadata.requested_group_id = requestedGroupId;
+      }
+      if (cleanRole === 'student' && requestedGroupCode && requestedGroupCode.trim()) {
+        metadata.requested_group_code = requestedGroupCode.trim().toUpperCase();
       }
       if (cleanRole === 'student' && studentNote && studentNote.trim()) {
         metadata.student_note = studentNote.trim();
