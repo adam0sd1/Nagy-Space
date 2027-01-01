@@ -154,7 +154,10 @@ export interface SessionParticipantRow {
   mic_allowed: boolean;
   cam_allowed: boolean;
   screen_allowed: boolean;
+  /** Waiting-room request time (NOT actual entry). */
   joined_at: string;
+  /** Actual entry/approval time; null while waiting. Legacy rows may lack it. */
+  admitted_at?: string | null;
   left_at: string | null;
   total_seconds: number;
   credit_consumed?: boolean;
@@ -268,7 +271,10 @@ export interface AttendanceReportRow {
   studentName: string;
   studentEmail: string;
   participantStatus: SessionParticipantRow['status'];
+  /** Waiting-room request time. */
   joinedAt: string;
+  /** Actual entry/approval time; null if never admitted. */
+  admittedAt?: string | null;
   leftAt: string | null;
   durationMinutes: number;
   handRaises: number;
@@ -289,5 +295,8 @@ export interface ReportSummary {
   totalInteractions: number;
   totalPollAnswers: number;
   attendanceRatePct?: number;
+  waitingCount?: number;
+  notEnteredCount?: number;
+  activeStudentsCount?: number;
   quizAccuracyPct?: number | null;
 }

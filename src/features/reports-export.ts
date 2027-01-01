@@ -1,5 +1,6 @@
 import { esc, toast } from '../core/dom';
 import type { AttendanceReportRow, ReportSummary } from '../types/classroom';
+import { attendanceStateLabel, participantAttendanceState } from '../lib/classroom-helpers';
 
 export interface ReportExportMeta {
   title: string;
@@ -48,6 +49,22 @@ export function participantStatusLabel(status: string): string {
   return status;
 }
 
+/** Waiting after the session ended = لم يدخل, not في الانتظار. */
+export function reportAttendanceLabel(r: AttendanceReportRow): string {
+  return attendanceStateLabel(participantAttendanceState(r.participantStatus, r.sessionStatus));
+}
+/** Actual entry (admitted_at) for entered students; request time otherwise. */
+export function reportEntryText(r: AttendanceReportRow): string {
+  if (r.participantStatus === 'admitted' || r.participantStatus === 'kicked') {
+    return formatArDateTime(r.admittedAt || r.joinedAt);
+  }
+  return `طلب الدخول ${formatArDateTime(r.joinedAt)} (لم يدخل)`;
+}
+export function reportExitText(r: AttendanceReportRow): string {
+  if (r.participantStatus !== 'admitted' && r.participantStatus !== 'kicked') return '—';
+  return r.leftAt ? formatArDateTime(r.leftAt) : 'حتى نهاية الحصة';
+}
+
 function csvCell(val: unknown): string {
   const s = String(val ?? '').replace(/\r?\n/g, ' ');
   if (/[",]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
@@ -85,9 +102,9 @@ export function exportReportCsv(rows: AttendanceReportRow[], meta: ReportExportM
         r.studentEmail,
         r.sessionTitle,
         r.groupName,
-        participantStatusLabel(r.participantStatus),
-        formatArDateTime(r.joinedAt),
-        r.leftAt ? formatArDateTime(r.leftAt) : 'حتى نهاية الحصة',
+        reportAttendanceLabel(r),
+        reportEntryText(r),
+        reportExitText(r),
         r.durationMinutes,
         r.handRaises,
         r.messagesCount,
@@ -135,8 +152,8 @@ export function buildReportMarkdown(
   for (const r of rows) {
     lines.push(
       `| ${mdCell(r.studentName)} | ${mdCell(r.sessionTitle)} | ${mdCell(r.groupName)} | ${mdCell(
-        formatArDateTime(r.joinedAt)
-      )} | ${mdCell(r.leftAt ? formatArDateTime(r.leftAt) : 'نهاية الحصة')} | ${r.durationMinutes} | ${
+        reportEntryText(r)
+      )} | ${mdCell(reportExitText(r))} | ${r.durationMinutes} | ${
         r.handRaises
       } | ${r.messagesCount} | ${r.micCount} | ${r.drawCount} | ${mdCell(r.pollSummaryText)} |`
     );
@@ -288,8 +305,8 @@ export function printReportPdf(
             <td><strong>${esc(r.studentName)}</strong><br><span style="color:#64748b;font-size:10px">${esc(r.studentEmail)}</span></td>
             <td>${esc(r.sessionTitle)}</td>
             <td>${esc(r.groupName)}</td>
-            <td>${esc(formatArDateTime(r.joinedAt))}</td>
-            <td>${esc(r.leftAt ? formatArDateTime(r.leftAt) : 'نهاية الحصة')}</td>
+            <td>${esc(reportEntryText(r))}</td>
+            <td>${esc(reportExitText(r))}</td>
             <td>${r.durationMinutes} د</td>
             <td>${r.handRaises}</td>
             <td>${r.messagesCount}</td>

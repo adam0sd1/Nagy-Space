@@ -12,7 +12,13 @@ import { getMediaPrefs, saveMediaPrefs } from '../core/storage';
 import { OrbitShell, OrbitKicker } from '../components/OrbitShell';
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../state/auth';
-import { formatGroupScheduleSlots } from '../lib/classroom-helpers';
+import {
+  confirmScheduleConflicts,
+  findScheduleConflicts,
+  formatGroupScheduleSlots,
+  normalizeGroupScheduleSlots
+} from '../lib/classroom-helpers';
+import type { GroupScheduleSlot } from '../types/classroom';
 
 type SettingsTab = 'av' | 'board';
 
@@ -20,6 +26,7 @@ type SettingsTab = 'av' | 'board';
 interface MyGroup {
   groupId: string;
   name: string;
+  scheduleSlots: GroupScheduleSlot[];
   subject?: string | null;
   teacherName?: string | null;
   schedule: string;
@@ -41,6 +48,7 @@ const parseMembership = (row: any): MyGroup => {
   return {
     groupId: String(row?.group_id || g?.id || ''),
     name: g?.name || 'مجموعتي',
+    scheduleSlots: g ? normalizeGroupScheduleSlots(g) : [],
     subject: g?.subject ?? null,
     teacherName: one(g?.teacher)?.full_name ?? null,
     schedule: g ? formatGroupScheduleSlots(g) : ''
@@ -144,6 +152,26 @@ const MyGroupsSection: React.FC = () => {
     setMsg(''); setErr('');
     if (!clean) { setErr('اكتب كود المجموعة الأول، الكود بيجيلك من المستر.'); return; }
     const alreadyIds = new Set(memberships.map((g) => g.groupId));
+    // Schedule-conflict warning before joining (continue/cancel). The target
+    // group's schedule comes from validate_group_code (schedule fields added
+    // by migration-conflicts-attendance.sql; tolerant if not yet applied).
+    try {
+      const { data: vData } = await supabase.rpc('validate_group_code', { p_invite_code: clean });
+      const vRow: any = Array.isArray(vData) ? vData[0] : vData;
+      if (vRow?.valid) {
+        const targetSlots = normalizeGroupScheduleSlots({
+          schedule_slots: vRow.schedule_slots,
+          schedule_days: vRow.schedule_days,
+          schedule_time: vRow.schedule_time,
+          session_duration_minutes: vRow.session_duration_minutes
+        });
+        const conflicts = findScheduleConflicts(
+          targetSlots,
+          memberships.map((g) => ({ id: g.groupId, name: g.name, schedule_slots: g.scheduleSlots }))
+        );
+        if (!confirmScheduleConflicts(conflicts, `مواعيد مجموعة «${vRow.group_name || ''}» بتتعارض مع مجموعاتك الحالية:`)) return;
+      }
+    } catch { /* validation unavailable: join RPC still validates the code */ }
     setJoining(true);
     const { data, error } = await supabase.rpc('join_group_by_invite_code', { p_invite_code: clean });
     setJoining(false);

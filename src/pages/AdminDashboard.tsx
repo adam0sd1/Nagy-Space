@@ -49,6 +49,7 @@ import {
   buildJoinLink,
   computeDurationMinutes,
   copyToClipboard,
+  countRollingWeekItems,
   evaluatePollScore,
   formatCouponsLoadError,
   formatGroupPricingSummary,
@@ -725,6 +726,7 @@ export const AdminDashboard: React.FC = () => {
         studentEmail: prof?.email || '',
         participantStatus: part.status,
         joinedAt: part.joined_at,
+        admittedAt: part.admitted_at ?? null,
         leftAt: part.left_at,
         durationMinutes: computeDurationMinutes(part),
         handRaises,
@@ -1145,7 +1147,7 @@ export const AdminDashboard: React.FC = () => {
     { id: 'sessions', label: 'الحصص', count: sessions.length, icon: Video },
     { id: 'assignments', label: 'مهام الطلاب', count: assignmentsCount, icon: ClipboardList },
     { id: 'banks', label: 'ميدان التدريب', count: banksCount, icon: Database },
-    { id: 'calendar', label: 'التقويم الأسبوعي', count: sessions.length, icon: CalendarDays },
+    { id: 'calendar', label: 'التقويم الأسبوعي', count: countRollingWeekItems(sessions, groups), icon: CalendarDays },
     { id: 'coupons', label: 'الكوبونات', count: coupons.length, icon: Ticket },
     { id: 'reports', label: 'تقارير الطلاب', count: adminReportRows.length, icon: BarChart3 }
   ];

@@ -24,8 +24,10 @@ import {
   WEEKDAYS_AR,
   buildJoinLink,
   computeDurationMinutes,
+  canonicalDay,
   copyToClipboard,
   downloadSnapshotNboard,
+  getRollingWeekStart,
   normalizeGroupScheduleSlots,
   sessionStatusText
 } from '../lib/classroom-helpers';
@@ -134,13 +136,10 @@ function toLocalDateKey(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+// "This week" is a rolling 7-day window starting today (not a Saturday-start
+// calendar week), so the tab badge and the visible content always agree.
 function getWeekSaturdayStart(weekOffset: number): Date {
-  const now = new Date();
-  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-  const daysSinceSaturday = (todayMidnight.getDay() - 6 + 7) % 7;
-  const sat = new Date(todayMidnight);
-  sat.setDate(todayMidnight.getDate() - daysSinceSaturday + weekOffset * 7);
-  return sat;
+  return getRollingWeekStart(weekOffset);
 }
 
 function formatArabicTime(date: Date): string {
@@ -259,7 +258,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
       const date = new Date(start);
       date.setDate(start.getDate() + i);
       const dateKey = toLocalDateKey(date);
-      const weekdayMeta = WEEKDAYS_AR[i];
+      const weekdayMeta = WEEKDAYS_AR.find((w) => w.jsDay === date.getDay());
       return {
         idx: i,
         dayName: weekdayMeta?.value || date.toLocaleDateString('ar-EG', { weekday: 'long' }),
@@ -396,7 +395,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
           if (coveredGroupDays.has(`${grp.id}:${day.dateKey}`)) continue;
 
           for (const slot of slots) {
-            if (slot.day !== day.dayName) continue;
+            if (canonicalDay(slot.day) !== day.dayName) continue;
             const [hhStr, mmStr] = (slot.time || '18:00').split(':');
             const scheduledDate = new Date(day.date);
             scheduledDate.setHours(
@@ -571,7 +570,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
               }`}
             >
               <Calendar className="h-3.5 w-3.5" />
-              <span>هذا الأسبوع</span>
+              <span>الأسبوع ده (من النهاردة)</span>
             </button>
 
             <button
@@ -1046,7 +1045,7 @@ export const WeeklyCalendarTab: React.FC<WeeklyCalendarTabProps> = ({
                                     حضرت ({computeDurationMinutes(part)} د)
                                   </span>
                                 ) : part?.status === 'waiting' ? (
-                                  <span className="text-[#FBBF24]">في الانتظار</span>
+                                  <span className="text-[#FB7185]">لم يدخل (فضل في الانتظار)</span>
                                 ) : (
                                   <span className="text-[#7286B3]">لم تحضر</span>
                                 )}

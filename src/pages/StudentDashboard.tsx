@@ -31,7 +31,13 @@ import { toast } from '../core/dom';
 import { callGeminiAssist } from '../features/ai-studio';
 import { isMissingAssessmentTablesError } from '../lib/assessment-helpers';
 import {
+  attendanceStateLabel,
+  confirmScheduleConflicts,
   computeDurationMinutes,
+  countRollingWeekItems,
+  findScheduleConflicts,
+  normalizeGroupScheduleSlots,
+  participantAttendanceState,
   computeStudentQuizAverage,
   copyToClipboard,
   downloadSnapshotNboard,
@@ -417,6 +423,10 @@ export const StudentDashboard: React.FC = () => {
       toast('أنت مسجل بالفعل في هذه المجموعة', 'info');
       return;
     }
+    if (selectedBrowseGroup) {
+      const conflicts = findScheduleConflicts(normalizeGroupScheduleSlots(selectedBrowseGroup), joinedGroups);
+      if (!confirmScheduleConflicts(conflicts, `مواعيد مجموعة «${selectedBrowseGroup.name}» بتتعارض مع مجموعاتك الحالية:`)) return;
+    }
 
     if (
       browsePaymentPlan === 'bundle' &&
@@ -574,6 +584,24 @@ export const StudentDashboard: React.FC = () => {
 
     setJoiningGroup(true);
     try {
+      // Schedule-conflict warning before joining (continue/cancel).
+      try {
+        const { data: vData } = await supabase.rpc('validate_group_code', { p_invite_code: clean });
+        const vRow: any = Array.isArray(vData) ? vData[0] : vData;
+        if (vRow?.valid) {
+          const targetSlots = normalizeGroupScheduleSlots({
+            schedule_slots: vRow.schedule_slots,
+            schedule_days: vRow.schedule_days,
+            schedule_time: vRow.schedule_time,
+            session_duration_minutes: vRow.session_duration_minutes
+          });
+          const conflicts = findScheduleConflicts(targetSlots, joinedGroups);
+          if (!confirmScheduleConflicts(conflicts, `مواعيد مجموعة «${vRow.group_name || ''}» بتتعارض مع مجموعاتك الحالية:`)) {
+            setJoiningGroup(false);
+            return;
+          }
+        }
+      } catch { /* validation unavailable: join RPC still validates the code */ }
       const { error } = await supabase.rpc('join_group_by_invite_code', {
         p_invite_code: clean
       });
@@ -1111,7 +1139,7 @@ export const StudentDashboard: React.FC = () => {
                   studentTab === 'calendar' ? 'text-[#050A18]/80' : 'text-[#7286B3]'
                 }`}
               >
-                ({hasLoaded ? upcomingOrLiveSessions.length : '—'})
+                ({hasLoaded ? countRollingWeekItems(sessions, groups) : '—'})
               </span>
             </button>
           </nav>
@@ -1148,8 +1176,17 @@ export const StudentDashboard: React.FC = () => {
                 const notes: string[] = [];
                 const live = upcomingOrLiveSessions.find((x) => x.status === 'live');
                 if (live) notes.push(`حصتك «${live.title}» مباشرة دلوقتي — ادخل على طول!`);
-                const next = upcomingOrLiveSessions.find((x) => x.status === 'scheduled');
-                if (next?.scheduled_at) notes.push(`حصتك الجاية «${next.title}» موعدها ${new Date(next.scheduled_at).toLocaleString('ar-EG')}.`);
+                const scheduledNext = upcomingOrLiveSessions.filter((x) => x.status === 'scheduled' && x.scheduled_at);
+                const next = scheduledNext[0];
+                if (next?.scheduled_at) {
+                  // Nearest first; on a tie (two groups same time) show both.
+                  const tied = scheduledNext.filter((x) => x.scheduled_at === next.scheduled_at);
+                  if (tied.length > 1) {
+                    notes.push(`عندك ${tied.length} حصص في نفس المعاد ${new Date(next.scheduled_at).toLocaleString('ar-EG')}: ${tied.map((x) => `«${x.title}»`).join(' و')} — اختار واحدة تحضرها.`);
+                  } else {
+                    notes.push(`حصتك الجاية «${next.title}» موعدها ${new Date(next.scheduled_at).toLocaleString('ar-EG')}.`);
+                  }
+                }
                 if (pendingAssignments.length) notes.push(`عندك ${pendingAssignments.length} واجب لسه ما سلّمتوش — افتح تبويب واجباتي.`);
                 for (const r of joinRequests.filter((x) => x.status === 'pending')) notes.push('طلب انضمامك لسه مستني موافقة المستر.');
                 return notes.length ? (
@@ -1704,22 +1741,16 @@ export const StudentDashboard: React.FC = () => {
                         <tbody className="divide-y divide-white/[0.05]">
                           {participants.map((p) => {
                             const sess = sessionMap.get(p.session_id);
+                            const attState = participantAttendanceState(p.status, sess?.status);
                             const mins = computeDurationMinutes(p);
-                            const inter = interactionsBySession.get(p.session_id) || 0;
-                            const statusLabel =
-                              p.status === 'admitted'
-                                ? 'حاضر'
-                                : p.status === 'waiting'
-                                ? 'انتظار'
-                                : p.status === 'rejected'
-                                ? 'مرفوض'
-                                : 'مستبعد';
+                            const inter = attState === 'admitted' || attState === 'kicked' ? interactionsBySession.get(p.session_id) || 0 : 0;
+                            const statusLabel = attendanceStateLabel(attState);
                             return (
                               <tr key={p.id}>
                                 <td className="py-2.5 pl-3">
                                   <div className="font-semibold text-[#F4F7FF]">{sess?.title || 'حصة'}</div>
                                   <div className="nb-tabular text-[12px] text-[#7286B3]">
-                                    {new Date(p.joined_at).toLocaleDateString('ar-EG')}
+                                    {new Date(p.admitted_at || p.joined_at).toLocaleDateString('ar-EG')}
                                   </div>
                                 </td>
                                 <td className="py-2.5 px-3">

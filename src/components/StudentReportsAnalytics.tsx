@@ -18,6 +18,10 @@ import {
   participantStatusLabel,
   printReportPdf
 } from '../features/reports-export';
+import {
+  attendanceStateLabel,
+  participantAttendanceState
+} from '../lib/classroom-helpers';
 import type {
   AttendanceReportRow,
   GroupRow,
@@ -132,14 +136,25 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
   const summary = useMemo<ReportSummary>(() => {
     const uniqSessions = new Set(filteredRows.map((r) => r.sessionId));
     const admittedRows = filteredRows.filter((r) => r.participantStatus === 'admitted');
-    const totalDuration = filteredRows.reduce((acc, r) => acc + r.durationMinutes, 0);
-    const totalInteractions = filteredRows.reduce(
+    // Only students who actually entered (admitted, or kicked after entry)
+    // count toward duration/interactions/polls. Waiting = not entered.
+    const enteredRows = filteredRows.filter(
+      (r) => r.participantStatus === 'admitted' || r.participantStatus === 'kicked'
+    );
+    const waitingRows = filteredRows.filter(
+      (r) => participantAttendanceState(r.participantStatus, r.sessionStatus) === 'waiting'
+    );
+    const notEnteredRows = filteredRows.filter(
+      (r) => participantAttendanceState(r.participantStatus, r.sessionStatus) === 'not_entered'
+    );
+    const totalDuration = enteredRows.reduce((acc, r) => acc + r.durationMinutes, 0);
+    const totalInteractions = enteredRows.reduce(
       (acc, r) => acc + r.handRaises + r.messagesCount + r.micCount + r.drawCount,
       0
     );
-    const totalPollAnswers = filteredRows.reduce((acc, r) => acc + r.pollAnswersCount, 0);
-    const totalGraded = filteredRows.reduce((acc, r) => acc + (r.pollGradedCount || 0), 0);
-    const totalCorrect = filteredRows.reduce((acc, r) => acc + (r.pollCorrectCount || 0), 0);
+    const totalPollAnswers = enteredRows.reduce((acc, r) => acc + r.pollAnswersCount, 0);
+    const totalGraded = enteredRows.reduce((acc, r) => acc + (r.pollGradedCount || 0), 0);
+    const totalCorrect = enteredRows.reduce((acc, r) => acc + (r.pollCorrectCount || 0), 0);
 
     const attendanceRatePct = filteredRows.length
       ? Math.round((admittedRows.length / filteredRows.length) * 100)
@@ -149,7 +164,10 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
     return {
       totalSessions: uniqSessions.size,
       totalRecords: filteredRows.length,
-      avgDurationMinutes: filteredRows.length ? Math.round(totalDuration / filteredRows.length) : 0,
+      avgDurationMinutes: enteredRows.length ? Math.round(totalDuration / enteredRows.length) : 0,
+      waitingCount: waitingRows.length,
+      notEnteredCount: notEnteredRows.length,
+      activeStudentsCount: new Set(admittedRows.map((r) => r.studentId)).size,
       totalInteractions,
       totalPollAnswers,
       attendanceRatePct,
@@ -171,8 +189,9 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
       const sess = sessionMap.get(sid);
       const ts = new Date(sess?.started_at || sess?.created_at || list[0]?.joinedAt || Date.now()).getTime();
       const attendees = list.filter((r) => r.participantStatus === 'admitted').length;
-      const totalDur = list.reduce((acc, r) => acc + r.durationMinutes, 0);
-      const interactions = list.reduce(
+      const entered = list.filter((r) => r.participantStatus === 'admitted' || r.participantStatus === 'kicked');
+      const totalDur = entered.reduce((acc, r) => acc + r.durationMinutes, 0);
+      const interactions = entered.reduce(
         (acc, r) => acc + r.handRaises + r.messagesCount + r.micCount + r.drawCount + r.pollAnswersCount,
         0
       );
@@ -183,7 +202,7 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
         title,
         dateLabel: new Date(ts).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' }),
         attendees,
-        avgDuration: list.length ? Math.round(totalDur / list.length) : 0,
+        avgDuration: entered.length ? Math.round(totalDur / entered.length) : 0,
         interactions,
         pollAnswers,
         sortTs: ts
@@ -204,6 +223,7 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
       poll: 0
     };
     for (const r of filteredRows) {
+      if (r.participantStatus !== 'admitted' && r.participantStatus !== 'kicked') continue;
       totals.hand += r.handRaises;
       totals.chat += r.messagesCount;
       totals.mic += r.micCount;
@@ -232,8 +252,10 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
 
     const totalFilteredSessions = Math.max(1, summary.totalSessions);
     const list: StudentAggregate[] = [];
-    for (const [sid, sRows] of byStudent.entries()) {
-      const admitted = sRows.filter((r) => r.participantStatus === 'admitted');
+    for (const [sid, allRows] of byStudent.entries()) {
+      const admitted = allRows.filter((r) => r.participantStatus === 'admitted');
+      const sRows = allRows.filter((r) => r.participantStatus === 'admitted' || r.participantStatus === 'kicked');
+      if (!sRows.length) continue; // waiting/rejected only: not an active student
       const totalDuration = sRows.reduce((acc, r) => acc + r.durationMinutes, 0);
       const handRaises = sRows.reduce((acc, r) => acc + r.handRaises, 0);
       const messagesCount = sRows.reduce((acc, r) => acc + r.messagesCount, 0);
@@ -601,9 +623,11 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
             <TrendingUp className="h-4 w-4 text-[#a78bfa]" />
           </div>
           <div className="nb-tabular mt-1.5 text-[24px] font-extrabold text-[#F4F7FF]">
-            {studentAggregates.length}
+            {summary.activeStudentsCount ?? studentAggregates.length}
           </div>
-          <div className="mt-0.5 text-[11.5px] text-[#A8B6D8]">ضمن التصفية الحالية</div>
+          <div className="mt-0.5 text-[11.5px] text-[#A8B6D8]">
+            حضروا فعليًا · في الانتظار {summary.waitingCount ?? 0} · لم يدخلوا {summary.notEnteredCount ?? 0}
+          </div>
         </div>
       </div>
 
@@ -1050,12 +1074,21 @@ export const StudentReportsAnalytics: React.FC<StudentReportsAnalyticsProps> = (
                               : 'text-[#FB7185]'
                         }`}
                       >
-                        {participantStatusLabel(r.participantStatus)}
+                        {attendanceStateLabel(participantAttendanceState(r.participantStatus, r.sessionStatus))}
                       </span>
                     </td>
                     <td className="py-3 px-3 text-[11.5px] text-[#A8B6D8]">
-                      <div>{formatArDateTime(r.joinedAt)}</div>
-                      <div>{r.leftAt ? formatArDateTime(r.leftAt) : 'حتى نهاية الحصة'}</div>
+                      {r.participantStatus === 'admitted' || r.participantStatus === 'kicked' ? (
+                        <>
+                          <div>دخل: {formatArDateTime(r.admittedAt || r.joinedAt)}</div>
+                          <div>{r.leftAt ? `خرج: ${formatArDateTime(r.leftAt)}` : r.sessionStatus === 'live' ? 'لسه في الحصة' : 'حتى نهاية الحصة'}</div>
+                        </>
+                      ) : (
+                        <>
+                          <div>طلب الدخول: {formatArDateTime(r.joinedAt)}</div>
+                          <div>{r.sessionStatus === 'ended' ? 'الحصة خلصت وهو في الانتظار — لم يدخل' : 'لسه في الانتظار، ما دخلش'}</div>
+                        </>
+                      )}
                     </td>
                     <td className="py-3 px-3 font-bold text-[#F4F7FF]">{r.durationMinutes} د</td>
                     <td className="py-3 px-3 text-[11.5px] text-[#C9D6F5]">

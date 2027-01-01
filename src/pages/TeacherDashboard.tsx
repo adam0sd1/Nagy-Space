@@ -53,8 +53,11 @@ import { TOOL_DEFS } from '../features/tools';
 import { formatArDateTime } from '../features/reports-export';
 import {
   buildJoinLink,
+  confirmScheduleConflicts,
   computeDurationMinutes,
   computeStudentQuizAverage,
+  countRollingWeekItems,
+  findScheduleConflicts,
   copyToClipboard,
   evaluatePollScore,
   formatCouponsLoadError,
@@ -549,7 +552,7 @@ export const TeacherDashboard: React.FC = () => {
     { id: 'sessions', label: 'حصصي', count: data.sessions.length, icon: Video },
     { id: 'assignments', label: 'مهام الطلاب', count: data.assignmentsCount, icon: ClipboardList },
     { id: 'banks', label: 'ميدان التدريب', count: data.banksCount, icon: Database },
-    { id: 'calendar', label: 'التقويم الأسبوعي', count: data.sessions.filter((s) => s.status === 'live' || (s.scheduled_at && Math.abs(new Date(s.scheduled_at).getTime() - Date.now()) <= 7 * 24 * 3600 * 1000)).length, icon: CalendarDays },
+    { id: 'calendar', label: 'التقويم الأسبوعي', count: countRollingWeekItems(data.sessions, data.groups), icon: CalendarDays },
     { id: 'reports', label: 'التقارير والتحليلات', count: data.participants.length, icon: BarChart3 },
     { id: 'coupons', label: 'الكوبونات والباقات', count: data.coupons.length, icon: Ticket },
     {
@@ -1705,6 +1708,8 @@ const GroupsTab: React.FC<{
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase) return;
+    const conflicts = findScheduleConflicts(createForm.scheduleSlots, data.groups);
+    if (!confirmScheduleConflicts(conflicts, 'مواعيد المجموعة الجديدة بتتعارض مع مجموعات تانية عندك:')) return;
     const parsed = parseGroupPayload(createForm);
     if (!('legacyPayload' in parsed) || !parsed.legacyPayload) {
       toast(parsed.error || 'بيانات المجموعة غير صالحة', 'err');
@@ -1812,6 +1817,8 @@ const GroupsTab: React.FC<{
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase || !editModal?.id) return;
+    const conflicts = findScheduleConflicts(editModal.scheduleSlots, data.groups, editModal.id);
+    if (!confirmScheduleConflicts(conflicts, 'مواعيد المجموعة بعد التعديل بتتعارض مع مجموعات تانية عندك:')) return;
     const parsed = parseGroupPayload(editModal);
     if (!('legacyPayload' in parsed) || !parsed.legacyPayload) {
       toast(parsed.error || 'بيانات المجموعة غير صالحة', 'err');
@@ -3244,6 +3251,7 @@ const ReportsTab: React.FC<{ data: TeacherWorkspaceData }> = ({ data }) => {
         studentEmail: prof?.email || '',
         participantStatus: part.status,
         joinedAt: part.joined_at,
+        admittedAt: part.admitted_at ?? null,
         leftAt: part.left_at,
         durationMinutes: computeDurationMinutes(part),
         handRaises,

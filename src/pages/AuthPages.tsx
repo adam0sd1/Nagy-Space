@@ -14,11 +14,16 @@ import { supabase } from '../lib/supabase.js';
 import { OrbitShell } from '../components/OrbitShell';
 import { isValidWhatsAppPhone, normalizeWhatsApp } from '../lib/whatsapp';
 import { BrandLogo } from '../components/BrandLogo';
+import { formatGroupScheduleSlots } from '../lib/classroom-helpers';
 import { HashLink, navigate, useRouter } from '../router';
 import { useAuth, type UserProfile } from '../state/auth';
 
 interface GroupCodeValidation {
   valid?: boolean | null;
+  schedule_slots?: Array<{ id?: string; day: string; time: string; duration_minutes: number }> | null;
+  schedule_days?: string[] | null;
+  schedule_time?: string | null;
+  session_duration_minutes?: number | null;
   group_name?: string | null;
   teacher_name?: string | null;
   is_open?: boolean | null;
@@ -28,6 +33,7 @@ interface GroupCodeValidation {
 
 interface ValidatedGroup {
   code: string;
+  scheduleText: string | null;
   groupName: string | null;
   teacherName: string | null;
   autoApprove: boolean | null;
@@ -153,6 +159,12 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
           status: 'valid',
           group: {
             code,
+            scheduleText: formatGroupScheduleSlots({
+              schedule_slots: (row.schedule_slots || undefined) as any,
+              schedule_days: row.schedule_days || undefined,
+              schedule_time: row.schedule_time || undefined,
+              session_duration_minutes: row.session_duration_minutes || undefined
+            }) || null,
             groupName: row.group_name ? String(row.group_name) : null,
             teacherName: row.teacher_name ? String(row.teacher_name) : null,
             autoApprove: typeof row.auto_approve === 'boolean' ? row.auto_approve : null
@@ -630,6 +642,11 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                                 .
                               </span>
                             </div>
+                            {validatedGroup.scheduleText && (
+                              <div className="mt-1.5 text-[#A8B6D8]">
+                                مواعيد حصص المجموعة: {validatedGroup.scheduleText} — اتأكد إنها مناسبة ليك قبل ما تكمّل.
+                              </div>
+                            )}
                             {validatedGroup.autoApprove !== null && (
                               <div className="mt-1.5 text-[#A8B6D8]">
                                 {validatedGroup.autoApprove

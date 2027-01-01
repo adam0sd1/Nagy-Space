@@ -252,12 +252,19 @@ export function buildJoinLink(code: string): string {
   return `${window.location.origin}${window.location.pathname}#/join/${clean}`;
 }
 
-export function computeDurationMinutes(p: Pick<SessionParticipantRow, 'total_seconds' | 'joined_at' | 'left_at'>): number {
+export function computeDurationMinutes(
+  p: Pick<SessionParticipantRow, 'total_seconds' | 'joined_at' | 'left_at'> &
+    Partial<Pick<SessionParticipantRow, 'status' | 'admitted_at'>>
+): number {
+  // Waiting/rejected never entered: no attendance duration, whatever joined_at says
+  // (joined_at is the waiting-room request time, not actual entry).
+  if (p.status === 'waiting' || p.status === 'rejected') return 0;
   if (p.total_seconds && p.total_seconds > 0) {
     return Math.max(1, Math.round(p.total_seconds / 60));
   }
-  if (p.joined_at && p.left_at) {
-    const diffMs = new Date(p.left_at).getTime() - new Date(p.joined_at).getTime();
+  const entryAt = p.admitted_at || p.joined_at;
+  if (entryAt && p.left_at) {
+    const diffMs = new Date(p.left_at).getTime() - new Date(entryAt).getTime();
     if (diffMs > 0) return Math.max(1, Math.round(diffMs / 60_000));
   }
   return 0;
@@ -413,4 +420,112 @@ export function sessionStatusText(status: SessionRow['status']): string {
   if (status === 'live') return 'مباشرة الآن';
   if (status === 'scheduled') return 'مجدولة';
   return 'منتهية';
+}
+
+/* ---- Schedule conflicts ---- */
+const DAY_ALIASES: Record<string, string> = {
+  'السبت': 'السبت', 'الأحد': 'الأحد', 'الاحد': 'الأحد',
+  'الاثنين': 'الاثنين', 'الإثنين': 'الاثنين', 'الاتنين': 'الاثنين',
+  'الثلاثاء': 'الثلاثاء', 'التلات': 'الثلاثاء', 'الثلاثا': 'الثلاثاء',
+  'الأربعاء': 'الأربعاء', 'الاربعاء': 'الأربعاء', 'الأربع': 'الأربعاء',
+  'الخميس': 'الخميس', 'الجمعة': 'الجمعة', 'الجمعه': 'الجمعة'
+};
+export function canonicalDay(day: string): string {
+  const d = String(day || '').trim();
+  return DAY_ALIASES[d] || d;
+}
+function slotRange(slot: GroupScheduleSlot): { day: string; start: number; end: number } {
+  const [h, m] = String(slot.time || '18:00').split(':').map((x) => Number(x) || 0);
+  const start = Math.max(0, Math.min(23, h)) * 60 + Math.max(0, Math.min(59, m));
+  return { day: canonicalDay(slot.day), start, end: start + Math.max(10, Math.min(480, Number(slot.duration_minutes) || 60)) };
+}
+export interface ScheduleConflict {
+  groupId: string; groupName: string;
+  newSlot: GroupScheduleSlot; existingSlot: GroupScheduleSlot;
+}
+export function findScheduleConflicts(
+  newSlots: GroupScheduleSlot[],
+  existingGroups: Array<{ id: string; name: string } & Partial<Pick<GroupRow, 'schedule_slots' | 'schedule_days' | 'schedule_time' | 'session_duration_minutes'>>>,
+  excludeGroupId?: string
+): ScheduleConflict[] {
+  const conflicts: ScheduleConflict[] = [];
+  for (const grp of existingGroups) {
+    if (excludeGroupId && grp.id === excludeGroupId) continue;
+    for (const existingSlot of normalizeGroupScheduleSlots(grp)) {
+      const e = slotRange(existingSlot);
+      for (const newSlot of newSlots) {
+        const n = slotRange(newSlot);
+        if (n.day === e.day && n.start < e.end && e.start < n.end) {
+          conflicts.push({ groupId: grp.id, groupName: grp.name, newSlot, existingSlot });
+        }
+      }
+    }
+  }
+  return conflicts;
+}
+export function describeScheduleConflicts(conflicts: ScheduleConflict[]): string {
+  return conflicts
+    .map((c) => `• ${canonicalDay(c.newSlot.day)} ${c.newSlot.time} بيصطدم مع مجموعة «${c.groupName}» (${canonicalDay(c.existingSlot.day)} ${c.existingSlot.time}، ${c.existingSlot.duration_minutes} دقيقة)`)
+    .join('\n');
+}
+/** Arabic continue/cancel warning; true = continue despite conflict. */
+export function confirmScheduleConflicts(conflicts: ScheduleConflict[], context: string): boolean {
+  if (!conflicts.length) return true;
+  return window.confirm(
+    `⚠️ تنبيه تعارض مواعيد\n${context}\n${describeScheduleConflicts(conflicts)}\n\nالمعاد ده عندك فيه حصة تانية، ومش هتقدر تحضر الاتنين مع بعض.\nتكمل برضه؟ اضغط «موافق» للمتابعة أو «إلغاء» للتراجع.`
+  );
+}
+
+/* ---- Rolling week (today + 7 days) ---- */
+export function getRollingWeekStart(weekOffset = 0, now = new Date()): Date {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  start.setDate(start.getDate() + weekOffset * 7);
+  return start;
+}
+function localDateKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+/**
+ * Count exactly what WeeklyCalendarTab shows by default for "this week":
+ * concrete sessions in [today, today+7d) plus recurring group slots in that
+ * window not already covered by a concrete session of the same group/day.
+ */
+export function countRollingWeekItems(sessions: SessionRow[], groups: GroupRow[], now = new Date()): number {
+  const start = getRollingWeekStart(0, now);
+  const end = new Date(start); end.setDate(end.getDate() + 7);
+  const covered = new Set<string>();
+  let count = 0;
+  for (const s of sessions) {
+    const ref = new Date(s.scheduled_at || s.started_at || s.created_at);
+    if (Number.isNaN(ref.getTime())) continue;
+    if (s.group_id) covered.add(`${s.group_id}:${localDateKey(ref)}`);
+    if (ref >= start && ref < end) count++;
+  }
+  for (const grp of groups) {
+    const slots = normalizeGroupScheduleSlots(grp);
+    for (let i = 0; i < 7; i++) {
+      const day = new Date(start); day.setDate(start.getDate() + i);
+      if (covered.has(`${grp.id}:${localDateKey(day)}`)) continue;
+      const dayName = WEEKDAYS_AR.find((w) => w.jsDay === day.getDay())?.value;
+      count += slots.filter((s) => canonicalDay(s.day) === dayName).length;
+    }
+  }
+  return count;
+}
+
+/* ---- Attendance state ---- */
+export type AttendanceState = 'admitted' | 'waiting' | 'not_entered' | 'rejected' | 'kicked';
+export function participantAttendanceState(
+  status: SessionParticipantRow['status'],
+  sessionStatus?: SessionRow['status'] | null
+): AttendanceState {
+  if (status === 'waiting') return sessionStatus === 'ended' ? 'not_entered' : 'waiting';
+  return status;
+}
+export function attendanceStateLabel(state: AttendanceState): string {
+  if (state === 'admitted') return 'حاضر';
+  if (state === 'waiting') return 'في الانتظار';
+  if (state === 'not_entered') return 'لم يدخل';
+  if (state === 'rejected') return 'مرفوض';
+  return 'مُبعد';
 }
