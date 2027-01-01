@@ -123,18 +123,25 @@ async function generateWithFallback(
     for (const allowThinking of [true, false]) {
       const built = buildParams(model, allowThinking);
       try {
-        return await ai.models.generateContent({
-          model,
-          contents: built.contents,
-          ...(built.config ? { config: built.config } : {}),
-        });
+        // Per-attempt timeout: a hung/slow model must not eat the whole
+        // serverless budget (60s) — fall through to the next model instead.
+        return await Promise.race([
+          ai.models.generateContent({
+            model,
+            contents: built.contents,
+            ...(built.config ? { config: built.config } : {}),
+          }),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error("GEMINI_ATTEMPT_TIMEOUT")), 20000)
+          ),
+        ]);
       } catch (err) {
         lastErr = err;
         const msg = extractErrorMessage(err);
         if (allowThinking && built.config?.thinkingConfig && isThinkingConfigUnsupportedError(msg)) {
           continue;
         }
-        if (isModelNotFoundError(msg)) {
+        if (isModelNotFoundError(msg) || msg === "GEMINI_ATTEMPT_TIMEOUT") {
           break;
         }
         throw err;
@@ -176,6 +183,12 @@ function mapGeminiError(err: unknown): ServiceResult {
     return {
       status: 404,
       body: { error: "النموذج المطلوب غير متاح حالياً (404)." },
+    };
+  }
+  if (message === "GEMINI_ATTEMPT_TIMEOUT") {
+    return {
+      status: 504,
+      body: { error: "سيجما (Σ) أخد وقت أطول من اللازم — جرّب تاني بعد شوية." },
     };
   }
   return { status: 502, body: { error: message } };
@@ -356,7 +369,9 @@ export async function handleGeminiAssistRequest(
       const response = await generateWithFallback(ai, PRIMARY_MODELS, (_model, allowThinking) => ({
         contents: { parts },
         config: {
-          ...(allowThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM } } : {}),
+          // LOW, not MEDIUM: MEDIUM on the primary model exceeded the 60s
+          // serverless limit (student «اسأل سيجما» timed out live, 504).
+          ...(allowThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
           systemInstruction:
             "You are an insightful Arabic-first whiteboard analyst for Nagy Space. " +
             "Analyze sketches, PDF pages, diagrams, or notes. Structure your response in clean Arabic Markdown (headings, bullet points, KaTeX math if relevant, or a task checklist). Keep it sharp, accurate, and practical.",
