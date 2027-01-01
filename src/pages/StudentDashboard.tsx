@@ -480,19 +480,24 @@ export const StudentDashboard: React.FC = () => {
     [memberships]
   );
 
-  const upcomingOrLiveSessions = useMemo(
-    () =>
-      sessions
-        .filter((s) => s.status === 'live' || s.status === 'scheduled')
-        .sort((a, b) => {
-          if (a.status === 'live' && b.status !== 'live') return -1;
-          if (b.status === 'live' && a.status !== 'live') return 1;
-          const ta = new Date(a.started_at || a.scheduled_at || a.created_at).getTime();
-          const tb = new Date(b.started_at || b.scheduled_at || b.created_at).getTime();
-          return tb - ta;
-        }),
-    [sessions]
-  );
+  const upcomingOrLiveSessions = useMemo(() => {
+    const now = Date.now();
+    const horizon = now + 14 * 24 * 60 * 60 * 1000;
+    return sessions
+      .filter((s) => {
+        if (s.status === 'live') return true;
+        if (s.status !== 'scheduled') return false;
+        const t = new Date(s.scheduled_at || s.created_at).getTime();
+        return Number.isFinite(t) && t >= now - 2 * 60 * 60 * 1000 && t <= horizon;
+      })
+      .sort((a, b) => {
+        if (a.status === 'live' && b.status !== 'live') return -1;
+        if (b.status === 'live' && a.status !== 'live') return 1;
+        const ta = new Date(a.started_at || a.scheduled_at || a.created_at).getTime();
+        const tb = new Date(b.started_at || b.scheduled_at || b.created_at).getTime();
+        return ta - tb;
+      });
+  }, [sessions]);
 
   const attendedParticipants = useMemo(
     () => participants.filter((p) => p.status === 'admitted'),
