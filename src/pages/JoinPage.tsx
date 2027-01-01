@@ -282,7 +282,7 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
 
     setRedeemingCoupon(true);
     setCouponError('');
-    const { error } = await supabase.rpc('redeem_payment_coupon', {
+    const { data, error } = await supabase.rpc('redeem_payment_coupon', {
       p_code: clean,
       p_target_type: couponGate.targetType,
       p_target_id: couponGate.targetId
@@ -291,6 +291,14 @@ export const JoinPage: React.FC<{ code?: string }> = ({ code }) => {
 
     if (error) {
       setCouponError(translateCouponError(error.message));
+      return;
+    }
+    const res = (data || {}) as { partial_pending?: boolean; amount_remaining?: number };
+    if (res.partial_pending) {
+      setCouponError(
+        `اتسجلت دفعة جزئية — لسه باقي ${res.amount_remaining ?? ''} ج.م، والوصول هيتفتح لما تكمل الباقي بكوبون تاني أو المستر يؤكد استلامه.`
+      );
+      setCouponCode('');
       return;
     }
 

@@ -85,6 +85,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
   const [code, setCode] = useState(() => generateCouponCode());
   const [title, setTitle] = useState('');
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>(isAdmin ? '' : currentUserId);
+  const [platformWide, setPlatformWide] = useState(false);
   const [scopeType, setScopeType] = useState<'all' | 'group' | 'session'>('all');
   const [groupId, setGroupId] = useState('');
   const [sessionId, setSessionId] = useState('');
@@ -109,6 +110,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
   const [batchPrefix, setBatchPrefix] = useState('NB');
   const [batchTitle, setBatchTitle] = useState('');
   const [batchTeacherId, setBatchTeacherId] = useState<string>(isAdmin ? '' : currentUserId);
+  const [batchPlatformWide, setBatchPlatformWide] = useState(false);
   const [batchScopeType, setBatchScopeType] = useState<'all' | 'group' | 'session'>('all');
   const [batchGroupId, setBatchGroupId] = useState('');
   const [batchSessionId, setBatchSessionId] = useState('');
@@ -128,6 +130,8 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
   // Excel import state
   const [excelAutoGenerateCodes, setExcelAutoGenerateCodes] = useState(true);
   const [excelDefaultTeacherId, setExcelDefaultTeacherId] = useState<string>(isAdmin ? '' : currentUserId);
+  const [excelPlatformWide, setExcelPlatformWide] = useState(false);
+  const [revenuePeriod, setRevenuePeriod] = useState<'all' | 'month' | '30d'>('all');
   const [excelFileName, setExcelFileName] = useState('');
   const [excelParsedRows, setExcelParsedRows] = useState<ParsedExcelCouponRow[]>([]);
   const [excelParsing, setExcelParsing] = useState(false);
@@ -241,12 +245,16 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
       toast('اختر الطالب المخصص للكوبون', 'err');
       return;
     }
+    if (isAdmin && scopeType === 'all' && !selectedTeacherId && !platformWide) {
+      toast('اختر المعلم المالك للكوبون العام، أو فعّل «عام على المنصة كلها» لو قصدك فعلاً', 'err');
+      return;
+    }
 
     const resolvedMaxUses = usageMode === 'single' ? 1 : Math.max(1, Number(maxUses) || 1);
     const resolvedDiscountVal =
       discountType === 'full' ? 100 : Math.max(0, Number(discountValue) || 0);
 
-    let resolvedTeacherId: string | null = isAdmin ? (selectedTeacherId || null) : currentUserId;
+    let resolvedTeacherId: string | null = isAdmin ? (platformWide && scopeType === 'all' ? null : selectedTeacherId || null) : currentUserId;
     if (scopeType === 'group' && groupId) {
       resolvedTeacherId = groupMap.get(groupId)?.teacher_id || resolvedTeacherId;
     } else if (scopeType === 'session' && sessionId) {
@@ -275,7 +283,8 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
         used_count: 0,
         is_active: true,
         expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
-        notes: notes.trim() || null
+        notes: notes.trim() || null,
+        is_platform_wide: isAdmin && platformWide && scopeType === 'all'
       };
 
       let { error } = await supabase.from('coupons').insert({
@@ -283,8 +292,9 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
         granted_sessions_count: parsedGrantedSessions
       });
 
-      if (error && String(error.message || '').toLowerCase().includes('granted_sessions_count')) {
-        const retry = await supabase.from('coupons').insert(baseInsert);
+      if (error && /granted_sessions_count|is_platform_wide/.test(String(error.message || '').toLowerCase())) {
+        const { is_platform_wide: _pw, ...legacyInsert } = baseInsert as Record<string, unknown>;
+        const retry = await supabase.from('coupons').insert(legacyInsert);
         error = retry.error;
       }
 
@@ -333,17 +343,16 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
     for (let i = 0; i < rows.length; i += chunkSize) {
       const chunk = rows.slice(i, i + chunkSize).map((r) => {
         if (!stripGranted) return r;
-        const { granted_sessions_count: _g, ...rest } = r;
+        const { granted_sessions_count: _g, is_platform_wide: _pw, ...rest } = r;
         return rest;
       });
       let res = await supabase.from('coupons').insert(chunk).select('*');
       if (
         res.error &&
-        !stripGranted &&
-        String(res.error.message || '').toLowerCase().includes('granted_sessions_count')
+        /granted_sessions_count|is_platform_wide/.test(String(res.error.message || '').toLowerCase())
       ) {
         stripGranted = true;
-        const strippedChunk = chunk.map(({ granted_sessions_count: _g, ...rest }) => rest);
+        const strippedChunk = chunk.map(({ granted_sessions_count: _g, is_platform_wide: _pw, ...rest }) => rest);
         res = await supabase.from('coupons').insert(strippedChunk).select('*');
       }
       if (res.error) throw res.error;
@@ -374,12 +383,16 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
       toast('اختر الطالب المخصص للدفعة', 'err');
       return;
     }
+    if (isAdmin && batchScopeType === 'all' && !batchTeacherId && !batchPlatformWide) {
+      toast('اختر المعلم المالك للدفعة العامة، أو فعّل «عام على المنصة كلها» لو قصدك فعلاً', 'err');
+      return;
+    }
 
     const resolvedMaxUses = batchUsageMode === 'single' ? 1 : Math.max(1, Number(batchMaxUses) || 1);
     const resolvedDiscountVal =
       batchDiscountType === 'full' ? 100 : Math.max(0, Number(batchDiscountValue) || 0);
 
-    let resolvedTeacherId: string | null = isAdmin ? (batchTeacherId || null) : currentUserId;
+    let resolvedTeacherId: string | null = isAdmin ? (batchPlatformWide && batchScopeType === 'all' ? null : batchTeacherId || null) : currentUserId;
     if (batchScopeType === 'group' && batchGroupId) {
       resolvedTeacherId = groupMap.get(batchGroupId)?.teacher_id || resolvedTeacherId;
     } else if (batchScopeType === 'session' && batchSessionId) {
@@ -427,7 +440,8 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
       granted_sessions_count: parsedGrantedSessions,
       is_active: true,
       expires_at: batchExpiresAt ? new Date(batchExpiresAt).toISOString() : null,
-      notes: batchNotes.trim() || null
+      notes: batchNotes.trim() || null,
+      is_platform_wide: isAdmin && batchPlatformWide && batchScopeType === 'all'
     }));
 
     setBatchCreating(true);
@@ -466,7 +480,8 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
         sessions,
         students,
         autoGenerateMissingCodes: excelAutoGenerateCodes,
-        defaultTeacherId: isAdmin ? (excelDefaultTeacherId || null) : currentUserId
+        defaultTeacherId: isAdmin ? (excelDefaultTeacherId || null) : currentUserId,
+        platformWide: isAdmin && excelPlatformWide
       });
       setExcelParsedRows(parsed);
       if (parsed.length === 0) {
@@ -508,7 +523,8 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
         granted_sessions_count: r.granted_sessions_count,
         is_active: true,
         expires_at: r.expires_at,
-        notes: r.notes
+        notes: r.notes,
+        is_platform_wide: r.is_platform_wide
       }));
 
       const created = await insertCouponsBatch(
@@ -526,6 +542,98 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
       setExcelImporting(false);
     }
   };
+
+
+  const handleConfirmRemainder = async (r: CouponRedemptionRow) => {
+    if (!supabase) return;
+    const remaining = Number(r.amount_remaining ?? r.final_price ?? 0);
+    if (!window.confirm(`تأكيد استلام باقي المبلغ (${remaining} ج.م) من الطالب بره المنصة؟ هيتفتح له الوصول فوراً.`)) return;
+    setBusyId(r.id);
+    try {
+      const { error } = await supabase.rpc('confirm_coupon_remainder', { p_redemption_id: r.id });
+      if (error) throw error;
+      toast('تم تأكيد استلام الباقي وفتح الوصول للطالب', 'ok');
+      await onReload();
+    } catch (err: any) {
+      toast(err?.message || 'تعذر تأكيد استلام الباقي', 'err');
+    } finally { setBusyId(null); }
+  };
+
+  const handleRevokeRedemption = async (r: CouponRedemptionRow) => {
+    if (!supabase) return;
+    if (!window.confirm('إلغاء وصول الطالب ده؟ هيتخصم من رصيده عدد الحصص اللي الكوبون ده اداهاله، ويتقفل عليه الدخول لو رصيده خلص.')) return;
+    setBusyId(r.id);
+    try {
+      const { error } = await supabase.rpc('revoke_coupon_redemption', { p_redemption_id: r.id });
+      if (error) throw error;
+      toast('تم إلغاء وصول الطالب', 'ok');
+      await onReload();
+    } catch (err: any) {
+      toast(err?.message || 'تعذر إلغاء الوصول', 'err');
+    } finally { setBusyId(null); }
+  };
+
+  const handleRevokeCouponAccess = async (coupon: CouponRow) => {
+    if (!supabase) return;
+    if (!window.confirm(`إلغاء وصول كل اللي فعّلوا الكوبون ${coupon.code}؟ هيتخصم من رصيد كل طالب عدد الحصص اللي الكوبون ده اداهاله.`)) return;
+    setBusyId(coupon.id);
+    try {
+      const { data, error } = await supabase.rpc('revoke_coupon_access', { p_coupon_id: coupon.id });
+      if (error) throw error;
+      toast(`تم إلغاء وصول ${(data as any)?.revoked_count ?? ''} عملية تفعيل`, 'ok');
+      setDeleteTarget(null);
+      await onReload();
+    } catch (err: any) {
+      toast(err?.message || 'تعذر إلغاء وصول المفعّلين', 'err');
+    } finally { setBusyId(null); }
+  };
+
+  // Pending partial payments first, then newest.
+  const sortedRedemptions = useMemo(() => {
+    const rank = (r: CouponRedemptionRow) =>
+      r.status === 'pending_partial' ? 0 : r.status === 'partial_applied' ? 1 : r.status === 'revoked' ? 3 : 2;
+    return [...redemptions].sort((a, b) =>
+      rank(a) - rank(b) || new Date(b.redeemed_at).getTime() - new Date(a.redeemed_at).getTime());
+  }, [redemptions]);
+
+  // Revenue report: recorded amounts = amount_covered (legacy rows fall back
+  // to discount_applied), excluding revoked. Pending remainder shown apart.
+  const revenue = useMemo(() => {
+    const now = Date.now();
+    const inPeriod = (iso: string) => {
+      const t = new Date(iso).getTime();
+      if (revenuePeriod === '30d') return now - t <= 30 * 24 * 3600 * 1000;
+      if (revenuePeriod === 'month') {
+        const d = new Date(iso); const n = new Date();
+        return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth();
+      }
+      return true;
+    };
+    const rows = redemptions.filter((r) => r.status !== 'revoked' && inPeriod(r.redeemed_at));
+    const recorded = (r: CouponRedemptionRow) =>
+      Number(r.amount_covered ?? r.discount_applied ?? 0);
+    const byTarget = new Map<string, { label: string; count: number; total: number }>();
+    const byMonth = new Map<string, { count: number; total: number }>();
+    let total = 0; let pendingRemainder = 0;
+    for (const r of rows) {
+      total += recorded(r);
+      if (r.status === 'pending_partial') pendingRemainder += Number(r.amount_remaining ?? 0);
+      const label = r.target_type === 'group'
+        ? `مجموعة: ${groupMap.get(r.target_id)?.name || '—'}`
+        : `حصة: ${sessionMap.get(r.target_id)?.title || '—'}`;
+      const t = byTarget.get(label) || { label, count: 0, total: 0 };
+      t.count++; t.total += recorded(r); byTarget.set(label, t);
+      const mk = r.redeemed_at.slice(0, 7);
+      const m = byMonth.get(mk) || { count: 0, total: 0 };
+      m.count++; m.total += recorded(r); byMonth.set(mk, m);
+    }
+    return {
+      total: Math.round(total), count: rows.length,
+      pendingRemainder: Math.round(pendingRemainder),
+      byTarget: [...byTarget.values()].sort((a, b) => b.total - a.total),
+      byMonth: [...byMonth.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6)
+    };
+  }, [redemptions, revenuePeriod, groupMap, sessionMap]);
 
   const handleDeleteCoupon = async () => {
     if (!supabase || !deleteTarget) return;
@@ -755,7 +863,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                           setBatchSessionId('');
                         }}
                       >
-                        <option value="">عام على المنصة (جميع المعلمين)</option>
+                        <option value="">— اختر المعلم المالك (إلزامي للعام) —</option>
                         {teachers
                           .filter((t) => t.role === 'teacher' && t.account_status === 'approved')
                           .map((t) => (
@@ -764,6 +872,10 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                             </option>
                           ))}
                       </select>
+                      <label className="mt-2 flex items-start gap-2 text-[12px] text-[#FBBF24] cursor-pointer">
+                        <input type="checkbox" checked={batchPlatformWide} onChange={(e) => setBatchPlatformWide(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#FBBF24]" />
+                        <span>عام على المنصة كلها (أي معلم) — تحذير: الكوبون ده هيفتح مجموعات وحصص أي معلم، فعّله بس لو قصدك فعلاً.</span>
+                      </label>
                     </div>
                   )}
                 </div>
@@ -1041,7 +1153,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                         value={excelDefaultTeacherId}
                         onChange={(e) => setExcelDefaultTeacherId(e.target.value)}
                       >
-                        <option value="">عام على المنصة</option>
+                        <option value="">— اختر المعلم الافتراضي —</option>
                         {teachers
                           .filter((t) => t.role === 'teacher' && t.account_status === 'approved')
                           .map((t) => (
@@ -1050,6 +1162,10 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                             </option>
                           ))}
                       </select>
+                      <label className="flex items-center gap-1.5 text-[12px] text-[#FBBF24] cursor-pointer">
+                        <input type="checkbox" checked={excelPlatformWide} onChange={(e) => setExcelPlatformWide(e.target.checked)} className="h-4 w-4 accent-[#FBBF24]" />
+                        <span>عام على المنصة كلها (تحذير: يفتح أي معلم)</span>
+                      </label>
                     </div>
                   )}
                 </div>
@@ -1194,7 +1310,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                       setSessionId('');
                     }}
                   >
-                    <option value="">عام على المنصة (جميع المعلمين)</option>
+                    <option value="">— اختر المعلم المالك (إلزامي للعام) —</option>
                     {teachers
                       .filter((t) => t.role === 'teacher' && t.account_status === 'approved')
                       .map((t) => (
@@ -1203,6 +1319,10 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                         </option>
                       ))}
                   </select>
+                  <label className="mt-2 flex items-start gap-2 text-[12px] text-[#FBBF24] cursor-pointer">
+                        <input type="checkbox" checked={platformWide} onChange={(e) => setPlatformWide(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#FBBF24]" />
+                        <span>عام على المنصة كلها (أي معلم) — تحذير: الكوبون ده هيفتح مجموعات وحصص أي معلم، فعّله بس لو قصدك فعلاً.</span>
+                      </label>
                 </div>
               )}
             </div>
@@ -1496,7 +1616,7 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                       <td className="py-3 px-3">
                         <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-[#F4F7FF]">
                           <Layers className="h-3.5 w-3.5 text-[#2E7CF6]" />
-                          {c.scope_type === 'all' && <span>اشتراك عام</span>}
+                          {c.scope_type === 'all' && <span>{c.is_platform_wide ? 'عام على المنصة كلها' : 'اشتراك عام'}</span>}
                           {c.scope_type === 'group' && <span>مجموعة: {targetGroup?.name || 'محددة'}</span>}
                           {c.scope_type === 'session' && <span>حصة: {targetSession?.title || 'محددة'}</span>}
                         </div>
@@ -1579,6 +1699,17 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                             )}
                             <span>{c.is_active ? 'تعطيل' : 'تفعيل'}</span>
                           </button>
+                          {redemptions.some((r) => r.coupon_id === c.id && r.status !== 'revoked') && (
+                            <button
+                              type="button"
+                              disabled={busyId === c.id}
+                              onClick={() => handleRevokeCouponAccess(c)}
+                              className="nb-btn h-8 whitespace-nowrap shrink-0 px-2.5 text-[12px] text-[#FB7185]"
+                              title="إلغاء وصول كل اللي فعّلوا الكوبون ده"
+                            >
+                              <span>إلغاء وصول المفعّلين</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             disabled={busyId === c.id}
@@ -1595,6 +1726,57 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+      </div>
+
+
+      {/* Revenue report (recorded amounts) */}
+      <div className="nb-card p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-[15px] font-bold text-[#F4F7FF]">تقرير الإيرادات المسجلة</h3>
+          <select value={revenuePeriod} onChange={(e) => setRevenuePeriod(e.target.value as any)}
+            className="nb-input h-9 w-auto min-w-[150px] text-[12.5px]">
+            <option value="all">كل الفترات</option>
+            <option value="month">الشهر ده</option>
+            <option value="30d">آخر 30 يوم</option>
+          </select>
+        </div>
+        <div className="grid grid-cols-3 gap-3 text-center">
+          <div className="rounded-xl border border-[#16244A] bg-[#050A18] p-3">
+            <div className="text-[12px] text-[#A8B6D8]">إيرادات مسجلة (ج.م)</div>
+            <div className="nb-tabular mt-1 text-[20px] font-extrabold text-[#34D399]">{revenue.total}</div>
+          </div>
+          <div className="rounded-xl border border-[#16244A] bg-[#050A18] p-3">
+            <div className="text-[12px] text-[#A8B6D8]">عمليات تفعيل</div>
+            <div className="nb-tabular mt-1 text-[20px] font-extrabold text-[#F4F7FF]">{revenue.count}</div>
+          </div>
+          <div className="rounded-xl border border-[#16244A] bg-[#050A18] p-3">
+            <div className="text-[12px] text-[#A8B6D8]">باقي مستني تأكيد (ج.م)</div>
+            <div className="nb-tabular mt-1 text-[20px] font-extrabold text-[#FBBF24]">{revenue.pendingRemainder}</div>
+          </div>
+        </div>
+        {revenue.byTarget.length > 0 && (
+          <div className="mt-4 grid gap-4 md:grid-cols-2 text-[12.5px] nb-tabular">
+            <div>
+              <div className="mb-1.5 font-bold text-[#A8B6D8]">حسب المجموعة / الحصة</div>
+              {revenue.byTarget.slice(0, 8).map((t) => (
+                <div key={t.label} className="flex items-center justify-between border-b border-[#16244A] py-1.5">
+                  <span className="text-[#C9D6F5]">{t.label} ({t.count})</span>
+                  <span className="font-bold text-[#34D399]">{Math.round(t.total)} ج.م</span>
+                </div>
+              ))}
+            </div>
+            <div>
+              <div className="mb-1.5 font-bold text-[#A8B6D8]">حسب الشهر</div>
+              {revenue.byMonth.map(([mk, m]) => (
+                <div key={mk} className="flex items-center justify-between border-b border-[#16244A] py-1.5">
+                  <span className="text-[#C9D6F5]" dir="ltr">{mk}</span>
+                  <span className="text-[#A8B6D8]">{m.count} عملية</span>
+                  <span className="font-bold text-[#34D399]">{Math.round(m.total)} ج.م</span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -1618,11 +1800,13 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                   <th className="py-2 px-3 font-semibold">الكود</th>
                   <th className="py-2 px-3 font-semibold">العنصر المفتوح</th>
                   <th className="py-2 px-3 font-semibold">القيمة المخصومة</th>
+                  <th className="py-2 px-3 font-semibold">الحالة</th>
                   <th className="py-2 px-3 font-semibold">التاريخ</th>
+                  <th className="py-2 px-3 font-semibold text-left">إجراءات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#16244A]">
-                {redemptions.slice(0, 40).map((r) => {
+                {sortedRedemptions.slice(0, 40).map((r) => {
                   const st = studentMap.get(r.student_id);
                   const cp = couponMap.get(r.coupon_id);
                   const targetLabel =
@@ -1642,7 +1826,36 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
                       <td className="py-2.5 px-3 text-[#34D399] font-semibold">
                         {r.discount_applied} (الصافي {r.final_price})
                       </td>
+                      <td className="py-2.5 px-3">
+                        {r.status === 'pending_partial' ? (
+                          <span className="font-semibold text-[#FBBF24]">دفعة جزئية — باقي {r.amount_remaining ?? r.final_price} ج.م، الوصول مقفول</span>
+                        ) : r.status === 'partial_applied' ? (
+                          <span className="text-[#FBBF24]">مساهمة جزئية في الباقي</span>
+                        ) : r.status === 'revoked' ? (
+                          <span className="text-[#FB7185]">تم إلغاء الوصول</span>
+                        ) : (
+                          <span className="text-[#34D399]">مفعّل</span>
+                        )}
+                      </td>
                       <td className="py-2.5 px-3 text-[#A8B6D8]">{formatArDateTime(r.redeemed_at)}</td>
+                      <td className="py-2.5 px-3">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {r.status === 'pending_partial' && (
+                            <button type="button" disabled={busyId === r.id}
+                              onClick={() => handleConfirmRemainder(r)}
+                              className="nb-btn h-8 whitespace-nowrap shrink-0 px-2.5 text-[12px] text-[#34D399]">
+                              <span>تأكيد استلام الباقي</span>
+                            </button>
+                          )}
+                          {r.status !== 'revoked' && (
+                            <button type="button" disabled={busyId === r.id}
+                              onClick={() => handleRevokeRedemption(r)}
+                              className="nb-btn h-8 whitespace-nowrap shrink-0 px-2.5 text-[12px] text-[#FB7185]">
+                              <span>إلغاء وصول الطالب</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
@@ -1660,10 +1873,21 @@ export const CouponsManager: React.FC<CouponsManagerProps> = ({
             <p className="mt-2 text-[13px] text-[#A8B6D8]">
               هل أنت متأكد من حذف الكوبون <code className="font-mono text-[#FBBF24]">{deleteTarget.code}</code>؟ لن يتمكن الطلاب من استخدامه بعد الحذف.
             </p>
-            <div className="mt-5 flex justify-end gap-2">
+            <p className="mt-2 rounded-xl border border-[#FBBF24]/35 bg-[#FBBF24]/10 p-3 text-[12.5px] leading-relaxed text-[#FBBF24]">
+              تحذير: الحذف مش هيلغي وصول اللي فعّلوا الكوبون — رصيدهم هيفضل شغال.
+              لو عايز تقفل عليهم، اضغط «إلغاء وصول المفعّلين» الأول وبعدين احذف.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button type="button" onClick={() => setDeleteTarget(null)} className="nb-btn">
                 إلغاء
               </button>
+              {redemptions.some((r) => r.coupon_id === deleteTarget.id && r.status !== 'revoked') && (
+                <button type="button" disabled={busyId === deleteTarget.id}
+                  onClick={() => handleRevokeCouponAccess(deleteTarget)}
+                  className="nb-btn text-[#FB7185]">
+                  إلغاء وصول المفعّلين أولاً
+                </button>
+              )}
               <button
                 type="button"
                 disabled={busyId === deleteTarget.id}

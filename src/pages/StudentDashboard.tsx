@@ -738,23 +738,26 @@ export const StudentDashboard: React.FC = () => {
 
     const res = (data || {}) as {
       already_redeemed?: boolean;
+      partial_pending?: boolean;
+      amount_remaining?: number;
       target_title?: string;
       final_price?: number;
       discount_applied?: number;
       total_sessions?: number | null;
+      granted_sessions?: number | null;
     };
-    if (res.already_redeemed) {
+    if (res.partial_pending) {
+      toast(
+        `اتسجلت دفعة جزئية لـ «${res.target_title || ''}» — لسه باقي ${res.amount_remaining ?? res.final_price ?? ''} ج.م، والوصول هيتفتح لما تكمل الباقي بكوبون تاني أو المستر يؤكد استلامه`,
+        'info'
+      );
+    } else if (res.already_redeemed) {
       toast(`الكوبون مفعّل مسبقاً لـ «${res.target_title || 'الهدف'}»`, 'info');
     } else {
-      const priceNote =
-        typeof res.final_price === 'number' && res.final_price > 0
-          ? ` (المتبقي بعد الخصم: ${res.final_price} ج.م)`
-          : ' (وصول كامل)';
+      const sessions = res.total_sessions ?? res.granted_sessions;
       const sessionsNote =
-        typeof res.total_sessions === 'number' && res.total_sessions > 0
-          ? ` · رصيد ${res.total_sessions} حصص`
-          : '';
-      toast(`تم تفعيل الكوبون بنجاح لـ «${res.target_title || ''}»${priceNote}${sessionsNote}`, 'ok');
+        typeof sessions === 'number' && sessions > 0 ? ` · رصيد ${sessions} حصص` : '';
+      toast(`تم تفعيل الكوبون بنجاح لـ «${res.target_title || ''}» (وصول كامل)${sessionsNote}`, 'ok');
     }
     setCouponCodeInput('');
     setCouponTargetChoice('');
@@ -787,11 +790,21 @@ export const StudentDashboard: React.FC = () => {
         p_target_id: pendingCouponGate.targetId
       });
     }
-    const { error } = rpcRes;
+    const { data: gateData, error } = rpcRes;
     setRedeemingGateCoupon(false);
 
     if (error) {
       toast(translateCouponError(error.message), 'err');
+      return;
+    }
+    const gateRes = (gateData || {}) as { partial_pending?: boolean; amount_remaining?: number };
+    if (gateRes.partial_pending) {
+      toast(
+        `اتسجلت دفعة جزئية — لسه باقي ${gateRes.amount_remaining ?? ''} ج.م، والوصول هيتفتح لما تكمل الباقي بكوبون تاني أو المستر يؤكد استلامه`,
+        'info'
+      );
+      setGateCouponCode('');
+      await loadData(true);
       return;
     }
 
@@ -1188,6 +1201,18 @@ export const StudentDashboard: React.FC = () => {
                   }
                 }
                 if (pendingAssignments.length) notes.push(`عندك ${pendingAssignments.length} واجب لسه ما سلّمتوش — افتح تبويب واجباتي.`);
+                for (const g of accessGrants) {
+                  if (g.remaining_sessions == null) continue;
+                  const label = g.target_type === 'group'
+                    ? (groupMap.get(g.target_id)?.name || 'مجموعتك')
+                    : (sessionMap.get(g.target_id)?.title || 'حصتك');
+                  if (g.remaining_sessions <= 0) notes.push(`رصيد باقتك في «${label}» خلص — فعّل كود جديد عشان تكمل.`);
+                  else if (g.remaining_sessions === 1) notes.push(`فاضل حصة واحدة بس في رصيد باقتك في «${label}» — جدّد قبل ما تخلص.`);
+                  else if (g.remaining_sessions === 2) notes.push(`فاضل حصتين في رصيد باقتك في «${label}».`);
+                }
+                for (const r of couponRedemptions.filter((x) => x.status === 'pending_partial')) {
+                  notes.push(`عندك دفعة جزئية مستنية تكملة ${r.amount_remaining ?? r.final_price} ج.م — كمّلها بكوبون تاني أو كلّم المستر يؤكد استلام الباقي عشان الوصول يتفتح.`);
+                }
                 for (const r of joinRequests.filter((x) => x.status === 'pending')) notes.push('طلب انضمامك لسه مستني موافقة المستر.');
                 return notes.length ? (
                   <ul className="space-y-2 text-xs text-[#A8B6D8]">{notes.map((n, i) => <li key={i} className="rounded-lg border border-white/[0.06] bg-[#050A18] px-3 py-2">{n}</li>)}</ul>
@@ -1218,7 +1243,7 @@ export const StudentDashboard: React.FC = () => {
                   </p>
                 </div>
                 <span className="nb-tabular text-xs font-semibold text-[#34D399]">
-                  {hasLoaded ? accessGrants.length : '—'} وصول مفعّل
+                  {hasLoaded ? accessGrants.filter((g) => g.remaining_sessions == null || g.remaining_sessions > 0).length : '—'} وصول مفعّل
                 </span>
               </div>
 
@@ -1330,8 +1355,16 @@ export const StudentDashboard: React.FC = () => {
                                   <span className="mr-1.5 text-[#A8B6D8]">· {cMeta.title}</span>
                                 )}
                               </div>
-                              <div className="nb-tabular text-[12px] text-[#34D399] shrink-0">
-                                {r.final_price > 0 ? `${r.final_price} ج.م` : 'مدفوع بالكوبون'}
+                              <div className="nb-tabular text-[12px] shrink-0">
+                                {r.status === 'pending_partial' ? (
+                                  <span className="font-semibold text-[#FBBF24]">دفعة جزئية — باقي {r.amount_remaining ?? r.final_price} ج.م</span>
+                                ) : r.status === 'partial_applied' ? (
+                                  <span className="text-[#FBBF24]">مساهمة جزئية</span>
+                                ) : r.status === 'revoked' ? (
+                                  <span className="text-[#FB7185]">تم إلغاء الوصول</span>
+                                ) : (
+                                  <span className="text-[#34D399]">مفعّل بالكامل</span>
+                                )}
                               </div>
                             </div>
                           );

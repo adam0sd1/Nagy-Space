@@ -226,6 +226,7 @@ export interface CouponRow {
   max_uses: number;
   used_count: number;
   granted_sessions_count?: number | null;
+  is_platform_wide?: boolean;
   is_active: boolean;
   expires_at: string | null;
   notes: string | null;
@@ -243,6 +244,14 @@ export interface CouponRedemptionRow {
   original_price: number;
   discount_applied: number;
   final_price: number;
+  status?: 'completed' | 'pending_partial' | 'partial_applied' | 'revoked';
+  amount_covered?: number;
+  amount_remaining?: number;
+  granted_sessions_count?: number | null;
+  confirmed_by?: string | null;
+  confirmed_at?: string | null;
+  revoked_by?: string | null;
+  revoked_at?: string | null;
   redeemed_at: string;
 }
 

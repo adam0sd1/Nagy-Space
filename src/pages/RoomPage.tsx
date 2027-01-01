@@ -802,7 +802,7 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
                 }
                 setRedeemingRoomCoupon(true);
                 setRoomCouponError('');
-                const { error } = await supabase.rpc('redeem_payment_coupon', {
+                const { data, error } = await supabase.rpc('redeem_payment_coupon', {
                   p_code: clean,
                   p_target_type: couponReq.targetType,
                   p_target_id: couponReq.targetId
@@ -810,6 +810,14 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
                 setRedeemingRoomCoupon(false);
                 if (error) {
                   setRoomCouponError(translateCouponError(error.message));
+                  return;
+                }
+                const res = (data || {}) as { partial_pending?: boolean; amount_remaining?: number };
+                if (res.partial_pending) {
+                  setRoomCouponError(
+                    `اتسجلت دفعة جزئية — لسه باقي ${res.amount_remaining ?? ''} ج.م، والوصول هيتفتح لما تكمل الباقي بكوبون تاني أو المستر يؤكد استلامه.`
+                  );
+                  setRoomCouponCode('');
                   return;
                 }
                 toast('تمام يا بطل، باقتك اتفعّلت! داخل حصتك دلوقتي…', 'ok');
