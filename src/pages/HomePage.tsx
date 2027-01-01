@@ -816,23 +816,23 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Scene dots + arrows (floating, not a footer) */}
-      <nav aria-label="محطات الصفحة" className="absolute inset-x-0 bottom-0 z-40 flex items-center justify-center gap-[clamp(.6rem,2.5vmin,1.2rem)] pb-[clamp(.9rem,3vmin,1.6rem)]">
+      <nav aria-label="محطات الصفحة" className="absolute inset-x-0 bottom-0 z-40 flex items-center justify-center gap-2 pb-3 opacity-35 transition-opacity duration-300 hover:opacity-90">
         <button type="button" onClick={prev} disabled={scene === 0} aria-label="المحطة اللي قبلها"
-          className={`ns-glass flex h-11 w-11 items-center justify-center rounded-full transition enabled:hover:border-[#38BDF8] disabled:opacity-35 ${focusRing}`}>
-          <ArrowRight className="h-5 w-5" />
+          className={`ns-glass flex h-7 w-7 items-center justify-center rounded-full transition enabled:hover:border-[#38BDF8] disabled:opacity-35 ${focusRing}`}>
+          <ArrowRight className="h-3.5 w-3.5" />
         </button>
         <div className="flex items-center gap-2">
           {SCENES.map((s, i) => (
             <button key={s.id} type="button" onClick={() => goTo(i, true)} aria-label={`روح لمحطة ${s.label}`} aria-current={scene === i ? 'true' : undefined}
-              className={`h-2.5 rounded-full transition-all duration-500 ${scene === i ? 'w-9 bg-gradient-to-l from-[#38BDF8] to-[#FBBF24]' : 'w-2.5 bg-white/30 hover:bg-white/60'} ${focusRing}`} />
+              className={`h-1.5 rounded-full transition-all duration-500 ${scene === i ? 'w-5 bg-gradient-to-l from-[#38BDF8] to-[#FBBF24]' : 'w-1.5 bg-white/30 hover:bg-white/60'} ${focusRing}`} />
           ))}
         </div>
         <button type="button" onClick={next} disabled={scene === COUNT - 1} aria-label="المحطة اللي بعدها"
-          className={`ns-glass flex h-11 w-11 items-center justify-center rounded-full transition enabled:hover:border-[#38BDF8] disabled:opacity-35 ${focusRing}`}>
-          <ArrowLeft className="h-5 w-5" />
+          className={`ns-glass flex h-7 w-7 items-center justify-center rounded-full transition enabled:hover:border-[#38BDF8] disabled:opacity-35 ${focusRing}`}>
+          <ArrowLeft className="h-3.5 w-3.5" />
         </button>
       </nav>
-      <span className="absolute bottom-[clamp(4.4rem,11vmin,6rem)] left-1/2 z-30 -translate-x-1/2 text-xs font-bold tracking-wide text-[#7286B3]" aria-live="polite">
+      <span className="absolute bottom-11 left-1/2 z-30 -translate-x-1/2 text-[10px] font-medium tracking-wide text-white/35" aria-live="polite">
         {SCENES[scene].label} · <span dir="ltr">{scene + 1} / {COUNT}</span>
       </span>
     </div>
