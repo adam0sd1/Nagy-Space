@@ -86,6 +86,7 @@ export const HomePage: React.FC = () => {
   const [reduced, setReduced] = useState(false);
   const [roomCode, setRoomCode] = useState('');
   const [codeError, setCodeError] = useState('');
+  const [hintDismissed, setHintDismissed] = useState(false);
   const sceneRef = useRef(0);
   const lockUntilRef = useRef(0);
   const wheelAccumRef = useRef(0);
@@ -115,6 +116,14 @@ export const HomePage: React.FC = () => {
   const portalGlowRef = useRef<HTMLDivElement | null>(null);
   const portalFlashRef = useRef<HTMLDivElement | null>(null);
   const roomInputRef = useRef<HTMLInputElement | null>(null);
+  const hintDismissedRef = useRef(false);
+
+  /* Preload pose sequence so crossfades never flash a missing frame. */
+  useEffect(() => {
+    ['/pose-like.png', '/pose-turn.png', '/pose-takeoff.png', '/fly-student.png'].forEach((src) => {
+      const img = new Image(); img.src = src;
+    });
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -135,6 +144,7 @@ export const HomePage: React.FC = () => {
     if (clamped !== 0) { portalTargetRef.current = 0; portalCurrentRef.current = 0; portalAutoRef.current = false; }
     sceneRef.current = clamped;
     setScene(clamped);
+    setHintDismissed(true);
   }, []);
   const next = useCallback(() => {
     if (sceneRef.current === 0 && !reduced) { portalAutoRef.current = true; portalTargetRef.current = 1; return; }
@@ -236,6 +246,7 @@ export const HomePage: React.FC = () => {
         heroCopyRef.current.style.pointerEvents = p > 0.12 ? 'none' : 'auto';
       }
       if (heroChipsRef.current) heroChipsRef.current.style.opacity = String(Math.max(0, 1 - p * 2.2));
+      if (p > 0.02 && !hintDismissedRef.current) { hintDismissedRef.current = true; setHintDismissed(true); }
       if (portalGlowRef.current) {
         const pulse = 0.55 + 0.45 * Math.sin(time * 0.0022);
         portalGlowRef.current.style.opacity = String(0.35 + pulse * 0.25 + ease * 0.4);
@@ -727,11 +738,13 @@ export const HomePage: React.FC = () => {
             style={{ transform: 'translate(-50%,-50%)', background: 'radial-gradient(circle, rgba(125,211,252,.5) 0%, rgba(56,189,248,.22) 42%, transparent 70%)', opacity: .5 }} />
         </div>
         <Orbits className="left-1/2 top-[44%] z-[1] h-[min(105vmin,820px)] w-[min(105vmin,820px)] -translate-x-1/2 -translate-y-1/2 opacity-60" />
+        {/* Chips balanced on BOTH sides (2 right, 2 left over the student),
+            staggered heights, static — glass keeps them readable over him. */}
         <div ref={heroChipsRef} className="pointer-events-none absolute inset-0 z-20" aria-hidden="true">
-          <Chip className="right-[6%] top-[19%] hidden sm:flex" depth={34}>{liveBadge}</Chip>
-          <Chip className="right-[7%] top-[30%] hidden md:flex" depth={42} delay=".5s"><Zap className="h-4 w-4 text-[#FBBF24]" /> +25 XP على كل إجابة صح</Chip>
-          <Chip className="right-[9%] bottom-[26%] hidden lg:flex" depth={30} delay="1s"><Flame className="h-4 w-4 text-[#FB923C]" /> سلسلة 7 أيام مولّعة</Chip>
-          <Chip className="right-[6%] top-[48%] hidden lg:flex" depth={48} delay=".8s"><span dir="ltr" className="font-bold text-[#7DD3FC]">F = ma</span></Chip>
+          <Chip className="right-[5%] top-[18%] hidden shadow-xl sm:flex" depth={34}>{liveBadge}</Chip>
+          <Chip className="right-[6%] bottom-[23%] hidden shadow-xl md:flex" depth={42}><Zap className="h-4 w-4 text-[#FBBF24]" /> +25 XP على كل إجابة صح</Chip>
+          <Chip className="left-[4%] top-[25%] hidden shadow-xl sm:flex" depth={48}><span dir="ltr" className="font-bold text-[#7DD3FC]">F = ma</span></Chip>
+          <Chip className="left-[5%] bottom-[17%] hidden shadow-xl md:flex" depth={30}><Flame className="h-4 w-4 text-[#FB923C]" /> سلسلة 7 أيام مولّعة</Chip>
         </div>
         {/* Glow trail behind flying student */}
         <div ref={duoShadowRef} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[44%] z-[6] h-[min(34dvh,340px)] w-[min(12vw,120px)] rounded-full will-change-transform"
@@ -747,7 +760,7 @@ export const HomePage: React.FC = () => {
             { src: '/fly-student.png', o: 0, flip: true },
           ].map((pose, i) => (
             <img key={pose.src} ref={(el) => { poseRefs.current[i] = el; }} src={pose.src} alt=""
-              className="absolute inset-0 h-full w-full object-contain object-bottom will-change-[opacity]"
+              loading="eager" decoding="async" className="absolute inset-0 h-full w-full object-contain object-bottom will-change-[opacity]"
               style={{ opacity: pose.o, transform: pose.flip ? 'scaleX(-1)' : undefined }} />
           ))}
         </div>
@@ -769,9 +782,6 @@ export const HomePage: React.FC = () => {
             )}
             <button type="button" onClick={jumpToCode} className={ghostCta}>عندي كود حصة</button>
           </div>
-          <button type="button" onClick={next} className={`inline-flex items-center gap-1.5 rounded-full bg-[#050A18]/45 px-4 py-1.5 text-sm font-bold text-[#C9D8F5] backdrop-blur transition hover:text-[#7DD3FC] ${focusRing}`}>
-            مرّر عشان تدخل البوابة معاه <ChevronDown className="ns-home-hint h-4 w-4" />
-          </button>
         </div>
         {/* Entry flash */}
         <div ref={portalFlashRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 opacity-0"
@@ -982,6 +992,14 @@ export const HomePage: React.FC = () => {
           </HashLink>
         </div>
       </section>
+
+      {/* Scroll hint: scene 0 only, hides after first scroll/scene change */}
+      {scene === 0 && !hintDismissed && (
+        <button type="button" onClick={next} aria-label="اسكرول عشان تدخل"
+          className={`absolute bottom-[4.6rem] left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#050A18]/45 px-4 py-1.5 text-xs font-bold text-white/70 backdrop-blur transition hover:text-[#7DD3FC] ${focusRing}`}>
+          اسكرول عشان تدخل <ChevronDown className="ns-home-hint h-4 w-4" />
+        </button>
+      )}
 
       {/* Scene dots + arrows (floating, not a footer) */}
       <nav aria-label="محطات الصفحة" className="absolute inset-x-0 bottom-0 z-40 flex items-center justify-center gap-2 pb-3 opacity-35 transition-opacity duration-300 hover:opacity-90">
