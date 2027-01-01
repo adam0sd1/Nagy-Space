@@ -96,6 +96,7 @@ export const HomePage: React.FC = () => {
   const particlesRef = useRef<HTMLCanvasElement | null>(null);
   const touchRef = useRef<{ x: number; y: number } | null>(null);
   const touchLastYRef = useRef<number | null>(null);
+  const touchBlockedUntilRef = useRef(0);
   /* Portal-entry progress (scene 0): target from scroll, current lerped in rAF. */
   const portalTargetRef = useRef(0);
   const portalCurrentRef = useRef(0);
@@ -186,8 +187,13 @@ export const HomePage: React.FC = () => {
       }
       if (target >= 1 && p > 0.985) {
         portalAutoRef.current = false;
-        wheelBlockedRef.current = true;
         goTo(1, true);
+        /* Overshoot guard: momentum from the entry gesture must not carry
+           into scene 2 — block wheel until lock + 400ms quiet, touch too. */
+        wheelBlockedRef.current = true;
+        wheelAccumRef.current = 0;
+        lastWheelAtRef.current = Date.now();
+        touchBlockedUntilRef.current = Date.now() + LOCK_MS + 400;
       }
     };
     raf = requestAnimationFrame(tick);
@@ -217,12 +223,12 @@ export const HomePage: React.FC = () => {
       wheelQuietRef.current = window.setTimeout(() => {
         wheelAccumRef.current = 0;
         if (Date.now() >= lockUntilRef.current) wheelBlockedRef.current = false;
-      }, 300);
+      }, 400);
       /* After firing, ignore ALL wheel events (incl. trackpad momentum)
-         until the 1150ms lock has expired AND a 300ms quiet gap with
+         until the 1150ms lock has expired AND a 400ms quiet gap with
          zero wheel events has passed. */
       if (wheelBlockedRef.current) {
-        if (now >= lockUntilRef.current && quietGap >= 300) {
+        if (now >= lockUntilRef.current && quietGap >= 400) {
           wheelBlockedRef.current = false;
           wheelAccumRef.current = 0;
         } else {
@@ -234,8 +240,11 @@ export const HomePage: React.FC = () => {
         return;
       }
       wheelAccumRef.current += e.deltaY;
+      /* Returning from scene 2 to the portal needs a deliberate gesture:
+         a small scroll-up must not snap straight back into scene 1. */
+      const upThreshold = sceneRef.current === 1 ? 170 : 48;
       if (wheelAccumRef.current > 48) { wheelBlockedRef.current = true; wheelAccumRef.current = 0; next(); }
-      else if (wheelAccumRef.current < -48) { wheelBlockedRef.current = true; wheelAccumRef.current = 0; prev(); }
+      else if (wheelAccumRef.current < -upThreshold) { wheelBlockedRef.current = true; wheelAccumRef.current = 0; prev(); }
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -303,6 +312,7 @@ export const HomePage: React.FC = () => {
   };
 
   const onTouchStart = (e: React.TouchEvent) => {
+    if (Date.now() < touchBlockedUntilRef.current) { touchRef.current = null; touchLastYRef.current = null; return; }
     const t = e.target as HTMLElement;
     if (t.closest('canvas, input, textarea, button, a, [data-no-swipe]')) { touchRef.current = null; return; }
     touchRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -328,7 +338,8 @@ export const HomePage: React.FC = () => {
     }
     const dy = s.y - e.changedTouches[0].clientY;
     const dx = s.x - e.changedTouches[0].clientX;
-    if (Math.abs(dy) > 52 && Math.abs(dy) > Math.abs(dx) * 1.35) { if (dy > 0) next(); else prev(); }
+    const swipeThreshold = dy < 0 && sceneRef.current === 1 ? 115 : 52;
+    if (Math.abs(dy) > swipeThreshold && Math.abs(dy) > Math.abs(dx) * 1.35) { if (dy > 0) next(); else prev(); }
   };
 
   /* ---------- Demo state: draw board + quiz XP (logic kept from V1) ---------- */
@@ -541,7 +552,7 @@ export const HomePage: React.FC = () => {
       </div>
 
       {/* ============ Scene 0 — Portal entry (scroll walks duo inside) ============ */}
-      <section style={sceneStyle(0)} className={shell} aria-hidden={scene !== 0}>
+      <section style={sceneStyle(0)} className={`${shell} pt-[clamp(3.8rem,9vmin,5.2rem)]`} aria-hidden={scene !== 0}>
         {/* Portal background: scales up as camera enters */}
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           <div ref={portalBgRef} className="absolute -inset-[3%] will-change-transform" style={{ transformOrigin: '50% 44%' }}>
@@ -560,17 +571,17 @@ export const HomePage: React.FC = () => {
           <Chip className="right-[9%] bottom-[32%] hidden lg:flex" depth={48} delay=".8s"><span dir="ltr" className="font-bold text-[#7DD3FC]">F = ma</span></Chip>
         </div>
         {/* Duo walking into portal */}
-        <div ref={duoShadowRef} aria-hidden="true" className="absolute bottom-[5.5dvh] left-1/2 z-[6] h-[3.2dvh] w-[min(44vw,430px)] rounded-[50%] bg-black/70 blur-xl will-change-transform"
+        <div ref={duoShadowRef} aria-hidden="true" className="absolute bottom-[10dvh] left-1/2 z-[6] h-[3.2dvh] w-[min(40vw,380px)] sm:bottom-[11.5dvh] rounded-[50%] bg-black/70 blur-xl will-change-transform"
           style={{ transform: 'translate(-50%,0)', opacity: .55 }} />
-        <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute bottom-[3.5dvh] left-1/2 z-[7] will-change-transform"
+        <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute bottom-[11dvh] left-1/2 z-[7] will-change-transform sm:bottom-[12.5dvh]"
           style={{ transform: 'translate(-50%,0)', transformOrigin: '50% 100%' }}>
           <img src="/hero-duo.png" alt="" draggable={false}
-            className="h-[min(56dvh,600px)] w-auto max-w-[88vw] object-contain sm:h-[min(60dvh,640px)]" />
+            className="h-[min(38dvh,340px)] w-auto max-w-[82vw] object-contain sm:h-[min(42dvh,470px)] [@media(max-height:540px)]:h-[32dvh]" />
         </div>
         {/* Copy on top, fades past camera while entering */}
-        <div ref={heroCopyRef} className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center gap-[clamp(.55rem,2vmin,1.15rem)] will-change-transform">
+        <div ref={heroCopyRef} className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center gap-[clamp(.45rem,1.6vmin,.9rem)] will-change-transform">
           <span {...rise(0)} className={`${kicker} ${rise(0).className ?? ''}`} style={rise(0).style}><Radio className="h-4 w-4" /> فيزياء لايف.. مش تسجيلات تنام عليها</span>
-          <h1 {...rise(0, 90)} className={`${h1} ${rise(0, 90).className ?? ''} text-[clamp(1.65rem,7vmin,4.6rem)]`} style={rise(0, 90).style}>
+          <h1 {...rise(0, 90)} className={`font-black leading-[1.15] text-[#F4F7FF] drop-shadow-[0_6px_30px_rgba(0,0,0,.65)] ${rise(0, 90).className ?? ''} text-[clamp(1.5rem,5.4vmin,3.6rem)]`} style={rise(0, 90).style}>
             مش هتتفرج على الحصة..
             <span className="bg-gradient-to-l from-[#38BDF8] via-[#7DD3FC] to-[#FBBF24] bg-clip-text text-transparent"> انت اللي هتلعبها</span>
           </h1>
