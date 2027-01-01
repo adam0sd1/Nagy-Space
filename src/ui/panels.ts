@@ -606,10 +606,33 @@ export function createLocalSidePanel(signal?: AbortSignal): void {
   ];
   const root = el('aside',{id:'nb-side-panel',class:'nb-side-panel',dir:'rtl','aria-label':'اللوحة الجانبية'});
   const head = el('div',{class:'nb-side-head'},'<span>اللوحة الجانبية</span>');
+  // docked right by default; drag head to float, drop at right edge to re-dock
+  try{ const v=localStorage.getItem('nb-side-float-local');
+    if(v){ const f=JSON.parse(v); root.classList.add('nb-side-floating');
+      Object.assign(root.style,{left:f.x+'px',top:f.y+'px',right:'auto',width:f.w+'px',height:f.h+'px'}); } }catch{}
+  head.addEventListener('pointerdown',(e:PointerEvent)=>{
+    if((e.target as Element)?.closest('button')) return;
+    const r=root.getBoundingClientRect();
+    const start={px:e.clientX,py:e.clientY,x:r.left,y:r.top,w:r.width,h:r.height};
+    let cur={x:start.x,y:start.y,w:start.w,h:start.h}; let moved=false;
+    const move=(ev:PointerEvent)=>{ const dx=ev.clientX-start.px,dy=ev.clientY-start.py;
+      if(!moved&&Math.hypot(dx,dy)<4)return; moved=true;
+      cur={...cur,x:Math.min(Math.max(0,start.x+dx),Math.max(0,innerWidth-80)),
+        y:Math.min(Math.max(0,start.y+dy),Math.max(0,innerHeight-48))};
+      root.classList.add('nb-side-floating');
+      Object.assign(root.style,{left:cur.x+'px',top:cur.y+'px',right:'auto',width:cur.w+'px',height:cur.h+'px'}); };
+    const up=()=>{ removeEventListener('pointermove',move); removeEventListener('pointerup',up);
+      if(!moved)return;
+      if(cur.x+cur.w>=innerWidth-28){ root.classList.remove('nb-side-floating');
+        root.removeAttribute('style'); try{localStorage.removeItem('nb-side-float-local');}catch{} }
+      else try{localStorage.setItem('nb-side-float-local',JSON.stringify(cur));}catch{} };
+    addEventListener('pointermove',move); addEventListener('pointerup',up);
+  });
   const close = el('button',{type:'button',class:'nb-hbtn','aria-label':'إغلاق اللوحة الجانبية'},ic('x',14));
   close.onclick=()=>{root.classList.add('hidden');};
   head.appendChild(close); root.appendChild(head);
   const strip = el('div',{class:'nb-side-tabs',role:'tablist'});
+  strip.addEventListener('wheel',(e:WheelEvent)=>{ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)) strip.scrollLeft-=e.deltaY; },{passive:true});
   const bodies = new Map<string,HTMLElement>(); const btns=new Map<string,HTMLButtonElement>();
   const select=(id:string)=>{
     root.classList.remove('hidden');

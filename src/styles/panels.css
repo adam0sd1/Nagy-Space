@@ -551,7 +551,9 @@ body.nb-canvas-drawing .nb-panel.edge-expanded:not(#panel-main):not(#panel-toolb
 .nb-side-panel{position:fixed;top:52px;right:0;width:min(360px,94vw);height:calc(100dvh - 52px);z-index:60;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line2);border-radius:16px 0 0 16px;box-shadow:var(--shadow);overflow:hidden}
 .nb-side-panel.hidden{display:none}
 .nb-side-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:800;color:var(--text)}
-.nb-side-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:6px;border-bottom:1px solid var(--line)}
+.nb-side-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;padding:6px;border-bottom:1px solid var(--line);scrollbar-width:none;-ms-overflow-style:none}
+.nb-side-tabs::-webkit-scrollbar{width:0;height:0;display:none}
+.nb-side-tab{flex:0 0 auto;white-space:nowrap}
 .nb-side-tab{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border:0;border-radius:9px;background:transparent;color:var(--dim);cursor:pointer;font:inherit;font-weight:700;font-size:12px}
 .nb-side-tab.on{background:var(--accent-soft);color:var(--accent)}
 .nb-side-body{flex:1;min-height:0;overflow-y:auto}
@@ -560,3 +562,11 @@ body.nb-canvas-drawing .nb-panel.edge-expanded:not(#panel-main):not(#panel-toolb
 #panel-toolbar .nb-panel-body{scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain}
 #panel-toolbar .nb-panel-body::-webkit-scrollbar{width:0;height:0;display:none}
 #panel-toolbar.nb-toolbar-flush .nb-panel-body{scrollbar-width:none}
+
+/* side panel: docked right by default, draggable floating; tabs one scrollable row */
+.nb-panel.nb-side-floating{position:fixed !important;border-radius:16px;z-index:60;max-width:96vw;max-height:calc(100dvh - 12px)}
+.nb-panel.nb-side-docked .nb-panel-head,.nb-panel.nb-side-floating .nb-panel-head,.nb-side-panel .nb-side-head{cursor:grab;touch-action:none;user-select:none}
+.nb-panel.nb-side-docked .nb-panel-head:active,.nb-panel.nb-side-floating .nb-panel-head:active,.nb-side-panel .nb-side-head:active{cursor:grabbing}
+.nb-side-panel.nb-side-floating{border-radius:16px;max-width:96vw;max-height:calc(100dvh - 12px)}
+.nb-tabs-scroll{scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain}
+.nb-tabs-scroll::-webkit-scrollbar{width:0;height:0;display:none}

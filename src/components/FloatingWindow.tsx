@@ -57,6 +57,16 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
   const activeMobileSheetId = useWindowManager((s) => s.activeMobileSheetId);
 
   const [sizeText, setSizeText] = useState('');
+  // dockedSide panels: docked right by default, draggable into a floating panel.
+  const floatKey = `nb-side-float-${id}`;
+  const [floatPos, setFloatPos] = useState<{x:number;y:number;w:number;h:number}|null>(()=>{
+    if(!dockedSide) return null;
+    try{ const v=localStorage.getItem(floatKey); return v?JSON.parse(v):null; }catch{ return null; }
+  });
+  const persistFloat=(v:{x:number;y:number;w:number;h:number}|null)=>{
+    setFloatPos(v);
+    try{ v?localStorage.setItem(floatKey,JSON.stringify(v)):localStorage.removeItem(floatKey); }catch{}
+  };
   const [viewport, setViewport] = useState(() => ({
     vw: typeof window !== 'undefined' ? window.innerWidth : 1280,
     vh: typeof window !== 'undefined' ? window.innerHeight : 800
@@ -166,6 +176,30 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
     const target = e.target as Element | null;
     if (target?.closest('button,input,select,textarea,a')) return;
     if (isSheet || !panelRef.current) return;
+    if (dockedSide) {
+      const rect = panelRef.current.getBoundingClientRect();
+      const start = { px:e.clientX, py:e.clientY, x:rect.left, y:rect.top, w:rect.width, h:rect.height };
+      let cur = { x:start.x, y:start.y, w:start.w, h:start.h };
+      let moved=false;
+      const move=(ev:PointerEvent)=>{
+        const dx=ev.clientX-start.px, dy=ev.clientY-start.py;
+        if(!moved && Math.hypot(dx,dy)<4) return;
+        moved=true;
+        cur={...cur,
+          x:Math.min(Math.max(0,start.x+dx),Math.max(0,window.innerWidth-80)),
+          y:Math.min(Math.max(0,start.y+dy),Math.max(0,window.innerHeight-48))};
+        setFloatPos(cur);
+      };
+      const up=()=>{
+        window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up);
+        if(!moved) return;
+        // snap back to dock when dropped against the right edge
+        if(cur.x+cur.w >= window.innerWidth-28){ persistFloat(null); toast('تم تثبيت اللوحة على اليمين'); }
+        else persistFloat(cur);
+      };
+      window.addEventListener('pointermove',move); window.addEventListener('pointerup',up);
+      return;
+    }
     startUnifiedDrag({
       panelEl: panelRef.current,
       panelId: id,
@@ -191,6 +225,23 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
 
   const handleStartResize = (dir: string, e: React.PointerEvent<HTMLDivElement>) => {
     if (isSheet || !panelRef.current) return;
+    if (dockedSide) {
+      const rect=panelRef.current.getBoundingClientRect();
+      const start={px:e.clientX,py:e.clientY,x:rect.left,y:rect.top,w:rect.width,h:rect.height};
+      let cur={x:start.x,y:start.y,w:start.w,h:start.h};
+      const move=(ev:PointerEvent)=>{
+        const dx=ev.clientX-start.px, dy=ev.clientY-start.py;
+        cur={x:start.x,y:start.y,w:start.w,h:start.h};
+        if(dir.includes('e')) cur.w=Math.max(minW,start.w+dx);
+        if(dir.includes('w')){ cur.w=Math.max(minW,start.w-dx); cur.x=start.x+(start.w-cur.w); }
+        if(dir.includes('s')) cur.h=Math.max(minH,start.h+dy);
+        if(dir.includes('n')){ cur.h=Math.max(minH,start.h-dy); cur.y=start.y+(start.h-cur.h); }
+        setFloatPos(cur); setSizeText(`${Math.round(cur.w)} × ${Math.round(cur.h)}`);
+      };
+      const up=()=>{ window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up); persistFloat(cur); };
+      window.addEventListener('pointermove',move); window.addEventListener('pointerup',up);
+      return;
+    }
     setSizeText(`${Math.round(resolved.w)} × ${Math.round(resolved.h ?? defaultLayout.h)}`);
     startUnifiedResize({
       panelEl: panelRef.current,
@@ -233,12 +284,14 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
       onPointerDownCapture={bringToFront}
       onKeyDown={stopKeyboardPropagation ? (e) => e.stopPropagation() : undefined}
       onKeyUp={stopKeyboardPropagation ? (e) => e.stopPropagation() : undefined}
-      className={`nb-panel ${dockedSide ? 'nb-side-docked' : ''} ${win.pinned ? 'pinned' : ''} ${win.collapsed && !isSheet ? 'collapsed' : ''} ${
+      className={`nb-panel ${dockedSide ? (floatPos && !isSheet ? 'nb-side-floating' : 'nb-side-docked') : ''} ${win.pinned ? 'pinned' : ''} ${win.collapsed && !isSheet ? 'collapsed' : ''} ${
         isEdgeDocked ? 'edge-docked' : ''
       } ${isEdgeExpanded ? 'edge-expanded' : ''} ${isSheet ? 'nb-as-mobile-sheet' : ''}`}
       style={
         dockedSide
-          ? { zIndex: 60 }
+          ? floatPos && !isSheet
+            ? { left:`${floatPos.x}px`, top:`${floatPos.y}px`, width:`${floatPos.w}px`, height:`${floatPos.h}px`, zIndex:60 }
+            : { zIndex: 60 }
           : isSheet
           ? {
               zIndex: win.zIndex + 20,
@@ -261,7 +314,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
           if (!(e.target as Element | null)?.closest('button') && !isSheet) toggleCollapse();
         }}
       >
-        {!dockedSide && <span className="nb-grip" dangerouslySetInnerHTML={{ __html: ic('grip', 14) }} />}
+        {<span className="nb-grip" dangerouslySetInnerHTML={{ __html: ic('grip', 14) }} />}
         <span className="nb-head-ic">{icon}</span>
         <span className="nb-title">{title}</span>
         {headerExtra}
@@ -276,6 +329,15 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
               onClick={toggleEdgeDock}
               dangerouslySetInnerHTML={{ __html: ic(win.edgeDocked ? 'panelRestore' : 'panelEdge', 14) }}
             />
+          )}
+          {dockedSide && !isSheet && (
+            <button type="button" className="nb-hbtn" data-act="docktoggle"
+              data-tip={floatPos ? 'تثبيت اللوحة على اليمين' : 'فصل اللوحة كعائمة (أو اسحبها من العنوان)'}
+              aria-label={floatPos ? 'تثبيت اللوحة على اليمين' : 'فصل اللوحة كعائمة'}
+              onClick={()=>{ if(floatPos){persistFloat(null); toast('تم تثبيت اللوحة على اليمين');}
+                else { const r=panelRef.current?.getBoundingClientRect();
+                  persistFloat({x:Math.max(12,(r?.left??window.innerWidth-400)-40),y:64,w:r?.width??380,h:Math.min(r?.height??560,window.innerHeight-90)}); } }}
+              dangerouslySetInnerHTML={{ __html: ic(floatPos ? 'panelEdge' : 'panelRestore', 14) }} />
           )}
           <button
             type="button"
@@ -330,7 +392,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
       <div className={`nb-panel-body ${bodyClassName}`}>{children}</div>
       <div className="nb-size">{sizeText}</div>
 
-      {!isSheet && !dockedSide &&
+      {!isSheet && (!dockedSide || floatPos) &&
         RESIZE_DIRS.map((d) => (
           <div
             key={d}
