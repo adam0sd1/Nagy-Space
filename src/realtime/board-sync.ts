@@ -10,6 +10,7 @@ import { clearEmbedLayers } from '../features/embed-layers';
 import { isHiddenForStudents } from '../features/layers-panel';
 import { fetchSnapshotFileText } from '../lib/classroom-helpers';
 import { BOARD_ASSETS_BUCKET, supabase } from '../lib/supabase.js';
+import { awardAuto } from '../lib/gamification.js';
 import type { NbAppState, NbElement } from '../types/board';
 import type { EffectivePermissions } from './permissions';
 
@@ -1066,6 +1067,7 @@ export function createBoardSyncSession(opts: BoardSyncOptions): BoardSyncControl
     if (!supabase || role !== 'student' || perms.participantStatus !== 'admitted' || pendingDrawEdits <= 0) return;
     const count = pendingDrawEdits;
     pendingDrawEdits = 0;
+    awardAuto(sessionId, 'drawing');
     try {
       await supabase.from('engagement_logs').insert({
         session_id: sessionId,

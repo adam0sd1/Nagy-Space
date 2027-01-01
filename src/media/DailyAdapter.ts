@@ -11,6 +11,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { setActiveRoomStreams } from '../core/media-permissions';
 import { getMediaPrefs } from '../core/storage';
 import { invokeEdgeFunction, supabase } from '../lib/supabase.js';
+import { awardAuto } from '../lib/gamification.js';
 import type { SessionRow } from '../types/classroom';
 import {
   TypedEmitter,
@@ -811,6 +812,7 @@ export class DailyAdapter implements MediaAdapter {
           const now = Date.now();
           if (now - this.lastMicLogAt >= 45_000) {
             this.lastMicLogAt = now;
+            awardAuto(this.session.id, 'voice');
             void supabase.from('engagement_logs').insert({
               session_id: this.session.id,
               student_id: this.profile.id,

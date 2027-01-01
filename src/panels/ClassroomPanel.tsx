@@ -62,6 +62,7 @@ import { TOOL_DEFS } from '../features/tools';
 import { registerSideHost } from '../ui/panels';
 import { formatPollOptionLabel } from '../lib/classroom-helpers';
 import { BOARD_ASSETS_BUCKET, supabase } from '../lib/supabase.js';
+import { AUTO_EVENTS, awardAuto, localConfig, localTitles, normalizeConfig, normalizeTitles, saveLocalGamification, type GamificationConfig } from '../lib/gamification.js';
 import type { MediaAdapter, MediaParticipantState } from '../media/MediaAdapter';
 import type { BoardSyncController, PresencePeer } from '../realtime/board-sync';
 import {
@@ -352,12 +353,16 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
   const [copiedRoomCode, setCopiedRoomCode] = useState(false);
   const [reactionTargetStudentId, setReactionTargetStudentId] = useState<string>('');
   const [pointsCfg, setPointsCfg] = useState<{enabled:boolean;correct:number;participation:number}>({enabled:true,correct:10,participation:2});
+  const [levelTitles, setLevelTitles] = useState<string[]>(() => localTitles());
+  const [autoCfg, setAutoCfg] = useState<GamificationConfig>(() => localConfig());
   const [pointsDelta, setPointsDelta] = useState(5);
   const [pointsStudentId, setPointsStudentId] = useState('');
   useEffect(() => {
     if (!supabase) return;
     void supabase.rpc('get_my_points', { p_session_id: session.id }).then(({data}) => {
-      if (data) { const d=data as any; setPointsCfg({enabled:d.points_enabled!==false,correct:Number(d.points_correct??10),participation:Number(d.points_participation??2)}); }
+      if (data) { const d=data as any; setPointsCfg({enabled:d.points_enabled!==false,correct:Number(d.points_correct??10),participation:Number(d.points_participation??2)});
+        if (d.level_titles) setLevelTitles(normalizeTitles(d.level_titles));
+        if (d.auto_config) { const c=normalizeConfig(d.auto_config); setAutoCfg(c); setPointsCfg(prev=>({...prev,enabled:c.enabled,correct:c.events.poll_correct.points,participation:c.events.reaction.points})); } }
     });
   }, [session.id]);
   // Properties/layers/fonts render directly into side-tab hosts (no DOM move).
@@ -1218,6 +1223,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
       handRaisedAt: nextRaised ? Date.now() : null
     });
     if (nextRaised && supabase && perms.role === 'student') {
+      awardAuto(session.id, 'raise_hand');
       void supabase.from('engagement_logs').insert({
         session_id: session.id,
         student_id: perms.userId,
@@ -1760,6 +1766,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
           }
         }
         if (perms.role === 'student') {
+          awardAuto(session.id, 'chat');
           void supabase.from('engagement_logs').insert({
             session_id: session.id,
             student_id: perms.userId,
@@ -1853,8 +1860,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
       if (!id || isTeacher) return;
       if (id === 'hand') void handleToggleHandRaise();
       else handleTriggerReaction(id);
-      if (supabase) void supabase.rpc('award_participation', { p_session_id: session.id, p_reason: id })
-        .then(() => window.dispatchEvent(new Event('nb-points-refresh')));
+      if (id !== 'hand') awardAuto(session.id, 'reaction');
     };
     window.addEventListener('nb-student-reaction', onReaction);
     return () => window.removeEventListener('nb-student-reaction', onReaction);
@@ -2450,10 +2456,50 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                         onChange={(e)=>setPointsCfg(c=>({...c,participation:Number(e.target.value)}))}
                         className="h-9 w-full rounded-lg border border-white/12 bg-[#101B36] px-2 text-[#F4F7FF]" /></label>
                   </div>
+                  <label className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-2.5 py-2 cursor-pointer">
+                    <span>يدوي بس — أنا اللي أقيّم وأزوّد النقاط بنفسي</span>
+                    <input type="checkbox" checked={autoCfg.manualOnly} className="h-4 w-4 accent-[#FBBF24]"
+                      onChange={(e)=>setAutoCfg(c=>({...c,manualOnly:e.target.checked}))} />
+                  </label>
+                  <div className="space-y-1.5">
+                    <div className="font-bold text-[#F4F7FF]">🤖 التقييم التلقائي</div>
+                    {AUTO_EVENTS.map(ev=>(
+                      <div key={ev.id} className={`flex items-center gap-2 rounded-lg bg-white/5 px-2.5 py-1.5 ${autoCfg.manualOnly?'opacity-45':''}`}>
+                        <label className="flex flex-1 items-center gap-2 cursor-pointer">
+                          <input type="checkbox" checked={autoCfg.events[ev.id].enabled} disabled={autoCfg.manualOnly}
+                            className="h-4 w-4 accent-[#FBBF24]"
+                            onChange={(e)=>setAutoCfg(c=>({...c,events:{...c.events,[ev.id]:{...c.events[ev.id],enabled:e.target.checked}}}))} />
+                          <span><span className="block font-semibold">{ev.label}</span>
+                          <span className="block text-[10.5px] text-[#A8B6D8]">{ev.hint} · {ev.cooldown}</span></span>
+                        </label>
+                        <input type="number" min={0} max={1000} value={autoCfg.events[ev.id].points} disabled={autoCfg.manualOnly}
+                          aria-label={`نقاط ${ev.label}`}
+                          onChange={(e)=>setAutoCfg(c=>({...c,events:{...c.events,[ev.id]:{...c.events[ev.id],points:Number(e.target.value)}}}))}
+                          className="h-8 w-16 rounded-lg border border-white/12 bg-[#101B36] px-2 text-center text-[#F4F7FF]" />
+                      </div>))}
+                  </div>
+                  <details className="rounded-lg bg-white/5 px-2.5 py-2">
+                    <summary className="cursor-pointer font-bold text-[#F4F7FF]">🏆 ألقاب المستويات (12 مستوى)</summary>
+                    <div className="mt-2 grid grid-cols-1 gap-1.5">
+                      {levelTitles.map((t,i)=>(
+                        <label key={i} className="flex items-center gap-2">
+                          <span className="w-16 shrink-0 text-[#A8B6D8]">مستوى {i+1}</span>
+                          <input value={t} maxLength={60} aria-label={`لقب المستوى ${i+1}`}
+                            onChange={(e)=>setLevelTitles(prev=>prev.map((x,j)=>j===i?e.target.value:x))}
+                            className="h-8 flex-1 rounded-lg border border-white/12 bg-[#101B36] px-2 text-[#F4F7FF]" />
+                        </label>))}
+                    </div>
+                  </details>
                   <button type="button" className="h-9 w-full rounded-lg bg-[#FBBF24] font-bold text-[#2A1D05] cursor-pointer"
                     onClick={async()=>{ if(!supabase) return;
+                      const cfg={...autoCfg,enabled:pointsCfg.enabled,events:{...autoCfg.events,
+                        poll_correct:{...autoCfg.events.poll_correct,points:pointsCfg.correct},
+                        reaction:{...autoCfg.events.reaction,points:pointsCfg.participation}}};
+                      saveLocalGamification(levelTitles,cfg); setAutoCfg(cfg);
                       const {error}=await supabase.rpc('teacher_set_points_settings',{p_session_id:session.id,p_enabled:pointsCfg.enabled,p_correct:pointsCfg.correct,p_participation:pointsCfg.participation});
-                      toast(error?error.message:'اتحفظت إعدادات النقاط', error?'err':'ok'); }}>حفظ إعدادات النقاط</button>
+                      const {error:gErr}=await supabase.rpc('teacher_save_gamification',{p_level_titles:normalizeTitles(levelTitles),p_auto_config:cfg});
+                      toast(error||gErr?(error||gErr)!.message:'اتحفظت إعدادات النقاط والألقاب والتقييم التلقائي', error||gErr?'err':'ok');
+                      window.dispatchEvent(new Event('nb-points-refresh')); }}>حفظ إعدادات النقاط والألقاب</button>
                   <div className="grid grid-cols-[1fr_76px] gap-2">
                     <select value={pointsStudentId} onChange={(e)=>setPointsStudentId(e.target.value)}
                       className="h-9 rounded-lg border border-white/12 bg-[#101B36] px-2 text-[#F4F7FF]">

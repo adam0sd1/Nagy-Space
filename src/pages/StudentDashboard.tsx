@@ -51,6 +51,8 @@ import {
   translateCouponError
 } from '../lib/classroom-helpers';
 import { supabase } from '../lib/supabase.js';
+import { levelTitle, localTitles, normalizeTitles } from '../lib/gamification.js';
+import { levelFor } from '../components/RoomPoints';
 import { buildTeacherWhatsAppMessage, buildWhatsAppUrl } from '../lib/whatsapp';
 import { navigate } from '../router';
 import { translateSupabaseAuthError, useAuth } from '../state/auth';
@@ -326,6 +328,13 @@ export const StudentDashboard: React.FC = () => {
     () => assignmentSubmissions.reduce((acc, s) => acc + (Number(s.total_score) || 0), 0),
     [assignmentSubmissions]
   );
+  const [livePoints, setLivePoints] = useState<{total:number;titles:string[]}|null>(null);
+  useEffect(() => {
+    if (!supabase || !user) return;
+    void supabase.rpc('get_my_gamification').then(({data}) => {
+      if (data) { const d=data as any; setLivePoints({total:Number(d.total_points??0), titles:normalizeTitles(d.level_titles??localTitles())}); }
+    }, () => {});
+  }, [user]);
   const pendingAssignments = useMemo(() => {
     const done = new Set(assignmentSubmissions.map((s) => s.assignment_id));
     return assignments.filter((a) => !done.has(a.id));
@@ -1091,11 +1100,13 @@ export const StudentDashboard: React.FC = () => {
 
             <div className="nb-card p-4">
               <div className="flex items-center justify-between text-xs text-[#A8B6D8]">
-                <span>نقطك (XP) · تحدياتك السريعة</span>
+                <span>مستواك ولقبك · نقطك (XP)</span>
                 <Award className="h-4 w-4 text-[#FBBF24]" />
               </div>
               <div className="nb-tabular mt-2 text-base font-bold text-[#F4F7FF] truncate" title={quizSummary.label}>
-                {hasLoaded ? `${totalPoints} نقطة · ${quizSummary.label}` : '—'}
+                {hasLoaded ? (livePoints
+                  ? `مستوى ${levelFor(livePoints.total).level} · ${levelTitle(levelFor(livePoints.total).level, livePoints.titles)} · ${livePoints.total} نقطة`
+                  : `${totalPoints} نقطة · ${quizSummary.label}`) : '—'}
               </div>
             </div>
           </div>

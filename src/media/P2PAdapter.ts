@@ -8,6 +8,7 @@ import {
 } from '../core/media-permissions';
 import { getMediaPrefs } from '../core/storage';
 import { supabase } from '../lib/supabase.js';
+import { awardAuto } from '../lib/gamification.js';
 import type { SessionRow } from '../types/classroom';
 import {
   TypedEmitter,
@@ -1321,6 +1322,7 @@ export class P2PAdapter implements MediaAdapter {
       const now = Date.now();
       if (now - this.lastMicLogAt >= 45_000) {
         this.lastMicLogAt = now;
+        awardAuto(this.session.id, 'voice');
         void supabase.from('engagement_logs').insert({
           session_id: this.session.id,
           student_id: this.profile.id,

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Hand, Heart, HelpCircle, Lightbulb, PartyPopper, Star, ThumbsUp, Trophy } from 'lucide-react';
 import { supabase } from '../lib/supabase.js';
+import { levelTitle, localTitles, normalizeTitles } from '../lib/gamification.js';
 
 export interface PointsState {
   sessionPoints: number;
@@ -8,6 +9,7 @@ export interface PointsState {
   enabled: boolean;
   correct: number;
   participation: number;
+  levelTitles: string[];
 }
 
 export function levelFor(total: number): { level: number; progress: number; nextAt: number } {
@@ -30,7 +32,8 @@ export function usePoints(sessionId: string | null): PointsState | null {
       totalPoints: Number(d.total_points ?? 0),
       enabled: d.points_enabled !== false,
       correct: Number(d.points_correct ?? 10),
-      participation: Number(d.points_participation ?? 2)
+      participation: Number(d.points_participation ?? 2),
+      levelTitles: normalizeTitles(d.level_titles ?? localTitles())
     });
   }, [sessionId]);
   useEffect(() => {
@@ -55,7 +58,7 @@ export const StudentPointsBar: React.FC<{ sessionId: string }> = ({ sessionId })
   const { level, progress, nextAt } = levelFor(pts.totalPoints);
   return (
     <div dir="rtl" className="pointer-events-none fixed left-1/2 top-[104px] sm:top-[112px] z-[54] flex max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-[#FBBF24]/40 bg-[#0A1226]/95 px-3.5 py-1.5 text-xs font-bold text-[#F4F7FF] shadow-lg backdrop-blur">
-      <span className="flex items-center gap-1 text-[#FBBF24]"><Trophy className="h-4 w-4" /> مستوى {level}</span>
+      <span className="flex items-center gap-1 text-[#FBBF24]"><Trophy className="h-4 w-4" /> مستوى {level} · {levelTitle(level, pts.levelTitles)}</span>
       <span className="hidden h-2 w-24 overflow-hidden rounded-full bg-white/10 sm:block" title={`التالي عند ${nextAt} نقطة`}>
         <span className="block h-full rounded-full bg-[#FBBF24] transition-all" style={{ width: `${progress}%` }} />
       </span>
