@@ -373,9 +373,10 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
   const [pollResponses, setPollResponses] = useState<PollResponseRow[]>([]);
   const [pollQuestion, setPollQuestion] = useState('');
   const [pollOptions, setPollOptions] = useState<Array<{ label: string; isCorrect: boolean }>>([
-    { label: '', isCorrect: false },
-    { label: '', isCorrect: false }
+    { label: 'الاختيار الأول', isCorrect: false },
+    { label: 'الاختيار الثاني', isCorrect: false }
   ]);
+  const [pollFormError, setPollFormError] = useState<string | null>(null);
   const [pollAllowMulti, setPollAllowMulti] = useState(false);
   const [creatingPoll, setCreatingPoll] = useState(false);
   const shownModalPollIdsRef = useRef<Set<string>>(new Set());
@@ -716,7 +717,12 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
       )
       .subscribe();
 
+    // Polling fallback: if Realtime delivery is delayed/disabled, an active
+    // poll still reaches students within a few seconds.
+    const pollTimer = window.setInterval(() => void loadPollsAndResponses(), 5000);
+
     return () => {
+      window.clearInterval(pollTimer);
       void supabase?.removeChannel(ch);
     };
   }, [loadPollsAndResponses, perms.userId, session.id]);
@@ -1264,27 +1270,56 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
     e.preventDefault();
     if (!supabase || !isTeacher || creatingPoll) return;
     const q = pollQuestion.trim();
-    const cleanedOpts = pollOptions
-      .map((o) => ({ label: o.label.trim(), isCorrect: o.isCorrect }))
-      .filter((o) => o.label.length > 0);
-    if (!q) {
-      toast('أدخل نص السؤال أولاً', 'err');
-      return;
+    const trimmed = pollOptions.map((o) => ({ label: o.label.trim(), isCorrect: o.isCorrect }));
+    const cleanedOpts = trimmed.filter((o) => o.label.length > 0);
+    const fail = (msg: string) => {
+      setPollFormError(msg);
+      toast(msg, 'err');
+    };
+    if (!q) return fail('اكتب نص سؤال الاستطلاع أولاً.');
+    if (q.length > 500) return fail('سؤال الاستطلاع طويل — الحد الأقصى 500 حرف.');
+    const emptyIdx = trimmed.findIndex((o) => !o.label);
+    if (cleanedOpts.length < 2)
+      return fail(
+        emptyIdx >= 0
+          ? `الخيار ${emptyIdx + 1} فاضي — اكتب خيارين على الأقل (من 2 إلى 10 خيارات).`
+          : 'اكتب خيارين على الأقل (من 2 إلى 10 خيارات).'
+      );
+    if (cleanedOpts.length > 10) return fail('الحد الأقصى 10 خيارات — امسح الخيارات الزيادة.');
+    const longIdx = cleanedOpts.findIndex((o) => o.label.length > 200);
+    if (longIdx >= 0) return fail(`الخيار ${longIdx + 1} طويل — الحد الأقصى 200 حرف لكل خيار.`);
+    const seen = new Set<string>();
+    for (const o of cleanedOpts) {
+      const key = o.label.toLocaleLowerCase('ar-EG');
+      if (seen.has(key)) return fail(`الخيار «${o.label}» مكرر — خلّي كل خيار مختلف.`);
+      seen.add(key);
     }
-    if (cleanedOpts.length < 2) {
-      toast('أدخل خيارين على الأقل', 'err');
-      return;
-    }
+    if (!pollAllowMulti && cleanedOpts.filter((o) => o.isCorrect).length > 1)
+      return fail('حدد إجابة صحيحة واحدة بس، أو فعّل «متعدد».');
+    setPollFormError(null);
     setCreatingPoll(true);
+    let published: PollRow | null = null;
     try {
-      const { error } = await supabase.rpc('create_poll', {
+      const { data, error } = await supabase.rpc('create_poll', {
         p_session_id: session.id,
         p_question: q,
         p_options: cleanedOpts,
         p_allow_multiple: pollAllowMulti
       });
-      if (error && isMissingRpcError(error)) {
-        // RPC not deployed yet: direct insert, verifying the row landed.
+      if (!error && data) {
+        published = data as PollRow;
+      } else if (error) {
+        // Older deployed create_poll only accepted string options and rejects
+        // {label,isCorrect} objects with the 2-10 options message. Fall back
+        // to a direct insert (RLS: session teacher) so publishing works
+        // before migration-poll-options-fix.sql is applied, preserving the
+        // correct-answer flags.
+        const msg = String((error as any)?.message || '');
+        const optionsShapeMismatch = msg.includes('اختيارات الاستطلاع') || isMissingRpcError(error);
+        if (!optionsShapeMismatch) {
+          fail(friendlyRoomError(error, 'تعذر نشر الاستطلاع — جرّب تاني بعد لحظة.'));
+          return;
+        }
         const { data: fbData, error: fbError } = await supabase
           .from('polls')
           .insert({
@@ -1298,28 +1333,28 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
           .select('*')
           .maybeSingle();
         if (fbError || !fbData) {
-          toast(
+          fail(
             fbError
-              ? friendlyRoomError(fbError, 'تعذر إرسال الاستطلاع — جرّب تاني بعد لحظة.')
-              : 'ما اتبعتش الاستطلاع — حدّث الصفحة وجرّب تاني.',
-            'err'
+              ? friendlyRoomError(fbError, 'تعذر نشر الاستطلاع — جرّب تاني بعد لحظة.')
+              : 'ما اتنشرش الاستطلاع — حدّث الصفحة وجرّب تاني.'
           );
           return;
         }
-      } else if (error) {
-        toast(friendlyRoomError(error, 'تعذر إرسال الاستطلاع — جرّب تاني بعد لحظة.'), 'err');
-        return;
+        published = fbData as PollRow;
       }
     } finally {
       setCreatingPoll(false);
     }
+    if (!published) return;
+    setPolls((prev) => [published as PollRow, ...prev.filter((x) => x.id !== (published as PollRow).id)]);
     setPollQuestion('');
     setPollOptions([
-      { label: '', isCorrect: false },
-      { label: '', isCorrect: false }
+      { label: 'الاختيار الأول', isCorrect: false },
+      { label: 'الاختيار الثاني', isCorrect: false }
     ]);
     setPollAllowMulti(false);
-    toast('تم إرسال الاستطلاع لجميع الطلاب', 'ok');
+    setPollFormError(null);
+    toast('تم نشر الاستطلاع لجميع الطلاب', 'ok');
     void loadPollsAndResponses();
   };
 
@@ -2579,7 +2614,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                   <input
                     type="text"
                     value={pollQuestion}
-                    onChange={(e) => setPollQuestion(e.target.value)}
+                    onChange={(e) => { setPollQuestion(e.target.value); setPollFormError(null); }}
                     placeholder="اكتب سؤالاً سريعاً للطلاب…"
                     className="h-8 w-full rounded-lg border border-white/10 bg-[#0A1226] px-2.5 text-[#F4F7FF] placeholder:text-[#7286B3] outline-none focus:border-[#2E7CF6]"
                   />
@@ -2590,11 +2625,13 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                         <input
                           type="text"
                           value={opt.label}
-                          onChange={(e) =>
+                          onFocus={(e) => e.target.select()}
+                          onChange={(e) => {
+                            setPollFormError(null);
                             setPollOptions((prev) =>
                               prev.map((o, i) => (i === idx ? { ...o, label: e.target.value } : o))
-                            )
-                          }
+                            );
+                          }}
                           placeholder={`الخيار ${idx + 1}`}
                           className="h-7 flex-1 rounded-lg border border-white/10 bg-[#0A1226] px-2 text-[#F4F7FF] placeholder:text-[#7286B3] outline-none"
                         />
@@ -2603,7 +2640,13 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                           title="تحديد كإجابة صحيحة (اختياري)"
                           onClick={() =>
                             setPollOptions((prev) =>
-                              prev.map((o, i) => (i === idx ? { ...o, isCorrect: !o.isCorrect } : o))
+                              prev.map((o, i) =>
+                                i === idx
+                                  ? { ...o, isCorrect: !o.isCorrect }
+                                  : pollAllowMulti
+                                    ? o
+                                    : { ...o, isCorrect: false }
+                              )
                             )
                           }
                           className={`grid h-7 w-7 place-items-center rounded-lg border cursor-pointer ${
@@ -2627,9 +2670,15 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                     ))}
                   </div>
 
+                  {pollFormError && (
+                    <div role="alert" className="rounded-lg border border-[#FB7185]/40 bg-[#FB7185]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#FDA4AF]">
+                      {pollFormError}
+                    </div>
+                  )}
+                  <div className="text-[10.5px] text-[#7286B3]">من 2 إلى 10 خيارات — علامة ✓ للإجابة الصحيحة (اختياري)</div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      {pollOptions.length < 6 && (
+                      {pollOptions.length < 10 && (
                         <button
                           type="button"
                           onClick={() =>

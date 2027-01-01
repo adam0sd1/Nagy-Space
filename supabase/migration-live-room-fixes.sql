@@ -1263,14 +1263,19 @@ BEGIN
      OR jsonb_array_length(p_options) NOT BETWEEN 2 AND 10
      OR EXISTS (
        SELECT 1 FROM jsonb_array_elements(p_options) AS e
-       WHERE jsonb_typeof(e) <> 'string'
-          OR char_length(btrim(e #>> '{}')) NOT BETWEEN 1 AND 200
+       WHERE char_length(btrim(COALESCE(
+               CASE WHEN jsonb_typeof(e) = 'object' THEN e ->> 'label' ELSE e #>> '{}' END, ''
+             ))) NOT BETWEEN 1 AND 200
      ) THEN
-    RAISE EXCEPTION 'اختيارات الاستطلاع يجب أن تكون من اختيارين إلى 10 اختيارات نصية';
+    RAISE EXCEPTION 'اختيارات الاستطلاع يجب أن تكون من اختيارين إلى 10 اختيارات، وكل اختيار مكتوب (حتى 200 حرف)';
   END IF;
 
-  -- Store trimmed option labels.
-  SELECT jsonb_agg(to_jsonb(btrim(e #>> '{}')) ORDER BY ord)
+  -- Store normalized {label,isCorrect} objects (accept objects or strings).
+  SELECT jsonb_agg(
+           jsonb_build_object(
+             'label', btrim(CASE WHEN jsonb_typeof(e) = 'object' THEN e ->> 'label' ELSE e #>> '{}' END),
+             'isCorrect', COALESCE((e ->> 'isCorrect')::boolean, false)
+           ) ORDER BY ord)
   INTO v_options
   FROM jsonb_array_elements(p_options) WITH ORDINALITY AS t(e, ord);
 
