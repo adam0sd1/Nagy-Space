@@ -21,18 +21,19 @@ export const ROOM_LAYOUT_RESET_EVENT = 'nb-room-layout-reset';
 const uid = (): string => classroomRuntime.userId || 'local';
 
 /** Per-user storage key for a side-panel customization part. */
-export function roomLayoutKey(panelId: string, part: 'float' | 'min' | 'dockw'): string {
+export function roomLayoutKey(panelId: string, part: 'float' | 'min' | 'dockw' | 'dock'): string {
   return `nb-room-layout-v1:${uid()}:${panelId}:${part}`;
 }
 
 const LEGACY_KEYS: Record<string, string> = {
   float: 'nb-side-float-',
   min: 'nb-side-min-',
-  dockw: 'nb-side-dockw-'
+  dockw: 'nb-side-dockw-',
+  dock: 'nb-side-dock-'
 };
 
 /** Read a per-user value, migrating the pre-per-user key once if present. */
-export function readRoomLayout(panelId: string, part: 'float' | 'min' | 'dockw'): string | null {
+export function readRoomLayout(panelId: string, part: 'float' | 'min' | 'dockw' | 'dock'): string | null {
   try {
     const key = roomLayoutKey(panelId, part);
     const v = localStorage.getItem(key);
@@ -47,7 +48,7 @@ export function readRoomLayout(panelId: string, part: 'float' | 'min' | 'dockw')
   return null;
 }
 
-export function writeRoomLayout(panelId: string, part: 'float' | 'min' | 'dockw', value: string | null): void {
+export function writeRoomLayout(panelId: string, part: 'float' | 'min' | 'dockw' | 'dock', value: string | null): void {
   try {
     const key = roomLayoutKey(panelId, part);
     if (value === null) localStorage.removeItem(key);
@@ -58,11 +59,12 @@ export function writeRoomLayout(panelId: string, part: 'float' | 'min' | 'dockw'
 /** Restore the default layout for the current user (other users untouched). */
 export function resetRoomLayout(): void {
   for (const panelId of ['classroom', 'local']) {
-    for (const part of ['float', 'min', 'dockw'] as const) writeRoomLayout(panelId, part, null);
+    for (const part of ['float', 'min', 'dockw', 'dock'] as const) writeRoomLayout(panelId, part, null);
     try {
       localStorage.removeItem(LEGACY_KEYS.float + panelId);
       localStorage.removeItem(LEGACY_KEYS.min + panelId);
       localStorage.removeItem(LEGACY_KEYS.dockw + panelId);
+      localStorage.removeItem(LEGACY_KEYS.dock + panelId);
     } catch {}
   }
   windowManager.resetAllLayouts();

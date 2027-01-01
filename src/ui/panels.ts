@@ -594,28 +594,46 @@ export function createLocalSidePanel(signal?: AbortSignal): void {
   ];
   const root = el('aside',{id:'nb-side-panel',class:'nb-side-panel',dir:'rtl','aria-label':'اللوحة الجانبية'});
   const head = el('div',{class:'nb-side-head'},'<span>اللوحة الجانبية</span>');
-  // docked right by default; drag head to float, drop at right edge to re-dock
+  // docked right by default; vertical header drag stretches (bottom anchored,
+  // up to full height top:0), pulling left detaches to floating, drop at right re-docks
+  const applyDock=(top:number,h:number)=>{
+    root.classList.remove('nb-side-floating');
+    Object.assign(root.style,{left:'auto',right:'6px',top:top+'px',height:h+'px'});
+    writeRoomLayout('local','dock',JSON.stringify({top:Math.round(top),h:Math.round(h)}));
+  };
+  const applyFloat=(c:{x:number;y:number;w:number;h:number})=>{
+    root.classList.add('nb-side-floating');
+    Object.assign(root.style,{left:c.x+'px',top:c.y+'px',right:'auto',width:c.w+'px',height:c.h+'px'});
+  };
   try{ const dw=readRoomLayout('local','dockw'); if(dw) root.style.width=`min(${dw}px,calc(100vw - 88px))`;
+    const dg=readRoomLayout('local','dock');
+    if(dg){ const g=JSON.parse(dg); const top=Math.min(Math.max(0,g.top),Math.max(0,innerHeight-180));
+      Object.assign(root.style,{right:'6px',top:top+'px',height:Math.max(180,Math.min(g.h,innerHeight-top))+'px'}); }
     const v=readRoomLayout('local','float');
-    if(v){ const f=JSON.parse(v); root.classList.add('nb-side-floating');
-      Object.assign(root.style,{left:f.x+'px',top:f.y+'px',right:'auto',width:f.w+'px',height:f.h+'px'}); } }catch{}
+    if(v){ const f=JSON.parse(v); applyFloat({x:Math.min(Math.max(0,f.x),Math.max(0,innerWidth-f.w)),
+      y:Math.min(Math.max(0,f.y),Math.max(0,innerHeight-f.h)),w:f.w,h:f.h}); } }catch{}
   head.addEventListener('pointerdown',(e:PointerEvent)=>{
     if((e.target as Element)?.closest('button')) return;
     const r=root.getBoundingClientRect();
     const start={px:e.clientX,py:e.clientY,x:r.left,y:r.top,w:r.width,h:r.height};
     let cur={x:start.x,y:start.y,w:start.w,h:start.h}; let moved=false;
+    let mode:'dock'|'float'=root.classList.contains('nb-side-floating')?'float':'dock';
     const move=(ev:PointerEvent)=>{ const dx=ev.clientX-start.px,dy=ev.clientY-start.py;
       if(!moved&&Math.hypot(dx,dy)<4)return; moved=true;
-      cur={...cur,x:Math.min(Math.max(0,start.x+dx),Math.max(0,innerWidth-80)),
-        y:Math.min(Math.max(0,start.y+dy),Math.max(0,innerHeight-48))};
-      root.classList.add('nb-side-floating');
-      Object.assign(root.style,{left:cur.x+'px',top:cur.y+'px',right:'auto',width:cur.w+'px',height:cur.h+'px'}); };
+      if(mode==='dock'&&dx<-48) mode='float';
+      if(mode==='dock'){ const bottom=start.y+start.h;
+        const top=Math.min(Math.max(0,start.y+dy),Math.max(0,innerHeight-180));
+        applyDock(top,Math.max(180,bottom-top)); }
+      else { cur={...cur,x:Math.min(Math.max(0,start.x+dx),Math.max(0,innerWidth-cur.w)),
+        y:Math.min(Math.max(0,start.y+dy),Math.max(0,innerHeight-cur.h))};
+        applyFloat(cur); } };
     const up=()=>{ removeEventListener('pointermove',move); removeEventListener('pointerup',up);
-      if(!moved)return;
-      if(cur.x+cur.w>=innerWidth-28){ root.classList.remove('nb-side-floating');
-        root.removeAttribute('style'); writeRoomLayout('local','float',null); const dw=readRoomLayout('local','dockw'); if(dw) root.style.width=`min(${dw}px,calc(100vw - 88px))`; }
+      removeEventListener('pointercancel',up);
+      if(!moved||mode==='dock')return;
+      if(cur.x+cur.w>=innerWidth-28){ applyDock(cur.y,Math.max(180,innerHeight-cur.y));
+        writeRoomLayout('local','float',null); }
       else writeRoomLayout('local','float',JSON.stringify(cur)); };
-    addEventListener('pointermove',move); addEventListener('pointerup',up);
+    addEventListener('pointermove',move); addEventListener('pointerup',up); addEventListener('pointercancel',up);
   });
   const minBtn = el('button',{type:'button',class:'nb-hbtn','aria-label':'تصغير اللوحة لأقرب حافة','data-tip':'تصغير لأقرب حافة'},ic('panelEdge',14));
   minBtn.onclick=()=>{
@@ -632,31 +650,32 @@ export function createLocalSidePanel(signal?: AbortSignal): void {
   const close = el('button',{type:'button',class:'nb-hbtn','aria-label':'إغلاق اللوحة الجانبية'},ic('x',14));
   close.onclick=()=>{root.classList.add('hidden');};
   head.appendChild(minBtn); head.appendChild(close); root.appendChild(head);
-  // resize handles (width/height), docked or floating
-  ['n','e','s','w','ne','nw','se','sw'].forEach((dir)=>{
+  // resize handles: docked w=width, n=top stretch (bottom anchored), s=height; floating all dirs clamped
+  ['n','s','w','nw','sw'].forEach((dir)=>{
     const rz=el('div',{class:`nb-rz nb-rz-${dir}`,'data-dir':dir});
     rz.addEventListener('pointerdown',(e:PointerEvent)=>{
       e.preventDefault(); e.stopPropagation();
       const r=root.getBoundingClientRect();
       const start={px:e.clientX,py:e.clientY,x:r.left,y:r.top,w:r.width,h:r.height};
       const floating=root.classList.contains('nb-side-floating');
+      const bottom=start.y+start.h; let curW=start.w;
       const move=(ev:PointerEvent)=>{
         const dx=ev.clientX-start.px, dy=ev.clientY-start.py;
         let {x,y,w,h}=start;
-        if(dir.includes('e')) w=Math.max(260,start.w+dx);
-        if(dir.includes('w')){ w=Math.max(260,start.w-dx); x=start.x+(start.w-w); }
-        if(dir.includes('s')) h=Math.max(220,start.h+dy);
-        if(dir.includes('n')){ h=Math.max(220,start.h-dy); y=start.y+(start.h-h); }
-        if(floating){ Object.assign(root.style,{left:x+'px',top:y+'px',right:'auto',width:w+'px',height:h+'px'}); }
-        else { root.style.width=`min(${w}px,calc(100vw - 88px))`; if(dir.includes('s')||dir.includes('n')){ root.classList.add('nb-side-floating');
-          Object.assign(root.style,{left:x+'px',top:y+'px',right:'auto',width:w+'px',height:h+'px'}); } }
+        if(dir.includes('w')){ w=Math.max(ROOM_LAYOUT.dockMinW,Math.min(ROOM_LAYOUT.dockMaxW,start.w-dx)); x=start.x+(start.w-w); }
+        if(dir.includes('s')) h=Math.max(180,Math.min(innerHeight-start.y,start.h+dy));
+        if(dir.includes('n')){ y=Math.min(Math.max(0,start.y+dy),Math.max(0,bottom-180)); h=Math.max(180,bottom-y); }
+        curW=w;
+        if(floating) applyFloat({x,y,w,h});
+        else { root.style.width=`min(${w}px,calc(100vw - 88px))`; applyDock(y,h); }
       };
       const up=()=>{ removeEventListener('pointermove',move); removeEventListener('pointerup',up);
+        removeEventListener('pointercancel',up);
         const r2=root.getBoundingClientRect();
         if(root.classList.contains('nb-side-floating'))
           writeRoomLayout('local','float',JSON.stringify({x:r2.left,y:r2.top,w:r2.width,h:r2.height}));
-        else writeRoomLayout('local','dockw',String(Math.round(r2.width))); };
-      addEventListener('pointermove',move); addEventListener('pointerup',up);
+        else writeRoomLayout('local','dockw',String(Math.round(curW))); };
+      addEventListener('pointermove',move); addEventListener('pointerup',up); addEventListener('pointercancel',up);
     });
     root.appendChild(rz);
   });

@@ -67,10 +67,19 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
   const [dockW,setDockW]=useState<number|null>(()=>{ const v=readRoomLayout(id,'dockw'); const n=v?Number(v):NaN;
     return Number.isFinite(n)?Math.max(ROOM_LAYOUT.dockMinW,Math.min(ROOM_LAYOUT.dockMaxW,n)):null; });
   const setMinimized=(side:string|null)=>{ setMinEdge(side); writeRoomLayout(id,'min',side); };
+  // docked geometry: top offset + height (bottom-anchored stretch). null = default
+  // below top bar to bottom. Dragging the header up stretches to full height (top 0).
+  const [dockGeo,setDockGeo]=useState<{top:number;h:number}|null>(()=>{
+    if(!dockedSide) return null;
+    try{ const v=readRoomLayout(id,'dock'); return v?JSON.parse(v):null; }catch{ return null; }
+  });
+  const persistDockGeo=(v:{top:number;h:number}|null)=>{
+    setDockGeo(v); writeRoomLayout(id,'dock',v?JSON.stringify(v):null);
+  };
   // reset-to-default (per user) restores docked ~320px panel live
   useEffect(()=>{
     if(!dockedSide) return;
-    const onReset=()=>{ setFloatPos(null); setMinEdge(null); setDockW(null); };
+    const onReset=()=>{ setFloatPos(null); setMinEdge(null); setDockW(null); setDockGeo(null); };
     window.addEventListener(ROOM_LAYOUT_RESET_EVENT,onReset);
     return ()=>window.removeEventListener(ROOM_LAYOUT_RESET_EVENT,onReset);
   },[dockedSide]);
@@ -197,25 +206,43 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
     if (dockedSide) {
       const rect = panelRef.current.getBoundingClientRect();
       const start = { px:e.clientX, py:e.clientY, x:rect.left, y:rect.top, w:rect.width, h:rect.height };
+      const wasFloating = Boolean(floatPos);
       let cur = { x:start.x, y:start.y, w:start.w, h:start.h };
+      let mode: 'dock'|'float' = wasFloating ? 'float' : 'dock';
       let moved=false;
       const move=(ev:PointerEvent)=>{
         const dx=ev.clientX-start.px, dy=ev.clientY-start.py;
         if(!moved && Math.hypot(dx,dy)<4) return;
         moved=true;
-        cur={...cur,
-          x:Math.min(Math.max(0,start.x+dx),Math.max(0,window.innerWidth-80)),
-          y:Math.min(Math.max(0,start.y+dy),Math.max(0,window.innerHeight-48))};
-        setFloatPos(cur);
+        // pulling left away from the right edge detaches into a floating panel
+        if(mode==='dock' && dx < -48) mode='float';
+        if(mode==='dock'){
+          // vertical drag while docked: bottom stays anchored, top follows the
+          // pointer — drag up to top:0 for a full-height panel
+          const bottom=start.y+start.h;
+          const top=Math.min(Math.max(0,start.y+dy),Math.max(0,window.innerHeight-180));
+          persistDockGeo({top, h:Math.max(180,bottom-top)});
+        } else {
+          cur={...cur,
+            x:Math.min(Math.max(0,start.x+dx),Math.max(0,window.innerWidth-cur.w)),
+            y:Math.min(Math.max(0,start.y+dy),Math.max(0,window.innerHeight-cur.h))};
+          setFloatPos(cur);
+        }
       };
       const up=()=>{
         window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up);
+        window.removeEventListener('pointercancel',up);
         if(!moved) return;
-        // snap back to dock when dropped against the right edge
-        if(cur.x+cur.w >= window.innerWidth-28){ persistFloat(null); toast('تم تثبيت اللوحة على اليمين'); }
-        else persistFloat(cur);
+        if(mode==='dock') return; // dockGeo already persisted during move
+        // snap back to dock when dropped against the right edge, extending to bottom
+        if(cur.x+cur.w >= window.innerWidth-28){
+          persistFloat(null);
+          persistDockGeo({top:cur.y, h:Math.max(180,window.innerHeight-cur.y)});
+          toast('تم تثبيت اللوحة على اليمين');
+        } else persistFloat(cur);
       };
       window.addEventListener('pointermove',move); window.addEventListener('pointerup',up);
+      window.addEventListener('pointercancel',up);
       return;
     }
     startUnifiedDrag({
@@ -243,14 +270,25 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
 
   const handleStartResize = (dir: string, e: React.PointerEvent<HTMLDivElement>) => {
     if (isSheet || !panelRef.current) return;
-    if (dockedSide && !floatPos && (dir==='w'||dir==='e')) {
+    if (dockedSide && !floatPos) {
       e.preventDefault(); e.stopPropagation();
       const rect=panelRef.current.getBoundingClientRect();
       const maxW=Math.max(ROOM_LAYOUT.dockMinW,Math.min(ROOM_LAYOUT.dockMaxW,window.innerWidth-ROOM_LAYOUT.toolbarW-24));
-      const start={px:e.clientX,w:rect.width}; let curW=start.w;
-      const move=(ev:PointerEvent)=>{ const dx=ev.clientX-start.px;
-        curW=Math.max(ROOM_LAYOUT.dockMinW,Math.min(maxW, dir==='w'?start.w-dx:start.w+dx));
-        setDockW(curW); setSizeText(`${Math.round(curW)} × ${Math.round(rect.height)}`); };
+      const start={px:e.clientX,py:e.clientY,w:rect.width,top:rect.top,h:rect.height};
+      const bottom=start.top+start.h;
+      let curW=start.w, curTop=start.top, curH=start.h;
+      const move=(ev:PointerEvent)=>{
+        const dx=ev.clientX-start.px, dy=ev.clientY-start.py;
+        if(dir.includes('w')) curW=Math.max(ROOM_LAYOUT.dockMinW,Math.min(maxW,start.w-dx));
+        if(dir.includes('e')) curW=Math.max(ROOM_LAYOUT.dockMinW,Math.min(maxW,start.w+dx));
+        if(dir.includes('n')){
+          curTop=Math.min(Math.max(0,start.top+dy),Math.max(0,bottom-180));
+          curH=Math.max(180,bottom-curTop);
+        }
+        if(dir.includes('s')) curH=Math.max(180,Math.min(window.innerHeight-curTop,start.h+dy));
+        setDockW(curW); persistDockGeo({top:curTop,h:curH});
+        setSizeText(`${Math.round(curW)} × ${Math.round(curH)}`);
+      };
       const up=()=>{ window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up);
         window.removeEventListener('pointercancel',up); setSizeText('');
         writeRoomLayout(id,'dockw',String(Math.round(curW))); };
@@ -259,20 +297,23 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
       return;
     }
     if (dockedSide) {
+      e.preventDefault(); e.stopPropagation();
       const rect=panelRef.current.getBoundingClientRect();
       const start={px:e.clientX,py:e.clientY,x:rect.left,y:rect.top,w:rect.width,h:rect.height};
       let cur={x:start.x,y:start.y,w:start.w,h:start.h};
       const move=(ev:PointerEvent)=>{
         const dx=ev.clientX-start.px, dy=ev.clientY-start.py;
         cur={x:start.x,y:start.y,w:start.w,h:start.h};
-        if(dir.includes('e')) cur.w=Math.max(minW,start.w+dx);
-        if(dir.includes('w')){ cur.w=Math.max(minW,start.w-dx); cur.x=start.x+(start.w-cur.w); }
-        if(dir.includes('s')) cur.h=Math.max(minH,start.h+dy);
-        if(dir.includes('n')){ cur.h=Math.max(minH,start.h-dy); cur.y=start.y+(start.h-cur.h); }
+        if(dir.includes('e')) cur.w=Math.max(minW,Math.min(window.innerWidth-start.x,start.w+dx));
+        if(dir.includes('w')){ cur.w=Math.max(minW,Math.min(start.x+start.w,start.w-dx)); cur.x=start.x+(start.w-cur.w); }
+        if(dir.includes('s')) cur.h=Math.max(minH,Math.min(window.innerHeight-start.y,start.h+dy));
+        if(dir.includes('n')){ cur.h=Math.max(minH,Math.min(start.y+start.h,start.h-dy)); cur.y=start.y+(start.h-cur.h); }
         setFloatPos(cur); setSizeText(`${Math.round(cur.w)} × ${Math.round(cur.h)}`);
       };
-      const up=()=>{ window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up); persistFloat(cur); };
+      const up=()=>{ window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up);
+        window.removeEventListener('pointercancel',up); setSizeText(''); persistFloat(cur); };
       window.addEventListener('pointermove',move); window.addEventListener('pointerup',up);
+      window.addEventListener('pointercancel',up);
       return;
     }
     setSizeText(`${Math.round(resolved.w)} × ${Math.round(resolved.h ?? defaultLayout.h)}`);
@@ -332,8 +373,13 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
       style={
         dockedSide
           ? floatPos && !isSheet
-            ? { left:`${floatPos.x}px`, top:`${floatPos.y}px`, width:`${floatPos.w}px`, height:`${floatPos.h}px`, zIndex:60 }
-            : { zIndex: 60, width:`min(${dockW ?? ROOM_LAYOUT.dockWidth}px,calc(100vw - ${ROOM_LAYOUT.toolbarW + 24}px))` }
+            ? { left:`${Math.min(Math.max(0,floatPos.x),Math.max(0,viewport.vw-floatPos.w))}px`,
+                top:`${Math.min(Math.max(0,floatPos.y),Math.max(0,viewport.vh-floatPos.h))}px`,
+                width:`${Math.min(floatPos.w,viewport.vw)}px`, height:`${Math.min(floatPos.h,viewport.vh)}px`, zIndex:60 }
+            : (()=>{ const top=Math.min(Math.max(0,dockGeo?.top ?? ROOM_LAYOUT.topBarH+6),Math.max(0,viewport.vh-180));
+                const h=Math.max(180,Math.min(dockGeo?.h ?? (viewport.vh-top-6),viewport.vh-top));
+                return { zIndex:60, right:'6px', left:'auto' as const, top:`${top}px`, height:`${h}px`,
+                  width:`min(${dockW ?? ROOM_LAYOUT.dockWidth}px,calc(100vw - ${ROOM_LAYOUT.toolbarW + 24}px))` }; })()
           : isSheet
           ? {
               zIndex: win.zIndex + 20,
@@ -359,7 +405,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
         {<span className="nb-grip" dangerouslySetInnerHTML={{ __html: ic('grip', 14) }} />}
         <span className="nb-head-ic">{icon}</span>
         <span className="nb-title">{title}</span>
-        {headerExtra}
+        {headerExtra ? <span className="nb-head-extra">{headerExtra}</span> : null}
         <span className="nb-head-actions">
           {!isSheet && !dockedSide && (
             <button
@@ -382,9 +428,9 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
             <button type="button" className="nb-hbtn" data-act="docktoggle"
               data-tip={floatPos ? 'تثبيت اللوحة على اليمين' : 'فصل اللوحة كعائمة (أو اسحبها من العنوان)'}
               aria-label={floatPos ? 'تثبيت اللوحة على اليمين' : 'فصل اللوحة كعائمة'}
-              onClick={()=>{ if(floatPos){persistFloat(null); toast('تم تثبيت اللوحة على اليمين');}
+              onClick={()=>{ if(floatPos){persistDockGeo({top:floatPos.y,h:Math.max(180,window.innerHeight-floatPos.y)}); persistFloat(null); toast('تم تثبيت اللوحة على اليمين');}
                 else { const r=panelRef.current?.getBoundingClientRect();
-                  persistFloat({x:Math.max(12,(r?.left??window.innerWidth-400)-40),y:64,w:r?.width??380,h:Math.min(r?.height??560,window.innerHeight-90)}); } }}
+                  persistFloat({x:Math.max(0,(r?.left??window.innerWidth-400)-40),y:r?.top??64,w:r?.width??380,h:Math.min(r?.height??560,window.innerHeight-(r?.top??64))}); } }}
               dangerouslySetInnerHTML={{ __html: ic(floatPos ? 'panelEdge' : 'panelRestore', 14) }} />
           )}
           <button
