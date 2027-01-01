@@ -191,7 +191,7 @@ export const HomePage: React.FC = () => {
       if (portalAutoRef.current) {
         const tail = target > cur ? Math.max(0, Math.min(1, (cur - 0.8) / 0.2)) : 0;
         const tailEase = tail * tail * (3 - 2 * tail);
-        const step = (dt / 2000) * (1 - tailEase * 0.68);
+        const step = (dt / 2600) * (1 - tailEase * 0.68);
         nextP = target > cur ? Math.min(target, cur + step) : Math.max(target, cur - step);
       } else {
         nextP = cur + (target - cur) * (1 - Math.exp(-dt / 160));
@@ -219,8 +219,8 @@ export const HomePage: React.FC = () => {
       if (planetRef.current) {
         const q = Math.min(1, p / 0.85);
         const qe = q * q * (3 - 2 * q);
-        const px = 20 - 42 * Math.pow(q, 1.6);
-        const py = 66 + 32 * Math.pow(q, 1.5);
+        const px = 17 - 42 * Math.pow(q, 1.6);
+        const py = 69 + 32 * Math.pow(q, 1.5);
         const ps = 1 + 3.2 * Math.pow(q, 2.2);
         planetRef.current.style.transform =
           `translate3d(calc(${px}vw - 50% + var(--px,0) * -22px), calc(${py}dvh - 50% + var(--py,0) * -15px), 0) rotate(${-2 - 8 * qe}deg) scale(${ps})`;
@@ -230,8 +230,8 @@ export const HomePage: React.FC = () => {
       if (islandRef.current) {
         const q = Math.min(1, p / 0.92);
         const qe = q * q * (3 - 2 * q);
-        const ix = 83 + 38 * Math.pow(q, 1.55);
-        const iy = 62 + 30 * Math.pow(q, 1.5);
+        const ix = 86 + 38 * Math.pow(q, 1.55);
+        const iy = 65 + 30 * Math.pow(q, 1.5);
         const is = 1 + 2.1 * Math.pow(q, 2.1);
         islandRef.current.style.transform =
           `translate3d(calc(${ix}vw - 50% + var(--px,0) * -14px), calc(${iy}dvh - 50% + var(--py,0) * -10px), 0) rotate(${2 + 6 * qe}deg) scale(${is})`;
@@ -735,7 +735,7 @@ export const HomePage: React.FC = () => {
         {/* Portal background: scales up as camera enters */}
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           <div ref={portalBgRef} className="absolute -inset-[3%] will-change-transform" style={{ transformOrigin: '50% 44%' }}>
-            <img src="/scene-portal.webp" alt="" className="h-full w-full object-cover" style={{ objectPosition: 'center 44%' }} />
+            <img src="/scene-portal-clean.webp" alt="" className="h-full w-full object-cover" style={{ objectPosition: 'center 44%' }} />
           </div>
           <div className="absolute inset-0 bg-gradient-to-b from-[#050A18]/62 via-transparent to-[#050A18]/82" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_46%,rgba(5,10,24,.66)_100%)]" />
@@ -749,13 +749,13 @@ export const HomePage: React.FC = () => {
             Transforms driven by portal progress in rAF loop;
             static at rest / under reduced motion. */}
         <div ref={islandRef} aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 z-[12] aspect-[1287/1550] w-[min(32vmin,330px)] will-change-transform"
-          style={{ transform: 'translate3d(calc(83vw - 50%), calc(62dvh - 50%), 0) rotate(2deg)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
+          className="pointer-events-none absolute left-0 top-0 z-[12] aspect-[1287/1550] w-[min(27vmin,280px)] will-change-transform"
+          style={{ transform: 'translate3d(calc(86vw - 50%), calc(65dvh - 50%), 0) rotate(2deg)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
           <img src="/layer-island.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
         </div>
         <div ref={planetRef} aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 z-[15] aspect-[1369/819] w-[min(46vmin,480px)] will-change-transform"
-          style={{ transform: 'translate3d(calc(20vw - 50%), calc(66dvh - 50%), 0) rotate(-2deg)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
+          className="pointer-events-none absolute left-0 top-0 z-[15] aspect-[1369/819] w-[min(39vmin,408px)] will-change-transform"
+          style={{ transform: 'translate3d(calc(17vw - 50%), calc(69dvh - 50%), 0) rotate(-2deg)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
           <img src="/layer-planet.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
         </div>
         <div ref={meteorRef} aria-hidden="true"
