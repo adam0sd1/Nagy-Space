@@ -155,7 +155,7 @@ export const HomePage: React.FC = () => {
   const prev = useCallback(() => goTo(sceneRef.current - 1), [goTo]);
 
   /* Settle: a small scroll notch must not stall mid-entry. Once wheel
-     input stops for ~180ms, either auto-complete the entry (progress
+     input stops for ~350ms, either auto-complete the entry (progress
      past 12%) or ease back out to rest. */
   const schedulePortalSettle = useCallback(() => {
     window.clearTimeout(portalSettleRef.current);
@@ -165,7 +165,7 @@ export const HomePage: React.FC = () => {
       if (p <= 0.001 || p >= 0.999) return;
       portalAutoRef.current = true;
       portalTargetRef.current = p > 0.12 ? 1 : 0;
-    }, 180);
+    }, 350);
   }, []);
 
 
@@ -192,7 +192,7 @@ export const HomePage: React.FC = () => {
       if (portalAutoRef.current) {
         const tail = target > cur ? Math.max(0, Math.min(1, (cur - 0.8) / 0.2)) : 0;
         const tailEase = tail * tail * (3 - 2 * tail);
-        const step = (dt / 3400) * (1 - tailEase * 0.68);
+        const step = (dt / 2900) * (1 - tailEase * 0.68);
         nextP = target > cur ? Math.min(target, cur + step) : Math.max(target, cur - step);
       } else {
         nextP = cur + (target - cur) * (1 - Math.exp(-dt / 160));
@@ -205,13 +205,17 @@ export const HomePage: React.FC = () => {
         portalBgRef.current.style.filter = `brightness(${1 + ease * 0.35}) saturate(${1 + ease * 0.25})`;
       }
       if (heroCopyRef.current) {
-        const o = Math.max(0, 1 - Math.max(0, p - 0.15) * 1.9);
+        /* Camera passes THROUGH the headline plane: cubic ease-in
+           scale 1->2, blur to 8px, fade out between p .4-.7. */
+        const ce = p * p * p;
+        const o = p < 0.4 ? 1 : Math.max(0, 1 - (p - 0.4) / 0.3);
         heroCopyRef.current.style.opacity = String(o);
-        heroCopyRef.current.style.transform = `translateY(${-p * 46}px) scale(${1 + p * 0.38})`;
-        heroCopyRef.current.style.filter = `blur(${p * 3}px)`;
+        heroCopyRef.current.style.transform = `translateY(${-ce * 46}px) scale(${1 + ce})`;
+        heroCopyRef.current.style.filter = `blur(${ce * 8}px)`;
         heroCopyRef.current.style.pointerEvents = p > 0.12 ? 'none' : 'auto';
       }
-      if (heroChipsRef.current) heroChipsRef.current.style.opacity = String(Math.max(0, 1 - p * 2.2));
+      /* Chips = HUD: fixed position (depth 0), fade fast in first 20%. */
+      if (heroChipsRef.current) heroChipsRef.current.style.opacity = String(Math.max(0, 1 - p / 0.2));
       /* User cutout layers (exact elements from original scene):
          camera flies INTO portal, foreground layers pass beside it
          at depth speeds — near island fastest, dome slowest.
@@ -222,17 +226,16 @@ export const HomePage: React.FC = () => {
         maxScale: number, rot: number, parX: number, parY: number,
         anchorX: 'center' | 'left' | 'right' = 'center',
         anchorY: 'center' | 'bottom' = 'center',
+        opts: { startP?: number; blurMax?: number; fadeStart?: number; glow?: boolean; origin?: string } = {},
       ) => {
         if (!el) return;
-        const q = Math.min(1, p / exitP);
-        const qe = q * q * (3 - 2 * q);
-        const x = x0 + dx * Math.pow(q, 1.55);
-        const y = y0 + dy * Math.pow(q, 1.5);
-        const sc = 1 + (maxScale - 1) * Math.pow(q, 2.15);
-        /* Front partial islands are anchored by their cut edge
-           (left edge / right+bottom edges) so the crop always
-           stays off-screen; they get parX/parY = 0 (scroll only,
-           no mouse parallax). */
+        const { startP = 0, blurMax = 6, fadeStart = 0.85, glow = false, origin } = opts;
+        const q = Math.max(0, Math.min(1, (p - startP) / (exitP - startP)));
+        /* Cubic ease-in everywhere: slow start, whip past camera. */
+        const qe = q * q * q;
+        const x = x0 + dx * qe;
+        const y = y0 + dy * qe;
+        const sc = 1 + (maxScale - 1) * qe;
         const xPart = anchorX === 'left'
           ? `calc(${x}vw + var(--px,0) * ${parX}px)`
           : anchorX === 'right'
@@ -243,21 +246,26 @@ export const HomePage: React.FC = () => {
           : `calc(${y}dvh - 50% + var(--py,0) * ${parY}px)`;
         el.style.transform =
           `translate3d(${xPart}, ${yPart}, 0) rotate(${rot * qe}deg) scale(${sc})`;
-        el.style.transformOrigin = anchorX === 'left' ? '0% 50%' : anchorX === 'right' ? '100% 100%' : '50% 50%';
-        el.style.opacity = String(q < 0.72 ? 1 : Math.max(0, 1 - (q - 0.72) / 0.28));
-        el.style.filter = q > 0.65
-          ? `blur(${(q - 0.65) * 18}px) brightness(${1 + (q - 0.65) * 0.6})`
-          : 'drop-shadow(0 24px 44px rgba(0,0,0,.55))';
+        el.style.transformOrigin = origin ?? (anchorX === 'left' ? '0% 50%' : anchorX === 'right' ? '100% 100%' : '50% 50%');
+        const fade = q < fadeStart ? 1 : Math.max(0, 1 - (q - fadeStart) / (1 - fadeStart));
+        /* Planet dips to ~.9 opacity crossing the bright ring. */
+        el.style.opacity = String(glow ? fade * (1 - 0.1 * Math.sin(Math.PI * q)) : fade);
+        const blur = blurMax * Math.max(0, (q - 0.55) / 0.45);
+        el.style.filter =
+          `blur(${blur}px) brightness(${1 + Math.max(0, q - 0.65) * 0.6})` +
+          (glow
+            ? ' drop-shadow(0 0 18px rgba(56,189,248,.85)) drop-shadow(0 24px 44px rgba(0,0,0,.55))'
+            : ' drop-shadow(0 24px 44px rgba(0,0,0,.55))');
       };
-      /* Front two partial islands: flush with screen edges
-         (cut edge off-screen), enlarged, SCROLL ONLY (no mouse
-         parallax). Dome + planet grow much bigger on scroll. */
-      passBy(nearIslandRef.current, 0.7, 102, 40, 102, 22, 3.5, 5, 0, 0, 'right', 'bottom');
-      /* First/front-left island: TRANSLATION ONLY — scale stays 1,
-         no rotation; slides out left/down, edge-flush, scroll only. */
-      passBy(leftIslandRef.current, 0.8, -2, -40, 55, 26, 1, 0, 0, 0, 'left');
-      passBy(domeRef.current, 0.9, 78, 48, 54, 34, 4, 3, -14, -10);
-      passBy(planetRef.current, 0.85, 35, -54, 57, 40, 10, -8, -18, -12);
+      /* Natural flight: near bodies loom + whip past with blur,
+         exits overlap the flash (starts p .6). Front islands
+         edge-flush, SCROLL ONLY (no mouse parallax). */
+      passBy(nearIslandRef.current, 0.55, 102, 40, 102, 22, 3, 5, 0, 0, 'right', 'bottom', { blurMax: 12, fadeStart: 0.85 });
+      /* First/front-left island: scale 1->2 toward portal origin,
+         exits p .55-.8, motion blur late, fade last 15%. */
+      passBy(leftIslandRef.current, 0.8, -2, -40, 55, 26, 2, 0, 0, 0, 'left', 'center', { startP: 0.25, blurMax: 8, fadeStart: 0.85, origin: '100% 40%' });
+      passBy(domeRef.current, 0.95, 78, 52, 54, 18, 4, 3, -14, -10, 'center', 'center', { blurMax: 3, fadeStart: 0.9 });
+      passBy(planetRef.current, 0.85, 35, -54, 57, 40, 10, -8, -18, -12, 'center', 'center', { blurMax: 4, fadeStart: 0.88, glow: true });
       if (p > 0.02 && !hintDismissedRef.current) { hintDismissedRef.current = true; setHintDismissed(true); }
       if (portalGlowRef.current) {
         const pulse = 0.55 + 0.45 * Math.sin(time * 0.0022);
@@ -265,8 +273,8 @@ export const HomePage: React.FC = () => {
         portalGlowRef.current.style.transform = `translate(-50%,-50%) scale(${1 + ease * 1.9 + pulse * 0.05})`;
       }
       if (portalFlashRef.current) {
-        const f = Math.max(0, (p - 0.86) / 0.14);
-        portalFlashRef.current.style.opacity = String(f * f * 0.92);
+        const f = Math.max(0, (p - 0.6) / 0.4);
+        portalFlashRef.current.style.opacity = String(Math.pow(f, 2.2) * 0.92);
       }
       if (target >= 1 && p > 0.985) {
         portalAutoRef.current = false;
@@ -304,7 +312,7 @@ export const HomePage: React.FC = () => {
       const deltaY = Math.max(-120, Math.min(120, rawDelta));
       if (sceneRef.current === 0 && !reduced) {
         portalAutoRef.current = false;
-        portalTargetRef.current = Math.max(0, Math.min(1, portalTargetRef.current + deltaY / 300));
+        portalTargetRef.current = Math.max(0, Math.min(1, portalTargetRef.current + deltaY / 220));
         lastWheelAtRef.current = Date.now();
         schedulePortalSettle();
         return;
@@ -778,10 +786,10 @@ export const HomePage: React.FC = () => {
         {/* Chips balanced on BOTH sides (2 right, 2 left),
             staggered heights, static. */}
         <div ref={heroChipsRef} className="pointer-events-none absolute inset-0 z-20" aria-hidden="true">
-          <Chip className="right-[5%] top-[18%] hidden shadow-xl sm:flex" depth={34}>{liveBadge}</Chip>
-          <Chip className="right-[6%] bottom-[23%] hidden shadow-xl md:flex" depth={42}><Zap className="h-4 w-4 text-[#FBBF24]" /> +25 XP على كل إجابة صح</Chip>
-          <Chip className="left-[4%] top-[25%] hidden shadow-xl sm:flex" depth={48}><span dir="ltr" className="font-bold text-[#7DD3FC]">F = ma</span></Chip>
-          <Chip className="left-[5%] bottom-[17%] hidden shadow-xl md:flex" depth={30}><Flame className="h-4 w-4 text-[#FB923C]" /> سلسلة 7 أيام مولّعة</Chip>
+          <Chip className="right-[5%] top-[18%] hidden shadow-xl sm:flex" depth={0}>{liveBadge}</Chip>
+          <Chip className="right-[6%] bottom-[23%] hidden shadow-xl md:flex" depth={0}><Zap className="h-4 w-4 text-[#FBBF24]" /> +25 XP على كل إجابة صح</Chip>
+          <Chip className="left-[4%] top-[25%] hidden shadow-xl sm:flex" depth={0}><span dir="ltr" className="font-bold text-[#7DD3FC]">F = ma</span></Chip>
+          <Chip className="left-[5%] bottom-[17%] hidden shadow-xl md:flex" depth={0}><Flame className="h-4 w-4 text-[#FB923C]" /> سلسلة 7 أيام مولّعة</Chip>
         </div>
         {/* Copy on top, fades past camera while entering */}
         <div ref={heroCopyRef} className="relative z-[18] mx-auto flex w-full max-w-5xl flex-col items-center text-center gap-[clamp(.45rem,1.6vmin,.9rem)] will-change-transform">
