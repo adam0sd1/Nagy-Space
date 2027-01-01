@@ -1,4 +1,5 @@
 import { computeDefaultLayout, windowManager } from './window-manager';
+import { resetRoomLayout } from './room-layout';
 
 export interface FloatingWindowLayoutState {
   x: number;
@@ -99,7 +100,7 @@ export function resetFloatingWinLayout(id: string): void {
 }
 
 export function clearAllFloatingWinLayouts(): void {
-  windowManager.resetAllLayouts();
+  resetRoomLayout();
   extraPanels.forEach((entry) => {
     try {
       entry.resetLayout?.();

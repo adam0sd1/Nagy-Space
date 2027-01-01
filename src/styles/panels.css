@@ -578,3 +578,60 @@ body.nb-canvas-drawing .nb-panel.edge-expanded:not(#panel-main):not(#panel-toolb
 .nb-tool-caret{position:absolute;inset-inline-end:3px;bottom:2px;font-size:9px;opacity:.75}
 .nb-tool{position:relative}
 .nb-add-item.on{background:var(--accent-soft);color:var(--accent)}
+
+/* ---------- room layout polish: default for all teachers ---------- */
+:root{--nb-topbar-h:52px;--nb-rail-w:64px;--nb-dock-w:370px}
+/* top bar fills width, single aligned row */
+#panel-main{border-radius:0;border-top:0;border-left:0;border-right:0;z-index:65}
+#panel-main .nb-panel-body{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;min-height:var(--nb-topbar-h);
+  padding:6px 10px;gap:3px;align-items:center;scrollbar-width:none}
+#panel-main .nb-panel-body::-webkit-scrollbar{display:none}
+#panel-main .nb-panel-body>*{flex-shrink:0}
+#panel-main .nb-fname{flex:0 1 170px;min-width:64px}
+#panel-main .nb-logo{padding-inline-end:2px}
+/* left rail: labels + shortcuts fully inside, no clipping */
+#panel-toolbar{width:var(--nb-rail-w)}
+#panel-toolbar .nb-panel-body{padding:8px 6px;gap:4px}
+.nb-tool{width:52px;min-height:54px;padding:6px 1px 5px;overflow:visible}
+.nb-tool-label{max-width:100%;font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}
+.nb-tool kbd{top:2px;inset-inline-end:2px;right:auto;font-size:7.5px;line-height:1;padding:1.5px 3px;
+  border-radius:4px;background:rgba(255,255,255,.07);color:var(--faint)}
+.nb-tool-caret{inset-inline-end:2px;bottom:3px}
+/* edge pills never overlap the left rail / top bar */
+.nb-edge-rail-left{left:calc(var(--nb-rail-w) + 2px)}
+.nb-edge-rail-top{top:calc(var(--nb-topbar-h) + 2px)}
+.nb-side-min-btn.nb-edge-left{left:calc(var(--nb-rail-w) + 2px)}
+/* docked side panel ~370, width set inline (per-user), resize grip visible */
+.nb-panel.nb-side-docked{top:var(--nb-topbar-h) !important;height:calc(100dvh - var(--nb-topbar-h)) !important;
+  width:min(var(--nb-dock-w),94vw);border-radius:0;border-right:0;border-bottom:0;overflow:visible}
+.nb-side-panel{top:var(--nb-topbar-h);width:min(var(--nb-dock-w),94vw);height:calc(100dvh - var(--nb-topbar-h));
+  border-radius:0;border-right:0;border-bottom:0;overflow:visible}
+.nb-side-panel>.nb-side-body,.nb-side-panel>.nb-side-tabs{border-radius:0}
+.nb-dock-resize{position:absolute;top:0;bottom:0;left:-5px;width:10px;z-index:6;cursor:ew-resize;touch-action:none}
+.nb-dock-resize::after{content:"";position:absolute;top:50%;left:3.5px;transform:translateY(-50%);
+  width:3px;height:44px;border-radius:3px;background:var(--line2);transition:background .15s,height .15s}
+.nb-dock-resize:hover::after,.nb-dock-resize:active::after{background:var(--accent);height:64px}
+.nb-panel.nb-side-floating .nb-dock-resize,.nb-side-panel.nb-side-floating .nb-dock-resize{display:none}
+/* tabs: fade edges + scroll arrows affordance */
+.nb-tabs-wrap{position:relative;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,.1)}
+.nb-tabs-scroll{scroll-behavior:smooth;
+  -webkit-mask-image:linear-gradient(to left,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%);
+  mask-image:linear-gradient(to left,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%)}
+.nb-tabs-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:22px;height:30px;
+  display:grid;place-items:center;border:1px solid var(--line2);border-radius:8px;cursor:pointer;
+  background:var(--panel-solid);color:var(--dim);font-size:16px;line-height:1;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.nb-tabs-arrow:hover{color:var(--accent);border-color:var(--accent-line)}
+.nb-tabs-arrow-start{inset-inline-start:3px}
+.nb-tabs-arrow-end{inset-inline-end:3px}
+.nb-side-tabs{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%);
+  mask-image:linear-gradient(to left,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%)}
+/* file / overflow menus: comfortable width, destructive separated */
+.nb-overflow-menu{width:min(264px,calc(100vw - 16px));padding:6px;border-radius:14px}
+.nb-file-menu .nb-add-item{min-height:42px}
+.nb-add-item.danger{color:#FB7185}
+.nb-add-item.danger:hover{background:rgba(251,113,133,.13);color:#FB7185}
+.nb-menu-sep{height:1px;background:var(--line);margin:5px 8px}
+@media (max-width:768px){
+  .nb-panel.nb-side-docked,.nb-side-panel{width:min(94vw,var(--nb-dock-w))}
+  .nb-dock-resize{display:none}
+}

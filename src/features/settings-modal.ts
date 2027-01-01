@@ -22,6 +22,7 @@ import {
   computeDefaultLayout,
   windowManager
 } from '../core/window-manager';
+import { resetRoomLayout } from '../core/room-layout';
 import {
   isStudentReadOnlyPanelLocked,
   PANEL_DEFS,
@@ -668,7 +669,7 @@ function tabGeneral(c: HTMLElement): void {
 
   const b1 = el('button', { class: 'nb-btn' }, ic('layout', 15) + '<span>إعادة التعيين</span>');
   b1.onclick = () => {
-    windowManager.resetAllLayouts();
+    resetRoomLayout();
     hooks.applyAllLayouts();
     clearAllFloatingWinLayouts();
     toast('تمت إعادة تخطيط اللوحات', 'ok');
@@ -676,7 +677,7 @@ function tabGeneral(c: HTMLElement): void {
   c.appendChild(setRow('layout', 'تخطيط اللوحات', 'إعادة كل اللوحات إلى أماكنها وأحجامها الافتراضية', b1));
   const b2 = el('button', { class: 'nb-btn danger' }, ic('rotate', 15) + '<span>إعادة ضبط شاملة</span>');
   b2.onclick = () => {
-    windowManager.resetAllLayouts();
+    resetRoomLayout();
     clearAllFloatingWinLayouts();
     setToolCfg(TOOL_DEFS.map((t) => ({ id: t.id, hidden: false, key: null })));
     saveTools();

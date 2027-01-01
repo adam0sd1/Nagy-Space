@@ -14,6 +14,7 @@ import { saveUi, UI_DEFAULTS, uiPrefs } from '../core/storage';
 import { toggleCommandPalette } from './command-palette';
 import { isToolAllowed } from './tools';
 import { windowManager } from '../core/window-manager';
+import { resetRoomLayout } from '../core/room-layout';
 import type { NbAppState } from '../types/board';
 
 export function isFullscreen(): boolean {
@@ -321,22 +322,23 @@ export function buildMainBar(body: HTMLElement): void {
     body.appendChild(chip);
   }
   S();
-  const fileItems: Array<{icon:string;label:string;fn:()=>void}> = [];
+  const fileItems: Array<{icon:string;label:string;fn:()=>void;danger?:boolean}> = [];
   if (!isStudent) fileItems.push({icon:'folder',label:'فتح ملف سبورة',fn:() => $('#nb-open-file')?.click()});
   fileItems.push({icon:'save',label:'حفظ السبورة',fn:() => hooks.saveNboard()});
   fileItems.push({icon:'download',label:'تصدير',fn:() => hooks.exportPng()});
-  if (!isStudent) fileItems.push({icon:'trash',label:'مسح السبورة بالكامل',fn:() => hooks.clearBoard()});
+  if (!isStudent) fileItems.push({icon:'trash',label:'مسح السبورة بالكامل',danger:true,fn:() => hooks.clearBoard()});
   const fileBtn = B('folder','ملف',() => {
     document.getElementById('nb-file-menu')?.remove();
-    const menu = el('div',{id:'nb-file-menu',class:'nb-overflow-menu',dir:'rtl',role:'menu'});
+    const menu = el('div',{id:'nb-file-menu',class:'nb-overflow-menu nb-file-menu',dir:'rtl',role:'menu'});
     fileItems.forEach((it)=>{
-      const item = el('button',{type:'button',class:'nb-add-item',role:'menuitem'},ic(it.icon,16)+`<span>${it.label}</span>`);
+      if (it.danger) menu.appendChild(el('div',{class:'nb-menu-sep'}));
+      const item = el('button',{type:'button',class:'nb-add-item'+(it.danger?' danger':''),role:'menuitem'},ic(it.icon,16)+`<span>${it.label}</span>`);
       item.onclick = () => { menu.remove(); it.fn(); };
       menu.appendChild(item);
     });
     document.body.appendChild(menu);
     const r = fileBtn.getBoundingClientRect();
-    menu.style.left = Math.max(8, Math.min(innerWidth-240, r.left))+'px';
+    menu.style.left = Math.max(8, Math.min(innerWidth-menu.offsetWidth-8, r.right-menu.offsetWidth))+'px';
     menu.style.top = (r.bottom+6)+'px';
     const close=(e:PointerEvent)=>{ if(!menu.contains(e.target as Node)){menu.remove();document.removeEventListener('pointerdown',close);} };
     setTimeout(()=>document.addEventListener('pointerdown',close),0);
@@ -373,6 +375,7 @@ export function buildMainBar(body: HTMLElement): void {
   S();
   O('command','لوحة الأوامر السريعة',() => toggleCommandPalette(),'nb-btn-cmd');
   O('settings','إعدادات الواجهة',() => hooks.openSettings());
+  O('layout','إعادة تعيين التخطيط الافتراضي',() => { resetRoomLayout(); toast('رجع التخطيط للافتراضي: أدوات شمال، لوحة يمين','ok'); });
   O('panelEdge','تصغير الشريط للحافة',() => {
     const docked = windowManager.toggleEdgeDock('main');
     toast(docked ? 'تم تصغير الشريط الرئيسي إلى الحافة العلوية' : 'تم تثبيت الشريط الرئيسي');
@@ -388,7 +391,7 @@ export function buildMainBar(body: HTMLElement): void {
     });
     document.body.appendChild(menu);
     const r = moreBtn.getBoundingClientRect();
-    menu.style.left = Math.max(8, Math.min(innerWidth-240, r.left))+'px';
+    menu.style.left = Math.max(8, Math.min(innerWidth-menu.offsetWidth-8, r.right-menu.offsetWidth))+'px';
     menu.style.top = (r.bottom+6)+'px';
     const close=(e:PointerEvent)=>{ if(!menu.contains(e.target as Node)){menu.remove();document.removeEventListener('pointerdown',close);} };
     setTimeout(()=>document.addEventListener('pointerdown',close),0);

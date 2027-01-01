@@ -1924,17 +1924,20 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
           </div>
         }
       >
-        {/* 4 Inner Tabs */}
-        <div className="nb-tabs-scroll flex flex-nowrap gap-1 overflow-x-auto border-b border-white/10 bg-[#0A1226]/90 p-1.5 text-[12px] shrink-0"
+        {/* Inner Tabs: one scrollable row with fade + arrow affordance */}
+        <div className="nb-tabs-wrap">
+        <button type="button" className="nb-tabs-arrow nb-tabs-arrow-start" aria-label="تمرير التبويبات"
+          onClick={(e)=>e.currentTarget.parentElement?.querySelector('.nb-tabs-scroll')?.scrollBy({left:190,behavior:'smooth'})}>‹</button>
+        <div className="nb-tabs-scroll flex flex-nowrap gap-1 overflow-x-auto bg-[#0A1226]/90 p-1.5 text-[12px]"
           onWheel={(e)=>{ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)) e.currentTarget.scrollLeft -= e.deltaY; }}>
           <button type="button" onClick={() => onActiveTabChange('properties')}
-            className={`flex h-9 shrink-0 whitespace-nowrap flex-col items-center justify-center gap-0.5 rounded-lg px-2 font-semibold transition cursor-pointer ${activeTab==='properties' ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'}`}>
+            className={`flex h-8 shrink-0 whitespace-nowrap items-center justify-center gap-1 rounded-lg px-2.5 font-semibold transition cursor-pointer ${activeTab==='properties' ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'}`}>
             <SlidersHorizontal className="h-3.5 w-3.5" /><span>الخصائص</span>
           </button>
           <button
             type="button"
             onClick={() => onActiveTabChange('participants')}
-            className={`flex h-7 shrink-0 whitespace-nowrap items-center justify-center gap-1 rounded-lg px-2 font-semibold transition cursor-pointer ${
+            className={`flex h-8 shrink-0 whitespace-nowrap items-center justify-center gap-1 rounded-lg px-2.5 font-semibold transition cursor-pointer ${
               activeTab === 'participants'
                 ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35'
                 : waitingParticipants.length > 0 && isTeacher
@@ -1954,7 +1957,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
           <button
             type="button"
             onClick={() => onActiveTabChange('tools')}
-            className={`flex h-7 shrink-0 whitespace-nowrap items-center justify-center gap-1 rounded-lg px-2 font-semibold transition cursor-pointer ${
+            className={`flex h-8 shrink-0 whitespace-nowrap items-center justify-center gap-1 rounded-lg px-2.5 font-semibold transition cursor-pointer ${
               activeTab === 'tools'
                 ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35'
                 : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
@@ -1967,7 +1970,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
           <button
             type="button"
             onClick={() => onActiveTabChange('activities')}
-            className={`flex h-7 shrink-0 whitespace-nowrap items-center justify-center gap-1 rounded-lg px-2 font-semibold transition cursor-pointer ${
+            className={`flex h-8 shrink-0 whitespace-nowrap items-center justify-center gap-1 rounded-lg px-2.5 font-semibold transition cursor-pointer ${
               activeTab === 'activities'
                 ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35'
                 : raisedHands.length > 0 && isTeacher
@@ -1987,7 +1990,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
           <button
             type="button"
             onClick={() => onActiveTabChange('chat')}
-            className={`flex h-7 shrink-0 whitespace-nowrap items-center justify-center gap-1 rounded-lg px-2 font-semibold transition cursor-pointer ${
+            className={`flex h-8 shrink-0 whitespace-nowrap items-center justify-center gap-1 rounded-lg px-2.5 font-semibold transition cursor-pointer ${
               activeTab === 'chat'
                 ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35'
                 : 'text-[#A8B6D8] hover:text-[#F4F7FF]'
@@ -2003,10 +2006,13 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
           </button>
           {([['layers','الطبقات'],['fonts','الخطوط'],['media','الوسائط'],['settings','الإعدادات']] as Array<[ClassroomTabId,string]>).map(([id,label])=>(
             <button key={id} type="button" onClick={() => onActiveTabChange(id)}
-              className={`flex h-7 shrink-0 whitespace-nowrap items-center justify-center gap-1 rounded-lg px-2 font-semibold transition cursor-pointer ${activeTab===id ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'}`}>
+              className={`flex h-8 shrink-0 whitespace-nowrap items-center justify-center gap-1 rounded-lg px-2.5 font-semibold transition cursor-pointer ${activeTab===id ? 'bg-[#101B36] text-[#2E7CF6] ring-1 ring-[#2E7CF6]/35' : 'text-[#A8B6D8] hover:text-[#F4F7FF]'}`}>
               <span>{label}</span>
             </button>
           ))}
+        </div>
+        <button type="button" className="nb-tabs-arrow nb-tabs-arrow-end" aria-label="تمرير التبويبات"
+          onClick={(e)=>e.currentTarget.parentElement?.querySelector('.nb-tabs-scroll')?.scrollBy({left:-190,behavior:'smooth'})}>›</button>
         </div>
 
         {/* Tab Body */}

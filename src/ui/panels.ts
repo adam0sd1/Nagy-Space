@@ -20,11 +20,12 @@ import { buildLayers } from '../features/layers-panel';
 import { buildMainBar } from '../features/main-bar';
 import { buildProps } from '../features/props-panel';
 import { buildToolbar, toolCfg } from '../features/tools';
+import { ROOM_LAYOUT, ROOM_LAYOUT_RESET_EVENT, readRoomLayout, writeRoomLayout } from '../core/room-layout';
 import type { DockSide, PanelDef, PanelLayout } from '../types/board';
 
 export const PANEL_DEFS: PanelDef[] = [
   { id: 'main', title: 'Nagy Space', icon: 'logo', desc: 'الشريط الرئيسي', noClose: true, minW: 260, minH: 44, build: buildMainBar },
-  { id: 'toolbar', title: 'الأدوات', icon: 'shapes', desc: 'أدوات الرسم والكتابة', minW: 52, minH: 70, build: buildToolbar, orient: true },
+  { id: 'toolbar', title: 'الأدوات', icon: 'shapes', desc: 'أدوات الرسم والكتابة', minW: 64, minH: 70, build: buildToolbar, orient: true },
   { id: 'props', title: 'الخصائص', icon: 'sliders', desc: 'الألوان، الحد، الحواف، الأسهم، النص، الترتيب والمحاذاة', minW: 96, minH: 140, build: buildProps },
   { id: 'layers', title: 'الطبقات', icon: 'layers', desc: 'قائمة عناصر السبورة', minW: 210, minH: 140, build: buildLayers },
   { id: 'fonts', title: 'الخطوط العربية', icon: 'type', desc: 'خطوط Google العربية للنص', minW: 210, minH: 110, build: buildFonts }
@@ -289,20 +290,7 @@ export function applyLayout(id: string): void {
 
   let rawW = win.w || 240;
   if (id === 'main' && win.autoW) {
-    const propsWin = snap.windows.props;
-    const propsVisibleOnRight =
-      !mobile &&
-      propsWin &&
-      !studentPanelsLockedHidden &&
-      uiPrefs.panels.props !== false &&
-      !propsWin.edgeDocked &&
-      !propsWin.hiddenByTabGroup &&
-      propsWin.dock === 'right';
-    const propsW = propsVisibleOnRight
-      ? Math.max(96, Math.min(propsWin.w || 156, innerWidth - 260))
-      : 0;
-    const reserveRight = propsVisibleOnRight ? propsW + 4 : 0;
-    rawW = mobile ? Math.max(260, innerWidth - 8) : Math.max(260, innerWidth - reserveRight);
+    rawW = mobile ? Math.max(260, innerWidth - 8) : innerWidth; // top bar fills width
   }
   const effectiveMinW = Math.min(def.minW, innerWidth - 8);
   let w = Math.max(effectiveMinW, Math.min(rawW, maxW));
@@ -607,7 +595,8 @@ export function createLocalSidePanel(signal?: AbortSignal): void {
   const root = el('aside',{id:'nb-side-panel',class:'nb-side-panel',dir:'rtl','aria-label':'اللوحة الجانبية'});
   const head = el('div',{class:'nb-side-head'},'<span>اللوحة الجانبية</span>');
   // docked right by default; drag head to float, drop at right edge to re-dock
-  try{ const v=localStorage.getItem('nb-side-float-local');
+  try{ const dw=readRoomLayout('local','dockw'); if(dw) root.style.width=`min(${dw}px,94vw)`;
+    const v=readRoomLayout('local','float');
     if(v){ const f=JSON.parse(v); root.classList.add('nb-side-floating');
       Object.assign(root.style,{left:f.x+'px',top:f.y+'px',right:'auto',width:f.w+'px',height:f.h+'px'}); } }catch{}
   head.addEventListener('pointerdown',(e:PointerEvent)=>{
@@ -624,8 +613,8 @@ export function createLocalSidePanel(signal?: AbortSignal): void {
     const up=()=>{ removeEventListener('pointermove',move); removeEventListener('pointerup',up);
       if(!moved)return;
       if(cur.x+cur.w>=innerWidth-28){ root.classList.remove('nb-side-floating');
-        root.removeAttribute('style'); try{localStorage.removeItem('nb-side-float-local');}catch{} }
-      else try{localStorage.setItem('nb-side-float-local',JSON.stringify(cur));}catch{} };
+        root.removeAttribute('style'); writeRoomLayout('local','float',null); const dw=readRoomLayout('local','dockw'); if(dw) root.style.width=`min(${dw}px,94vw)`; }
+      else writeRoomLayout('local','float',JSON.stringify(cur)); };
     addEventListener('pointermove',move); addEventListener('pointerup',up);
   });
   const minBtn = el('button',{type:'button',class:'nb-hbtn','aria-label':'تصغير اللوحة لأقرب حافة','data-tip':'تصغير لأقرب حافة'},ic('panelEdge',14));
@@ -665,11 +654,23 @@ export function createLocalSidePanel(signal?: AbortSignal): void {
       const up=()=>{ removeEventListener('pointermove',move); removeEventListener('pointerup',up);
         const r2=root.getBoundingClientRect();
         if(root.classList.contains('nb-side-floating'))
-          try{localStorage.setItem('nb-side-float-local',JSON.stringify({x:r2.left,y:r2.top,w:r2.width,h:r2.height}));}catch{} };
+          writeRoomLayout('local','float',JSON.stringify({x:r2.left,y:r2.top,w:r2.width,h:r2.height}));
+        else writeRoomLayout('local','dockw',String(Math.round(r2.width))); };
       addEventListener('pointermove',move); addEventListener('pointerup',up);
     });
     root.appendChild(rz);
   });
+  const grip=el('div',{class:'nb-dock-resize','aria-label':'تغيير عرض اللوحة الجانبية','data-tip':'اسحب لتغيير عرض اللوحة'});
+  grip.addEventListener('pointerdown',(e:PointerEvent)=>{ e.preventDefault(); e.stopPropagation();
+    const r=root.getBoundingClientRect(); const sx=e.clientX, sw=r.width; let curW=sw;
+    const move=(ev:PointerEvent)=>{ curW=Math.max(ROOM_LAYOUT.dockMinW,Math.min(ROOM_LAYOUT.dockMaxW,innerWidth-40,sw-(ev.clientX-sx)));
+      root.style.width=`min(${curW}px,94vw)`; };
+    const up=()=>{ removeEventListener('pointermove',move); removeEventListener('pointerup',up);
+      writeRoomLayout('local','dockw',String(Math.round(curW))); };
+    addEventListener('pointermove',move); addEventListener('pointerup',up); });
+  root.appendChild(grip);
+  window.addEventListener(ROOM_LAYOUT_RESET_EVENT,()=>{ root.classList.remove('nb-side-floating','hidden');
+    root.removeAttribute('style'); document.getElementById('nb-side-min-btn')?.remove(); },{signal});
   const strip = el('div',{class:'nb-side-tabs',role:'tablist'});
   strip.addEventListener('wheel',(e:WheelEvent)=>{ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)) strip.scrollLeft-=e.deltaY; },{passive:true});
   const bodies = new Map<string,HTMLElement>(); const btns=new Map<string,HTMLButtonElement>();

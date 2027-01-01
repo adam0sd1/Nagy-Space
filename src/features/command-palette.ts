@@ -2,6 +2,7 @@ import { el, modalOpen } from '../core/dom';
 import { setEdgeHoverOpenEnabled } from '../core/edge-dock';
 import { ic } from '../core/icons';
 import { ALL_KNOWN_PANEL_IDS, windowManager } from '../core/window-manager';
+import { resetRoomLayout } from '../core/room-layout';
 import { hooks, isStudentRole, lastAppState } from '../core/state';
 
 interface CommandItem {
@@ -117,7 +118,7 @@ function buildCommands(): CommandItem[] {
       keywords: 'reset تخطيط اعادة تعيين',
       badge: 'إجراء',
       run: () => {
-        windowManager.resetAllLayouts();
+        resetRoomLayout();
         hooks.applyAllLayouts();
       }
     },

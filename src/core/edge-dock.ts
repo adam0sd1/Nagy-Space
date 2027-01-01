@@ -85,7 +85,7 @@ function getEligibleEdgeWindows(): WindowState[] {
   for (const w of Object.values(snap.windows)) {
     if (!w.edgeDocked) continue;
     // props/layers/fonts now live as side-panel tabs — no leftover edge buttons
-    if (['props','layers','fonts'].includes(w.id)) continue;
+    if (['props','layers','fonts','classroom'].includes(w.id)) continue; // side-panel tabs / persistent docked panel
     if (!w.open && !w.noClose) continue;
     if (snap.studentReadOnlyLocked && (w.id === 'toolbar' || w.id === 'props')) continue;
     if (w.kind === 'react' && !w.available && !w.open) continue;

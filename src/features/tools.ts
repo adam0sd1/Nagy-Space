@@ -211,7 +211,7 @@ export function initToolShortcuts(signal?: AbortSignal): void {
 const SHORT_LABELS: Record<string,string> = {
   selection:'تحديد', hand:'تحريك', freedraw:'قلم', rectangle:'مستطيل', diamond:'معيّن',
   ellipse:'دائرة', arrow:'سهم', line:'خط', text:'نص', image:'صورة', frame:'إطار',
-  eraser:'ممحاة', laser:'ليزر', embed:'تضمين', upload:'استيراد', ai:'سيجما (Σ)'
+  eraser:'ممحاة', laser:'ليزر', embed:'تضمين', upload:'استيراد', ai:'سيجما Σ'
 };
 const ADD_TOOL_IDS = ['image','embed','upload'];
 const SHAPE_TOOL_IDS = ['rectangle','diamond','ellipse','arrow','line'];

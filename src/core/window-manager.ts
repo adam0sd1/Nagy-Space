@@ -298,8 +298,8 @@ export function computeDefaultLayout(id: string, vw = getVw(), vh = getVh()): Wo
   const mobile = vw <= 768;
   switch (id) {
     case 'main': {
-      const reserveRight = vw >= 640 ? 156 + 4 : 0;
-      const w = mobile ? Math.max(260, vw - 8) : Math.max(260, vw - reserveRight);
+      // top bar fills the full width; side panel docks below it
+      const w = mobile ? Math.max(260, vw - 8) : vw;
       return {
         x: mobile ? 4 : 0,
         y: mobile ? 4 : 0,
@@ -314,9 +314,9 @@ export function computeDefaultLayout(id: string, vw = getVw(), vh = getVh()): Wo
     case 'toolbar':
       return {
         x: 0,
-        y: mobile ? 52 : 44,
-        w: mobile ? 52 : 56,
-        h: mobile ? Math.min(420, Math.max(180, vh - 128)) : Math.max(220, vh - 44),
+        y: 52,
+        w: 64,
+        h: mobile ? Math.min(420, Math.max(180, vh - 128)) : Math.max(220, vh - 52),
         dock: 'left',
         autoH: true,
         edgeSide: 'left',
@@ -366,13 +366,15 @@ export function computeDefaultLayout(id: string, vw = getVw(), vh = getVh()): Wo
         open: false
       };
     case 'classroom':
+      // default: docked right panel ~370px below the top bar
       return {
-        x: 20,
-        y: 74,
-        w: Math.min(395, vw - 24),
-        h: Math.min(510, vh - 96),
-        edgeSide: 'left',
-        open: false
+        x: Math.max(0, vw - 370),
+        y: 52,
+        w: Math.min(370, vw - 16),
+        h: Math.max(260, vh - 52),
+        dock: 'right',
+        edgeSide: 'right',
+        open: true
       };
     case 'media':
       return {

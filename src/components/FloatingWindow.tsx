@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '../core/dom';
+import { ROOM_LAYOUT, ROOM_LAYOUT_RESET_EVENT, readRoomLayout, writeRoomLayout } from '../core/room-layout';
 import { ic } from '../core/icons';
 import { openPanelOverflowMenu, startUnifiedDrag, startUnifiedResize } from '../core/panel-interaction';
 import {
@@ -58,15 +59,21 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
 
   const [sizeText, setSizeText] = useState('');
   // dockedSide panels: docked right by default, draggable into a floating panel.
-  const floatKey = `nb-side-float-${id}`;
   const [floatPos, setFloatPos] = useState<{x:number;y:number;w:number;h:number}|null>(()=>{
     if(!dockedSide) return null;
-    try{ const v=localStorage.getItem(floatKey); return v?JSON.parse(v):null; }catch{ return null; }
+    try{ const v=readRoomLayout(id,'float'); return v?JSON.parse(v):null; }catch{ return null; }
   });
-  const [minEdge,setMinEdge]=useState<string|null>(()=>{ try{return localStorage.getItem(`nb-side-min-${id}`);}catch{return null;} });
-  const [dockW,setDockW]=useState<number|null>(()=>{ try{const v=localStorage.getItem(`nb-side-dockw-${id}`);return v?Number(v):null;}catch{return null;} });
-  const setMinimized=(side:string|null)=>{ setMinEdge(side);
-    try{ side?localStorage.setItem(`nb-side-min-${id}`,side):localStorage.removeItem(`nb-side-min-${id}`);}catch{} };
+  const [minEdge,setMinEdge]=useState<string|null>(()=>readRoomLayout(id,'min'));
+  const [dockW,setDockW]=useState<number|null>(()=>{ const v=readRoomLayout(id,'dockw'); const n=v?Number(v):NaN;
+    return Number.isFinite(n)?Math.max(ROOM_LAYOUT.dockMinW,Math.min(ROOM_LAYOUT.dockMaxW,n)):null; });
+  const setMinimized=(side:string|null)=>{ setMinEdge(side); writeRoomLayout(id,'min',side); };
+  // reset-to-default (per user) restores docked ~370px panel live
+  useEffect(()=>{
+    if(!dockedSide) return;
+    const onReset=()=>{ setFloatPos(null); setMinEdge(null); setDockW(null); };
+    window.addEventListener(ROOM_LAYOUT_RESET_EVENT,onReset);
+    return ()=>window.removeEventListener(ROOM_LAYOUT_RESET_EVENT,onReset);
+  },[dockedSide]);
   const minimizeToNearestEdge=()=>{
     const r=panelRef.current?.getBoundingClientRect();
     if(!r){ setMinimized('right'); return; }
@@ -76,7 +83,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
   };
   const persistFloat=(v:{x:number;y:number;w:number;h:number}|null)=>{
     setFloatPos(v);
-    try{ v?localStorage.setItem(floatKey,JSON.stringify(v)):localStorage.removeItem(floatKey); }catch{}
+    writeRoomLayout(id,'float',v?JSON.stringify(v):null);
   };
   const [viewport, setViewport] = useState(() => ({
     vw: typeof window !== 'undefined' ? window.innerWidth : 1280,
@@ -240,10 +247,10 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
       const rect=panelRef.current.getBoundingClientRect();
       const start={px:e.clientX,w:rect.width}; let curW=start.w;
       const move=(ev:PointerEvent)=>{ const dx=ev.clientX-start.px;
-        curW=Math.max(minW,Math.min(window.innerWidth-40, dir==='w'?start.w-dx:start.w+dx));
+        curW=Math.max(ROOM_LAYOUT.dockMinW,Math.min(ROOM_LAYOUT.dockMaxW,window.innerWidth-40, dir==='w'?start.w-dx:start.w+dx));
         setDockW(curW); setSizeText(`${Math.round(curW)} × ${Math.round(rect.height)}`); };
       const up=()=>{ window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up);
-        try{localStorage.setItem(`nb-side-dockw-${id}`,String(Math.round(curW)));}catch{} };
+        writeRoomLayout(id,'dockw',String(Math.round(curW))); };
       window.addEventListener('pointermove',move); window.addEventListener('pointerup',up);
       return;
     }
@@ -292,8 +299,8 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
 
   if (!open) return null;
 
-  const isEdgeDocked = Boolean(win.edgeDocked) && !isSheet;
-  const isEdgeExpanded = Boolean(win.edgeDocked && win.edgeExpanded) && !isSheet;
+  const isEdgeDocked = Boolean(win.edgeDocked) && !isSheet && !dockedSide;
+  const isEdgeExpanded = Boolean(win.edgeDocked && win.edgeExpanded) && !isSheet && !dockedSide;
   const hiddenByTab = Boolean(win.hiddenByTabGroup) && !isSheet;
   if (dockedSide && minEdge && !isSheet) {
     return (
@@ -322,7 +329,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
         dockedSide
           ? floatPos && !isSheet
             ? { left:`${floatPos.x}px`, top:`${floatPos.y}px`, width:`${floatPos.w}px`, height:`${floatPos.h}px`, zIndex:60 }
-            : { zIndex: 60, ...(dockW?{width:`min(${dockW}px,94vw)`}:{}) }
+            : { zIndex: 60, width:`min(${dockW ?? ROOM_LAYOUT.dockWidth}px,94vw)` }
           : isSheet
           ? {
               zIndex: win.zIndex + 20,
@@ -429,6 +436,11 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
       <div className={`nb-panel-body ${bodyClassName}`}>{children}</div>
       <div className="nb-size">{sizeText}</div>
 
+      {dockedSide && !floatPos && !isSheet && (
+        <div className="nb-dock-resize" role="separator" aria-orientation="vertical"
+          aria-label="تغيير عرض اللوحة الجانبية" data-tip="اسحب لتغيير عرض اللوحة"
+          onPointerDown={(e) => handleStartResize('w', e)} />
+      )}
       {!isSheet &&
         RESIZE_DIRS.map((d) => (
           <div
