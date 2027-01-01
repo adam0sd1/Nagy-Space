@@ -628,9 +628,48 @@ export function createLocalSidePanel(signal?: AbortSignal): void {
       else try{localStorage.setItem('nb-side-float-local',JSON.stringify(cur));}catch{} };
     addEventListener('pointermove',move); addEventListener('pointerup',up);
   });
+  const minBtn = el('button',{type:'button',class:'nb-hbtn','aria-label':'تصغير اللوحة لأقرب حافة','data-tip':'تصغير لأقرب حافة'},ic('panelEdge',14));
+  minBtn.onclick=()=>{
+    const r=root.getBoundingClientRect();
+    const d={left:r.left,right:innerWidth-r.right,top:r.top,bottom:innerHeight-r.bottom};
+    const side=Object.entries(d).sort((a,b)=>a[1]-b[1])[0][0];
+    root.classList.add('hidden');
+    document.getElementById('nb-side-min-btn')?.remove();
+    const b=el('button',{type:'button',id:'nb-side-min-btn',class:`nb-edge-btn nb-edge-${side} nb-side-min-btn`,'aria-label':'فتح اللوحة الجانبية','data-tip':'اللوحة الجانبية — فتح'},
+      `<span class="eb-ic">${ic('sliders',16)}</span>`);
+    b.onclick=()=>{ b.remove(); root.classList.remove('hidden'); };
+    document.body.appendChild(b);
+  };
   const close = el('button',{type:'button',class:'nb-hbtn','aria-label':'إغلاق اللوحة الجانبية'},ic('x',14));
   close.onclick=()=>{root.classList.add('hidden');};
-  head.appendChild(close); root.appendChild(head);
+  head.appendChild(minBtn); head.appendChild(close); root.appendChild(head);
+  // resize handles (width/height), docked or floating
+  ['n','e','s','w','ne','nw','se','sw'].forEach((dir)=>{
+    const rz=el('div',{class:`nb-rz nb-rz-${dir}`,'data-dir':dir});
+    rz.addEventListener('pointerdown',(e:PointerEvent)=>{
+      e.preventDefault(); e.stopPropagation();
+      const r=root.getBoundingClientRect();
+      const start={px:e.clientX,py:e.clientY,x:r.left,y:r.top,w:r.width,h:r.height};
+      const floating=root.classList.contains('nb-side-floating');
+      const move=(ev:PointerEvent)=>{
+        const dx=ev.clientX-start.px, dy=ev.clientY-start.py;
+        let {x,y,w,h}=start;
+        if(dir.includes('e')) w=Math.max(260,start.w+dx);
+        if(dir.includes('w')){ w=Math.max(260,start.w-dx); x=start.x+(start.w-w); }
+        if(dir.includes('s')) h=Math.max(220,start.h+dy);
+        if(dir.includes('n')){ h=Math.max(220,start.h-dy); y=start.y+(start.h-h); }
+        if(floating){ Object.assign(root.style,{left:x+'px',top:y+'px',right:'auto',width:w+'px',height:h+'px'}); }
+        else { root.style.width=`min(${w}px,94vw)`; if(dir.includes('s')||dir.includes('n')){ root.classList.add('nb-side-floating');
+          Object.assign(root.style,{left:x+'px',top:y+'px',right:'auto',width:w+'px',height:h+'px'}); } }
+      };
+      const up=()=>{ removeEventListener('pointermove',move); removeEventListener('pointerup',up);
+        const r2=root.getBoundingClientRect();
+        if(root.classList.contains('nb-side-floating'))
+          try{localStorage.setItem('nb-side-float-local',JSON.stringify({x:r2.left,y:r2.top,w:r2.width,h:r2.height}));}catch{} };
+      addEventListener('pointermove',move); addEventListener('pointerup',up);
+    });
+    root.appendChild(rz);
+  });
   const strip = el('div',{class:'nb-side-tabs',role:'tablist'});
   strip.addEventListener('wheel',(e:WheelEvent)=>{ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)) strip.scrollLeft-=e.deltaY; },{passive:true});
   const bodies = new Map<string,HTMLElement>(); const btns=new Map<string,HTMLButtonElement>();

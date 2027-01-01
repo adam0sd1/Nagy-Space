@@ -22,7 +22,7 @@ export const TOOL_DEFS: ToolDef[] = [
   { id: 'embed', icon: 'globe', name: 'تضمين ويب', defaultCombo: 'Alt+KeyW', custom: () => hooks.openEmbedDialog() },
   { id: 'upload', icon: 'upload', name: 'استيراد PDF / MD / HTML', defaultCombo: 'Alt+KeyU', custom: () => $('#nb-import-file')?.click() },
   { id: 'emoji', icon: 'smile', name: 'إيموجي', defaultCombo: 'Alt+KeyJ', custom: () => hooks.toggleEmojiPicker() },
-  { id: 'ai', icon: 'sparkle', name: 'ذكاء Gemini و Markdown', defaultCombo: 'Alt+KeyG', custom: () => hooks.openAiModal() }
+  { id: 'ai', icon: 'sigma', name: 'ذكاء Gemini و Markdown', defaultCombo: 'Alt+KeyG', custom: () => hooks.openAiModal() }
 ];
 
 function initToolCfg(): ToolCfg[] {
@@ -214,6 +214,8 @@ const SHORT_LABELS: Record<string,string> = {
   eraser:'ممحاة', laser:'ليزر', embed:'تضمين', upload:'استيراد', ai:'سيجما (Σ)'
 };
 const ADD_TOOL_IDS = ['image','embed','upload'];
+const SHAPE_TOOL_IDS = ['rectangle','diamond','ellipse','arrow','line'];
+let lastShapeId = 'rectangle';
 
 function openAddMenu(anchor: HTMLElement): void {
   document.getElementById('nb-add-menu')?.remove();
@@ -237,9 +239,34 @@ function openAddMenu(anchor: HTMLElement): void {
   setTimeout(() => document.addEventListener('pointerdown', close), 0);
 }
 
+function openShapesMenu(anchor: HTMLElement): void {
+  document.getElementById('nb-shapes-menu')?.remove();
+  const menu = el('div', { id: 'nb-shapes-menu', class: 'nb-add-menu nb-shapes-menu', dir: 'rtl', role: 'menu' });
+  SHAPE_TOOL_IDS.forEach((id) => {
+    const def = toolDef(id);
+    if (!def || !isToolAllowed(id)) return;
+    const cfg = toolCfg.find((c) => c.id === id);
+    const k = cfg ? toolKey(cfg) : '';
+    const item = el('button', { type:'button', class:'nb-add-item' + (lastShapeId===id?' on':''), role:'menuitem' },
+      ic(def.icon, 17) + `<span>${esc(SHORT_LABELS[id] || def.name)}</span>` + (k?`<small>${esc(keyLabel(k))}</small>`:''));
+    item.onclick = () => { lastShapeId = id; menu.remove(); runTool(def); hooks.rebuild('toolbar'); };
+    menu.appendChild(item);
+  });
+  if (!menu.children.length) { toast('أدوات الأشكال غير مصرح بها حالياً', 'err'); return; }
+  document.body.appendChild(menu);
+  const r = anchor.getBoundingClientRect();
+  menu.style.left = Math.min(innerWidth - 230, r.right + 8) + 'px';
+  menu.style.top = Math.max(8, Math.min(innerHeight - 260, r.top)) + 'px';
+  const close = (e: PointerEvent) => {
+    if (!menu.contains(e.target as Node) && e.target !== anchor) { menu.remove(); document.removeEventListener('pointerdown', close); }
+  };
+  setTimeout(() => document.addEventListener('pointerdown', close), 0);
+}
+
 export function buildToolbar(body: HTMLElement): void {
   body.innerHTML = '';
   let addInserted = false;
+  let shapesInserted = false;
   toolCfg.forEach((cfg) => {
     // Emoji moved to the library; image/embed/upload merged into one Add button.
     if (cfg.id === 'emoji') return;
@@ -254,6 +281,20 @@ export function buildToolbar(body: HTMLElement): void {
       body.appendChild(b);
       return;
     }
+    if (SHAPE_TOOL_IDS.includes(cfg.id)) {
+      if (shapesInserted) return;
+      shapesInserted = true;
+      const allowedShapes = SHAPE_TOOL_IDS.filter((id) => isToolAllowed(id) && !toolCfg.find((c)=>c.id===id)?.hidden);
+      if (!allowedShapes.length) return;
+      if (!allowedShapes.includes(lastShapeId)) lastShapeId = allowedShapes[0];
+      const lastDef = toolDef(lastShapeId)!;
+      const b = el('button',
+        { class: 'nb-tool nb-shapes-btn', 'data-tool': 'shapes', 'data-tip': 'أشكال: مستطيل / معيّن / دائرة / سهم / خط', 'aria-label': 'أشكال', 'aria-haspopup': 'menu' },
+        ic(lastDef.icon, 20) + '<span class="nb-tool-label">أشكال</span><span class="nb-tool-caret">▸</span>');
+      b.onclick = () => openShapesMenu(b);
+      body.appendChild(b);
+      return;
+    }
     if (cfg.hidden || !isToolAllowed(cfg.id)) return;
     const def = toolDef(cfg.id);
     if (!def) return;
@@ -261,7 +302,7 @@ export function buildToolbar(body: HTMLElement): void {
     const b = el(
       'button',
       { class: 'nb-tool' + (def.custom ? ' custom' : ''), 'data-tool': def.id, 'data-tip': def.name + '|' + keyLabel(k), 'aria-label': def.name },
-      ic(def.icon, 20) + `<span class="nb-tool-label">${esc(SHORT_LABELS[def.id] || def.name)}</span>` +
+      ic(def.icon, def.id==='ai'?24:20) + `<span class="nb-tool-label">${esc(SHORT_LABELS[def.id] || def.name)}</span>` +
         (uiPrefs.keyHints && k ? `<kbd>${esc(keyShort(k))}</kbd>` : '')
     );
     b.onclick = () => runTool(def);
@@ -274,6 +315,6 @@ export function markActiveTool(overrideType?: string): void {
   const t = overrideType || lastAppState?.activeTool?.type;
   if (!t) return;
   document.querySelectorAll<HTMLElement>('.nb-tool').forEach((b) =>
-    b.classList.toggle('active', b.dataset.tool === t || (b.dataset.tool === 'add' && (t === 'image' || t === 'embeddable')))
+    b.classList.toggle('active', b.dataset.tool === t || (b.dataset.tool === 'add' && (t === 'image' || t === 'embeddable')) || (b.dataset.tool === 'shapes' && SHAPE_TOOL_IDS.includes(t)))
   );
 }

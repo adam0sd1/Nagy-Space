@@ -63,6 +63,17 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
     if(!dockedSide) return null;
     try{ const v=localStorage.getItem(floatKey); return v?JSON.parse(v):null; }catch{ return null; }
   });
+  const [minEdge,setMinEdge]=useState<string|null>(()=>{ try{return localStorage.getItem(`nb-side-min-${id}`);}catch{return null;} });
+  const [dockW,setDockW]=useState<number|null>(()=>{ try{const v=localStorage.getItem(`nb-side-dockw-${id}`);return v?Number(v):null;}catch{return null;} });
+  const setMinimized=(side:string|null)=>{ setMinEdge(side);
+    try{ side?localStorage.setItem(`nb-side-min-${id}`,side):localStorage.removeItem(`nb-side-min-${id}`);}catch{} };
+  const minimizeToNearestEdge=()=>{
+    const r=panelRef.current?.getBoundingClientRect();
+    if(!r){ setMinimized('right'); return; }
+    const d={left:r.left,right:window.innerWidth-r.right,top:r.top,bottom:window.innerHeight-r.bottom};
+    const side=(Object.entries(d).sort((a,b)=>a[1]-b[1])[0]?.[0])||'right';
+    setMinimized(side); toast('تم تصغير اللوحة لأقرب حافة');
+  };
   const persistFloat=(v:{x:number;y:number;w:number;h:number}|null)=>{
     setFloatPos(v);
     try{ v?localStorage.setItem(floatKey,JSON.stringify(v)):localStorage.removeItem(floatKey); }catch{}
@@ -225,6 +236,17 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
 
   const handleStartResize = (dir: string, e: React.PointerEvent<HTMLDivElement>) => {
     if (isSheet || !panelRef.current) return;
+    if (dockedSide && !floatPos && (dir==='w'||dir==='e')) {
+      const rect=panelRef.current.getBoundingClientRect();
+      const start={px:e.clientX,w:rect.width}; let curW=start.w;
+      const move=(ev:PointerEvent)=>{ const dx=ev.clientX-start.px;
+        curW=Math.max(minW,Math.min(window.innerWidth-40, dir==='w'?start.w-dx:start.w+dx));
+        setDockW(curW); setSizeText(`${Math.round(curW)} × ${Math.round(rect.height)}`); };
+      const up=()=>{ window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up);
+        try{localStorage.setItem(`nb-side-dockw-${id}`,String(Math.round(curW)));}catch{} };
+      window.addEventListener('pointermove',move); window.addEventListener('pointerup',up);
+      return;
+    }
     if (dockedSide) {
       const rect=panelRef.current.getBoundingClientRect();
       const start={px:e.clientX,py:e.clientY,x:rect.left,y:rect.top,w:rect.width,h:rect.height};
@@ -273,6 +295,15 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
   const isEdgeDocked = Boolean(win.edgeDocked) && !isSheet;
   const isEdgeExpanded = Boolean(win.edgeDocked && win.edgeExpanded) && !isSheet;
   const hiddenByTab = Boolean(win.hiddenByTabGroup) && !isSheet;
+  if (dockedSide && minEdge && !isSheet) {
+    return (
+      <button type="button" className={`nb-edge-btn nb-edge-${minEdge} nb-side-min-btn`}
+        data-tip={`${title} — فتح`} aria-label={`فتح ${title}`}
+        onClick={()=>setMinimized(null)}>
+        <span className="eb-ic">{icon}</span>
+      </button>
+    );
+  }
 
   return (
     <section
@@ -291,7 +322,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
         dockedSide
           ? floatPos && !isSheet
             ? { left:`${floatPos.x}px`, top:`${floatPos.y}px`, width:`${floatPos.w}px`, height:`${floatPos.h}px`, zIndex:60 }
-            : { zIndex: 60 }
+            : { zIndex: 60, ...(dockW?{width:`min(${dockW}px,94vw)`}:{}) }
           : isSheet
           ? {
               zIndex: win.zIndex + 20,
@@ -329,6 +360,12 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
               onClick={toggleEdgeDock}
               dangerouslySetInnerHTML={{ __html: ic(win.edgeDocked ? 'panelRestore' : 'panelEdge', 14) }}
             />
+          )}
+          {dockedSide && !isSheet && (
+            <button type="button" className="nb-hbtn" data-act="minedge"
+              data-tip="تصغير لأقرب حافة" aria-label="تصغير اللوحة لأقرب حافة"
+              onClick={minimizeToNearestEdge}
+              dangerouslySetInnerHTML={{ __html: ic('panelEdge', 14) }} />
           )}
           {dockedSide && !isSheet && (
             <button type="button" className="nb-hbtn" data-act="docktoggle"
@@ -392,7 +429,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
       <div className={`nb-panel-body ${bodyClassName}`}>{children}</div>
       <div className="nb-size">{sizeText}</div>
 
-      {!isSheet && (!dockedSide || floatPos) &&
+      {!isSheet &&
         RESIZE_DIRS.map((d) => (
           <div
             key={d}

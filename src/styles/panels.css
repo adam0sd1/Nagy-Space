@@ -570,3 +570,11 @@ body.nb-canvas-drawing .nb-panel.edge-expanded:not(#panel-main):not(#panel-toolb
 .nb-side-panel.nb-side-floating{border-radius:16px;max-width:96vw;max-height:calc(100dvh - 12px)}
 .nb-tabs-scroll{scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain}
 .nb-tabs-scroll::-webkit-scrollbar{width:0;height:0;display:none}
+.nb-side-min-btn{position:fixed;z-index:61;background:var(--panel);border:1px solid var(--line2);color:var(--text);cursor:pointer;box-shadow:var(--shadow)}
+.nb-side-min-btn.nb-edge-right{right:0;top:50%;transform:translateY(-50%)}
+.nb-side-min-btn.nb-edge-left{left:0;top:50%;transform:translateY(-50%)}
+.nb-side-min-btn.nb-edge-top{top:0;left:50%;transform:translateX(-50%)}
+.nb-side-min-btn.nb-edge-bottom{bottom:0;left:50%;transform:translateX(-50%)}
+.nb-tool-caret{position:absolute;inset-inline-end:3px;bottom:2px;font-size:9px;opacity:.75}
+.nb-tool{position:relative}
+.nb-add-item.on{background:var(--accent-soft);color:var(--accent)}
