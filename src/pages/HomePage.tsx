@@ -105,6 +105,7 @@ export const HomePage: React.FC = () => {
   const entryBlockedRef = useRef(false);
   const portalBgRef = useRef<HTMLDivElement | null>(null);
   const duoRef = useRef<HTMLDivElement | null>(null);
+  const poseRefs = useRef<(HTMLImageElement | null)[]>([]);
   const duoShadowRef = useRef<HTMLDivElement | null>(null);
   const heroCopyRef = useRef<HTMLDivElement | null>(null);
   const heroChipsRef = useRef<HTMLDivElement | null>(null);
@@ -173,20 +174,33 @@ export const HomePage: React.FC = () => {
       }
       /* Flying student: starts right, arcs into portal centre, shrinking.
          Static at rest (p=0) — motion is scroll-driven only. */
-      const arc = Math.sin(ease * Math.PI);
-      const flyX = (1 - ease) * 31;            /* vw right of centre -> 0 */
-      const flyY = (1 - ease) * 26 - arc * 7;  /* dvh below centre, arc lift */
-      const bank = 7 - ease * 19 - arc * 5;    /* banking into the turn */
+      /* Poses first (like -> turn -> takeoff), flight movement starts
+         after takeoff so he doesn't slide while standing. */
+      const fq = Math.max(0, Math.min(1, (p - 0.35) / 0.65));
+      const fe = fq * fq * (3 - 2 * fq);
+      const arc = Math.sin(fe * Math.PI);
+      const flyX = -(1 - fe) * 31;             /* vw left of centre -> 0 */
+      const flyY = (1 - fe) * 26 - arc * 7;    /* dvh below centre, arc lift */
+      const bank = (-7 + fe * 19 + arc * 5) * fq; /* banking into the turn */
+      const fade = (a: number, b: number, c: number, d: number) =>
+        Math.max(0, Math.min(1, (p - a) / (b - a), (d - p) / (d - c)));
+      const poseOpacity = [
+        Math.max(0, Math.min(1, (0.3 - p) / 0.18)),
+        fade(0.12, 0.3, 0.42, 0.58),
+        fade(0.42, 0.58, 0.66, 0.82),
+        Math.max(0, Math.min(1, (p - 0.66) / 0.16)),
+      ];
+      poseRefs.current.forEach((img, i) => { if (img) img.style.opacity = String(poseOpacity[i]); });
       if (duoRef.current) {
-        const scale = 1 - ease * 0.82;
+        const scale = 1 - fe * 0.82;
         duoRef.current.style.transform = `translate(calc(-50% + ${flyX}vw), calc(-50% + ${flyY}dvh)) rotate(${bank}deg) scale(${scale})`;
         duoRef.current.style.opacity = String(1 - Math.max(0, (p - 0.86) / 0.14));
-        duoRef.current.style.filter = `drop-shadow(0 ${14 - ease * 8}px ${22 - ease * 10}px rgba(0,0,0,.5)) drop-shadow(${-26 * ease}px ${10 * ease}px ${18 * ease}px rgba(56,189,248,.55)) brightness(${1 + ease * 0.5})`;
+        duoRef.current.style.filter = `drop-shadow(0 ${14 - ease * 8}px ${22 - ease * 10}px rgba(0,0,0,.5)) drop-shadow(${26 * fe}px ${10 * fe}px ${18 * fe}px rgba(56,189,248,.55)) brightness(${1 + ease * 0.5})`;
       }
       if (duoShadowRef.current) {
         /* Glow trail behind the flyer, fades in with speed (progress). */
-        duoShadowRef.current.style.transform = `translate(calc(-50% + ${flyX + 7}vw), calc(-50% + ${flyY + 9}dvh)) rotate(${-38 + bank}deg) scale(${1 - ease * 0.55})`;
-        duoShadowRef.current.style.opacity = String(Math.min(0.85, p * 2.4) * (1 - Math.max(0, (p - 0.8) / 0.2)));
+        duoShadowRef.current.style.transform = `translate(calc(-50% + ${flyX - 7}vw), calc(-50% + ${flyY + 9}dvh)) rotate(${38 + bank}deg) scale(${1 - fe * 0.55})`;
+        duoShadowRef.current.style.opacity = String(Math.min(0.85, fq * 2.4) * (1 - Math.max(0, (p - 0.8) / 0.2)));
       }
       if (heroCopyRef.current) {
         const o = Math.max(0, 1 - p * 1.7);
@@ -227,8 +241,6 @@ export const HomePage: React.FC = () => {
      through the transition + require a quiet gap before re-arming, so a
      big trackpad fling can never skip stations (V1 bug). */
   useEffect(() => {
-    const el = rootRef.current;
-    if (!el) return;
     const onWheel = (e: WheelEvent) => {
       const t = e.target as HTMLElement | null;
       if (t?.closest('input, textarea, select')) return;
@@ -276,8 +288,8 @@ export const HomePage: React.FC = () => {
       if (wheelAccumRef.current > 48) { wheelBlockedRef.current = true; wheelAccumRef.current = 0; next(); }
       else if (wheelAccumRef.current < -upThreshold) { wheelBlockedRef.current = true; wheelAccumRef.current = 0; prev(); }
     };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    window.addEventListener('wheel', onWheel, { passive: false, capture: true });
+    return () => window.removeEventListener('wheel', onWheel, { capture: true });
   }, [next, prev, reduced, schedulePortalSettle]);
 
   useEffect(() => {
@@ -341,14 +353,14 @@ export const HomePage: React.FC = () => {
     rootRef.current.style.setProperty('--py', (((e.clientY - r.top) / r.height - 0.5) * 2).toFixed(3));
   };
 
-  const onTouchStart = (e: React.TouchEvent) => {
+  const onTouchStart = (e: TouchEvent) => {
     if (Date.now() < touchBlockedUntilRef.current) { touchRef.current = null; touchLastYRef.current = null; return; }
     const t = e.target as HTMLElement;
     if (t.closest('canvas, input, textarea, button, a, [data-no-swipe]')) { touchRef.current = null; return; }
     touchRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     touchLastYRef.current = e.touches[0].clientY;
   };
-  const onTouchMove = (e: React.TouchEvent) => {
+  const onTouchMove = (e: TouchEvent) => {
     if (sceneRef.current !== 0 || reduced || touchLastYRef.current === null) return;
     const y = e.touches[0].clientY;
     const dy = Math.max(-60, Math.min(60, touchLastYRef.current - y));
@@ -357,7 +369,7 @@ export const HomePage: React.FC = () => {
     portalTargetRef.current = Math.max(0, Math.min(1, portalTargetRef.current + dy / 150));
     schedulePortalSettle();
   };
-  const onTouchEnd = (e: React.TouchEvent) => {
+  const onTouchEnd = (e: TouchEvent) => {
     const s = touchRef.current; touchRef.current = null;
     if (!s) return;
     touchLastYRef.current = null;
@@ -374,6 +386,17 @@ export const HomePage: React.FC = () => {
     const swipeThreshold = dy < 0 && sceneRef.current === 1 ? 115 : 52;
     if (Math.abs(dy) > swipeThreshold && Math.abs(dy) > Math.abs(dx) * 1.35) { if (dy > 0) next(); else prev(); }
   };
+
+  useEffect(() => {
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+    };
+  });
 
   /* ---------- Demo state: draw board + quiz XP (logic kept from V1) ---------- */
   const boardRef = useRef<HTMLCanvasElement | null>(null);
@@ -557,10 +580,9 @@ export const HomePage: React.FC = () => {
     <div
       ref={rootRef}
       dir="rtl"
+      tabIndex={-1}
+      autoFocus
       onMouseMove={onMouseMove}
-      onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
       className="fixed inset-0 h-[100dvh] w-[100dvw] overflow-hidden bg-[#050A18] text-[#F4F7FF] select-none"
       aria-label="Nagy-Space — حصص فيزياء لايف وتفاعلية"
     >
@@ -599,20 +621,28 @@ export const HomePage: React.FC = () => {
         <Orbits className="left-1/2 top-[44%] z-[1] h-[min(105vmin,820px)] w-[min(105vmin,820px)] -translate-x-1/2 -translate-y-1/2 opacity-60" />
         <div ref={heroChipsRef} className="pointer-events-none absolute inset-0 z-20" aria-hidden="true">
           <Chip className="right-[6%] top-[19%] hidden sm:flex" depth={34}>{liveBadge}</Chip>
-          <Chip className="left-[7%] top-[27%] hidden md:flex" depth={42} delay=".5s"><Zap className="h-4 w-4 text-[#FBBF24]" /> +25 XP على كل إجابة صح</Chip>
-          <Chip className="left-[9%] bottom-[26%] hidden lg:flex" depth={30} delay="1s"><Flame className="h-4 w-4 text-[#FB923C]" /> سلسلة 7 أيام مولّعة</Chip>
-          <Chip className="left-[6%] top-[46%] hidden lg:flex" depth={48} delay=".8s"><span dir="ltr" className="font-bold text-[#7DD3FC]">F = ma</span></Chip>
+          <Chip className="right-[7%] top-[30%] hidden md:flex" depth={42} delay=".5s"><Zap className="h-4 w-4 text-[#FBBF24]" /> +25 XP على كل إجابة صح</Chip>
+          <Chip className="right-[9%] bottom-[26%] hidden lg:flex" depth={30} delay="1s"><Flame className="h-4 w-4 text-[#FB923C]" /> سلسلة 7 أيام مولّعة</Chip>
+          <Chip className="right-[6%] top-[48%] hidden lg:flex" depth={48} delay=".8s"><span dir="ltr" className="font-bold text-[#7DD3FC]">F = ma</span></Chip>
         </div>
         {/* Glow trail behind flying student */}
         <div ref={duoShadowRef} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[44%] z-[6] h-[min(34dvh,340px)] w-[min(12vw,120px)] rounded-full will-change-transform"
-          style={{ transform: 'translate(calc(-50% + 36vw), calc(-50% + 32dvh)) rotate(-31deg)', opacity: 0, background: 'linear-gradient(to top, transparent, rgba(56,189,248,.55) 55%, rgba(186,230,253,.9))', filter: 'blur(14px)' }} />
-        {/* Flying student: starts right, scroll flies him into portal centre */}
-        <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[44%] z-[7] h-[min(36dvh,340px)] aspect-[1059/1380] max-w-[70vw] will-change-transform sm:h-[min(44dvh,460px)] [@media(max-height:540px)]:h-[36dvh]"
-          style={{
-            transform: 'translate(calc(-50% + 29vw), calc(-50% + 23dvh)) rotate(7deg)', transformOrigin: '50% 50%',
-            backgroundImage: 'url(/fly-student.png)', backgroundSize: 'contain',
-            backgroundPosition: 'center', backgroundRepeat: 'no-repeat'
-          }} />
+          style={{ transform: 'translate(calc(-50% - 38vw), calc(-50% + 35dvh)) rotate(31deg)', opacity: 0, background: 'linear-gradient(to top, transparent, rgba(56,189,248,.55) 55%, rgba(186,230,253,.9))', filter: 'blur(14px)' }} />
+        {/* Student poses: like -> turn -> takeoff -> fly, crossfaded by
+            scroll progress; starts left, flies into portal centre. */}
+        <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[44%] z-[7] h-[min(36dvh,340px)] aspect-[620/1000] max-w-[70vw] will-change-transform sm:h-[min(44dvh,460px)] [@media(max-height:540px)]:h-[36dvh]"
+          style={{ transform: 'translate(calc(-50% - 31vw), calc(-50% + 26dvh))', transformOrigin: '50% 50%' }}>
+          {[
+            { src: '/pose-like.png', o: 1, flip: false },
+            { src: '/pose-turn.png', o: 0, flip: false },
+            { src: '/pose-takeoff.png', o: 0, flip: false },
+            { src: '/fly-student.png', o: 0, flip: true },
+          ].map((pose, i) => (
+            <img key={pose.src} ref={(el) => { poseRefs.current[i] = el; }} src={pose.src} alt=""
+              className="absolute inset-0 h-full w-full object-contain object-bottom will-change-[opacity]"
+              style={{ opacity: pose.o, transform: pose.flip ? 'scaleX(-1)' : undefined }} />
+          ))}
+        </div>
         {/* Copy on top, fades past camera while entering */}
         <div ref={heroCopyRef} className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center gap-[clamp(.45rem,1.6vmin,.9rem)] will-change-transform">
           <span {...rise(0)} className={`${kicker} ${rise(0).className ?? ''}`} style={rise(0).style}><Radio className="h-4 w-4" /> فيزياء لايف.. مش تسجيلات تنام عليها</span>
