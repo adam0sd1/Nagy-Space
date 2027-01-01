@@ -159,12 +159,24 @@ export const HomePage: React.FC = () => {
   useEffect(() => {
     if (reduced) return;
     let raf = 0;
+    let lastTime = 0;
     const tick = (time: number) => {
       raf = requestAnimationFrame(tick);
+      const dt = lastTime ? Math.min(50, time - lastTime) : 16.7;
+      lastTime = time;
       if (sceneRef.current !== 0) return;
       const target = portalTargetRef.current;
       const cur = portalCurrentRef.current;
-      const nextP = cur + (target - cur) * (portalAutoRef.current ? 0.09 : 0.15);
+      /* Auto-complete runs at a constant rate: full entry ~2.8s so each
+         pose gets a readable hold. Manual scroll stays scrubbed via a
+         frame-rate-independent lerp (tau 160ms) following the target. */
+      let nextP: number;
+      if (portalAutoRef.current) {
+        const step = dt / 2800;
+        nextP = target > cur ? Math.min(target, cur + step) : Math.max(target, cur - step);
+      } else {
+        nextP = cur + (target - cur) * (1 - Math.exp(-dt / 160));
+      }
       portalCurrentRef.current = Math.abs(target - nextP) < 0.0008 ? target : nextP;
       const p = portalCurrentRef.current;
       const ease = p * p * (3 - 2 * p);
@@ -174,9 +186,12 @@ export const HomePage: React.FC = () => {
       }
       /* Flying student: starts right, arcs into portal centre, shrinking.
          Static at rest (p=0) — motion is scroll-driven only. */
-      /* Poses first (like -> turn -> takeoff), flight movement starts
-         after takeoff so he doesn't slide while standing. */
-      const fq = Math.max(0, Math.min(1, (p - 0.35) / 0.65));
+      /* Pose timeline (at 2.8s auto rate): like holds, crossfade
+         0.10-0.22, turn holds 0.22-0.42 (~0.55s), crossfade 0.42-0.54,
+         takeoff holds 0.54-0.72 (~0.5s), crossfade to fly 0.72-0.84.
+         Flight movement starts only once takeoff is fully shown, and
+         shrinking starts later still, so poses read at full size. */
+      const fq = Math.max(0, Math.min(1, (p - 0.54) / 0.46));
       const fe = fq * fq * (3 - 2 * fq);
       const arc = Math.sin(fe * Math.PI);
       const flyX = -(1 - fe) * 31;             /* vw left of centre -> 0 */
@@ -185,14 +200,15 @@ export const HomePage: React.FC = () => {
       const fade = (a: number, b: number, c: number, d: number) =>
         Math.max(0, Math.min(1, (p - a) / (b - a), (d - p) / (d - c)));
       const poseOpacity = [
-        Math.max(0, Math.min(1, (0.3 - p) / 0.18)),
-        fade(0.12, 0.3, 0.42, 0.58),
-        fade(0.42, 0.58, 0.66, 0.82),
-        Math.max(0, Math.min(1, (p - 0.66) / 0.16)),
+        Math.max(0, Math.min(1, (0.22 - p) / 0.12)),
+        fade(0.1, 0.22, 0.42, 0.54),
+        fade(0.42, 0.54, 0.72, 0.84),
+        Math.max(0, Math.min(1, (p - 0.72) / 0.12)),
       ];
       poseRefs.current.forEach((img, i) => { if (img) img.style.opacity = String(poseOpacity[i]); });
       if (duoRef.current) {
-        const scale = 1 - fe * 0.82;
+        const sq = Math.max(0, Math.min(1, (p - 0.68) / 0.32));
+        const scale = 1 - (sq * sq * (3 - 2 * sq)) * 0.82;
         duoRef.current.style.transform = `translate(calc(-50% + ${flyX}vw), calc(-50% + ${flyY}dvh)) rotate(${bank}deg) scale(${scale})`;
         duoRef.current.style.opacity = String(1 - Math.max(0, (p - 0.86) / 0.14));
         duoRef.current.style.filter = `drop-shadow(0 ${14 - ease * 8}px ${22 - ease * 10}px rgba(0,0,0,.5)) drop-shadow(${26 * fe}px ${10 * fe}px ${18 * fe}px rgba(56,189,248,.55)) brightness(${1 + ease * 0.5})`;
@@ -203,7 +219,7 @@ export const HomePage: React.FC = () => {
         duoShadowRef.current.style.opacity = String(Math.min(0.85, fq * 2.4) * (1 - Math.max(0, (p - 0.8) / 0.2)));
       }
       if (heroCopyRef.current) {
-        const o = Math.max(0, 1 - p * 1.7);
+        const o = Math.max(0, 1 - Math.max(0, p - 0.15) * 1.9);
         heroCopyRef.current.style.opacity = String(o);
         heroCopyRef.current.style.transform = `translateY(${-p * 46}px) scale(${1 + p * 0.38})`;
         heroCopyRef.current.style.filter = `blur(${p * 7}px)`;
@@ -216,7 +232,7 @@ export const HomePage: React.FC = () => {
         portalGlowRef.current.style.transform = `translate(-50%,-50%) scale(${1 + ease * 1.9 + pulse * 0.05})`;
       }
       if (portalFlashRef.current) {
-        const f = Math.max(0, (p - 0.8) / 0.2);
+        const f = Math.max(0, (p - 0.86) / 0.14);
         portalFlashRef.current.style.opacity = String(f * f * 0.92);
       }
       if (target >= 1 && p > 0.985) {
