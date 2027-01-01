@@ -283,7 +283,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
       className="nb-starfield relative min-h-[calc(100vh-4rem)] overflow-hidden bg-[#050A18] px-4 py-10 text-[#F4F7FF] sm:py-12"
     >
       <img
-        src="/hero-orbit.webp"
+        src="/scene-portal.webp"
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 lg:hidden"
@@ -295,7 +295,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
       <div className="relative mx-auto grid max-w-5xl items-stretch gap-6 lg:grid-cols-[1fr_28rem]">
         <aside className="relative hidden overflow-hidden rounded-3xl border border-[#38BDF8]/15 lg:flex">
           <img
-            src="/hero-orbit.webp"
+            src="/scene-portal.webp"
             alt=""
             aria-hidden="true"
             className="absolute inset-0 h-full w-full object-cover"

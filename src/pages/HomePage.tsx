@@ -108,22 +108,12 @@ export const HomePage: React.FC = () => {
   const portalSettleRef = useRef<number | undefined>(undefined);
   const entryBlockedRef = useRef(false);
   const portalBgRef = useRef<HTMLDivElement | null>(null);
-  const duoRef = useRef<HTMLDivElement | null>(null);
-  const poseRefs = useRef<(HTMLImageElement | null)[]>([]);
-  const duoShadowRef = useRef<HTMLDivElement | null>(null);
   const heroCopyRef = useRef<HTMLDivElement | null>(null);
   const heroChipsRef = useRef<HTMLDivElement | null>(null);
   const portalGlowRef = useRef<HTMLDivElement | null>(null);
   const portalFlashRef = useRef<HTMLDivElement | null>(null);
   const roomInputRef = useRef<HTMLInputElement | null>(null);
   const hintDismissedRef = useRef(false);
-
-  /* Preload pose sequence so crossfades never flash a missing frame. */
-  useEffect(() => {
-    ['/pose-like.png', '/pose-turn.png', '/pose-takeoff.png', '/fly-student.png'].forEach((src) => {
-      const img = new Image(); img.src = src;
-    });
-  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -152,7 +142,7 @@ export const HomePage: React.FC = () => {
   }, [goTo, reduced]);
   const prev = useCallback(() => goTo(sceneRef.current - 1), [goTo]);
 
-  /* Settle: a small scroll notch must not stall mid-flight. Once wheel
+  /* Settle: a small scroll notch must not stall mid-entry. Once wheel
      input stops for ~180ms, either auto-complete the entry (progress
      past 12%) or ease back out to rest. */
   const schedulePortalSettle = useCallback(() => {
@@ -167,7 +157,7 @@ export const HomePage: React.FC = () => {
   }, []);
 
 
-  /* Portal entry animation loop: lerps progress, drives bg/duo/copy/flash
+  /* Portal entry animation loop: lerps progress, drives bg/copy/flash
      via direct style writes (no React re-render per frame). */
   useEffect(() => {
     if (reduced) return;
@@ -180,8 +170,8 @@ export const HomePage: React.FC = () => {
       if (sceneRef.current !== 0) return;
       const target = portalTargetRef.current;
       const cur = portalCurrentRef.current;
-      /* Auto-complete runs at a constant rate: full entry ~2.8s so each
-         pose gets a readable hold. Manual scroll stays scrubbed via a
+      /* Auto-complete runs at a constant rate: full entry ~2.8s.
+         Manual scroll stays scrubbed via a
          frame-rate-independent lerp (tau 160ms) following the target. */
       let nextP: number;
       if (portalAutoRef.current) {
@@ -196,47 +186,6 @@ export const HomePage: React.FC = () => {
       if (portalBgRef.current) {
         portalBgRef.current.style.transform = `scale(${1 + ease * 1.65})`;
         portalBgRef.current.style.filter = `brightness(${1 + ease * 0.35}) saturate(${1 + ease * 0.25})`;
-      }
-      /* Flying student: starts right, arcs into portal centre, shrinking.
-         Static at rest (p=0) — motion is scroll-driven only. */
-      /* Pose timeline (at 2.8s auto rate): like holds, crossfade
-         0.10-0.22, turn holds 0.22-0.42 (~0.55s), crossfade 0.42-0.54,
-         takeoff holds 0.54-0.72 (~0.5s), crossfade to fly 0.72-0.84.
-         Flight movement starts only once takeoff is fully shown, and
-         shrinking starts later still, so poses read at full size. */
-      const fq = Math.max(0, Math.min(1, (p - 0.54) / 0.46));
-      const fe = fq * fq * (3 - 2 * fq);
-      const arc = Math.sin(fe * Math.PI);
-      /* Close-up start: at p=0 the student is very large on the left,
-         only head/torso/thumbs-up above the viewport's bottom edge.
-         Scrolling pulls the camera back (scale 2.2 -> 1, rising to the
-         full-body rest position) by p~0.55, before takeoff/flight. */
-      const cq = Math.max(0, Math.min(1, p / 0.55));
-      const ce = cq * cq * (3 - 2 * cq);
-      const closeScale = 2.2 - ce * 1.2;
-      const flyX = -(1 - fe) * 31;             /* vw left of centre -> 0 */
-      const flyY = (1 - fe) * (47 - ce * 21) - arc * 7; /* close-up low -> rest 26dvh */
-      const bank = (-7 + fe * 19 + arc * 5) * fq; /* banking into the turn */
-      const fade = (a: number, b: number, c: number, d: number) =>
-        Math.max(0, Math.min(1, (p - a) / (b - a), (d - p) / (d - c)));
-      const poseOpacity = [
-        Math.max(0, Math.min(1, (0.22 - p) / 0.12)),
-        fade(0.1, 0.22, 0.42, 0.54),
-        fade(0.42, 0.54, 0.72, 0.84),
-        Math.max(0, Math.min(1, (p - 0.72) / 0.12)),
-      ];
-      poseRefs.current.forEach((img, i) => { if (img) img.style.opacity = String(poseOpacity[i]); });
-      if (duoRef.current) {
-        const sq = Math.max(0, Math.min(1, (p - 0.68) / 0.32));
-        const scale = closeScale * (1 - (sq * sq * (3 - 2 * sq)) * 0.82);
-        duoRef.current.style.transform = `translate(calc(-50% + ${flyX}vw), calc(-50% + ${flyY}dvh)) rotate(${bank}deg) scale(${scale})`;
-        duoRef.current.style.opacity = String(1 - Math.max(0, (p - 0.86) / 0.14));
-        duoRef.current.style.filter = `drop-shadow(0 ${14 - ease * 8}px ${22 - ease * 10}px rgba(0,0,0,.5)) drop-shadow(${26 * fe}px ${10 * fe}px ${18 * fe}px rgba(56,189,248,.55)) brightness(${1 + ease * 0.5})`;
-      }
-      if (duoShadowRef.current) {
-        /* Glow trail behind the flyer, fades in with speed (progress). */
-        duoShadowRef.current.style.transform = `translate(calc(-50% + ${flyX - 7}vw), calc(-50% + ${flyY + 9}dvh)) rotate(${38 + bank}deg) scale(${1 - fe * 0.55})`;
-        duoShadowRef.current.style.opacity = String(Math.min(0.85, fq * 2.4) * (1 - Math.max(0, (p - 0.8) / 0.2)));
       }
       if (heroCopyRef.current) {
         const o = Math.max(0, 1 - Math.max(0, p - 0.15) * 1.9);
@@ -486,7 +435,7 @@ export const HomePage: React.FC = () => {
     if (!s) return;
     touchLastYRef.current = null;
     if (sceneRef.current === 0 && !reduced) {
-      /* Snap: past 12% fly in, otherwise ease back out (same as wheel settle). */
+      /* Snap: past 12% enter, otherwise ease back out (same as wheel settle). */
       window.clearTimeout(portalSettleRef.current);
       portalAutoRef.current = true;
       portalTargetRef.current = Math.max(portalTargetRef.current, portalCurrentRef.current) > 0.12 ? 1 : 0;
@@ -725,7 +674,7 @@ export const HomePage: React.FC = () => {
         </div>
       </div>
 
-      {/* ============ Scene 0 — Portal entry (scroll flies student inside) ============ */}
+      {/* ============ Scene 0 — Portal entry (scroll zooms through portal) ============ */}
       <section style={sceneStyle(0)} className={`${shell} pt-[clamp(3.8rem,9vmin,5.2rem)]`} aria-hidden={scene !== 0}>
         {/* Portal background: scales up as camera enters */}
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -738,34 +687,16 @@ export const HomePage: React.FC = () => {
             style={{ transform: 'translate(-50%,-50%)', background: 'radial-gradient(circle, rgba(125,211,252,.5) 0%, rgba(56,189,248,.22) 42%, transparent 70%)', opacity: .5 }} />
         </div>
         <Orbits className="left-1/2 top-[44%] z-[1] h-[min(105vmin,820px)] w-[min(105vmin,820px)] -translate-x-1/2 -translate-y-1/2 opacity-60" />
-        {/* Chips balanced on BOTH sides (2 right, 2 left over the student),
-            staggered heights, static — glass keeps them readable over him. */}
+        {/* Chips balanced on BOTH sides (2 right, 2 left),
+            staggered heights, static. */}
         <div ref={heroChipsRef} className="pointer-events-none absolute inset-0 z-20" aria-hidden="true">
           <Chip className="right-[5%] top-[18%] hidden shadow-xl sm:flex" depth={34}>{liveBadge}</Chip>
           <Chip className="right-[6%] bottom-[23%] hidden shadow-xl md:flex" depth={42}><Zap className="h-4 w-4 text-[#FBBF24]" /> +25 XP على كل إجابة صح</Chip>
           <Chip className="left-[4%] top-[25%] hidden shadow-xl sm:flex" depth={48}><span dir="ltr" className="font-bold text-[#7DD3FC]">F = ma</span></Chip>
           <Chip className="left-[5%] bottom-[17%] hidden shadow-xl md:flex" depth={30}><Flame className="h-4 w-4 text-[#FB923C]" /> سلسلة 7 أيام مولّعة</Chip>
         </div>
-        {/* Glow trail behind flying student */}
-        <div ref={duoShadowRef} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[44%] z-[6] h-[min(34dvh,340px)] w-[min(12vw,120px)] rounded-full will-change-transform"
-          style={{ transform: 'translate(calc(-50% - 38vw), calc(-50% + 35dvh)) rotate(31deg)', opacity: 0, background: 'linear-gradient(to top, transparent, rgba(56,189,248,.55) 55%, rgba(186,230,253,.9))', filter: 'blur(14px)' }} />
-        {/* Student poses: like -> turn -> takeoff -> fly, crossfaded by
-            scroll progress; starts left, flies into portal centre. */}
-        <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[44%] z-[7] h-[min(36dvh,340px)] aspect-[620/1000] max-w-[70vw] will-change-transform sm:h-[min(44dvh,460px)] [@media(max-height:540px)]:h-[36dvh]"
-          style={{ transform: 'translate(calc(-50% - 31vw), calc(-50% + 47dvh)) scale(2.2)', transformOrigin: '50% 50%' }}>
-          {[
-            { src: '/pose-like.png', o: 1, flip: false },
-            { src: '/pose-turn.png', o: 0, flip: false },
-            { src: '/pose-takeoff.png', o: 0, flip: false },
-            { src: '/fly-student.png', o: 0, flip: true },
-          ].map((pose, i) => (
-            <img key={pose.src} ref={(el) => { poseRefs.current[i] = el; }} src={pose.src} alt=""
-              loading="eager" decoding="async" className="absolute inset-0 h-full w-full object-contain object-bottom will-change-[opacity]"
-              style={{ opacity: pose.o, transform: pose.flip ? 'scaleX(-1)' : undefined }} />
-          ))}
-        </div>
         {/* Copy on top, fades past camera while entering */}
-        <div ref={heroCopyRef} className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center gap-[clamp(.45rem,1.6vmin,.9rem)] will-change-transform sm:pl-[16vw] lg:pl-[20vw]">
+        <div ref={heroCopyRef} className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center gap-[clamp(.45rem,1.6vmin,.9rem)] will-change-transform">
           <span {...rise(0)} className={`${kicker} ${rise(0).className ?? ''}`} style={rise(0).style}><Radio className="h-4 w-4" /> فيزياء لايف.. مش تسجيلات تنام عليها</span>
           <h1 {...rise(0, 90)} className={`font-black leading-[1.15] text-[#F4F7FF] drop-shadow-[0_6px_30px_rgba(0,0,0,.65)] ${rise(0, 90).className ?? ''} text-[clamp(1.5rem,5.4vmin,3.6rem)]`} style={rise(0, 90).style}>
             مش هتتفرج على الحصة..
@@ -955,7 +886,7 @@ export const HomePage: React.FC = () => {
 
       {/* ============ Scene 5 — Final CTA + room code ============ */}
       <section style={sceneStyle(5)} className={shell} aria-hidden={scene !== 5}>
-        <Bg src="/hero-orbit.webp" pos="center 45%" dim="from-[#050A18]/70 via-[#050A18]/42 to-[#050A18]/92" />
+        <Bg src="/scene-portal.webp" pos="center 45%" dim="from-[#050A18]/70 via-[#050A18]/42 to-[#050A18]/92" />
         <Orbits className="left-1/2 top-1/2 z-[1] h-[min(105vmin,780px)] w-[min(105vmin,780px)] -translate-x-1/2 -translate-y-1/2 opacity-55" />
         <Chip className="right-[7%] top-[24%] hidden md:flex" depth={36}>{liveBadge}</Chip>
         <Chip className="left-[7%] bottom-[28%] hidden md:flex" depth={44} delay=".6s"><Trophy className="h-4 w-4 text-[#FBBF24]" /> مكانك في الترتيب مستنيك</Chip>
