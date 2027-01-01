@@ -65,6 +65,8 @@ import type { MediaAdapter, MediaParticipantState } from '../media/MediaAdapter'
 import type { BoardSyncController, PresencePeer } from '../realtime/board-sync';
 import {
   DEFAULT_ALLOWED_TOOLS,
+  friendlyRoomError,
+  isMissingRpcError,
   type EffectivePermissions,
   type RoomPermissionsHandle
 } from '../realtime/permissions';
@@ -272,6 +274,36 @@ function decodeChatContent(raw: string): { text: string; attachments: ChatAttach
   } catch {
     return { text: raw, attachments: [] };
   }
+}
+
+/** Row count from an RPC result: number, row array, or {count|admitted_count|…}. */
+function rpcCount(data: unknown): number | null {
+  if (typeof data === 'number' && Number.isFinite(data)) return data;
+  if (Array.isArray(data)) return data.length;
+  if (data && typeof data === 'object') {
+    const rec = data as Record<string, unknown>;
+    for (const key of ['admitted_count', 'count', 'admitted', 'updated_count', 'row_count', 'affected']) {
+      const value = rec[key];
+      if (typeof value === 'number' && Number.isFinite(value)) return value;
+    }
+  }
+  return null;
+}
+
+/** Returned row from an RPC result (row, [row], or {row/data}); null if none. */
+function rpcRow<T extends { id?: unknown }>(data: unknown): T | null {
+  if (Array.isArray(data)) {
+    const first = data[0] as T | undefined;
+    return first && typeof first === 'object' && 'id' in first ? first : null;
+  }
+  if (data && typeof data === 'object') {
+    if ('id' in (data as Record<string, unknown>)) return data as T;
+    const nested = (data as Record<string, unknown>).row ?? (data as Record<string, unknown>).data;
+    if (nested && typeof nested === 'object' && 'id' in (nested as Record<string, unknown>)) {
+      return nested as T;
+    }
+  }
+  return null;
 }
 
 export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
@@ -752,7 +784,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
               { onConflict: 'poll_id,student_id' }
             );
             if (error) {
-              toast(error.message || 'تعذر إرسال الإجابة', 'err');
+              toast(friendlyRoomError(error, 'تعذر إرسال الإجابة — جرّب تاني بعد لحظة.'), 'err');
               return;
             }
             void supabase.from('engagement_logs').insert({
@@ -1049,23 +1081,65 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
 
   const handleAdmitAll = async () => {
     if (!supabase || !waitingParticipants.length) return;
-    const { error } = await supabase
-      .from('session_participants')
-      .update({ status: 'admitted' })
-      .eq('session_id', session.id)
-      .eq('status', 'waiting');
-    if (error) toast(error.message, 'err');
-    else toast(`تم قبول جميع المنتظرين (${waitingParticipants.length})`, 'ok');
+    const waitingIds = new Set(waitingParticipants.map((p) => p.id));
+    const { data, error } = await supabase.rpc('admit_all_waiting', {
+      p_session_id: session.id
+    });
+
+    let admittedCount: number | null = null;
+    if (error && isMissingRpcError(error)) {
+      // RPC not deployed yet: direct update, counting rows actually changed.
+      const { data: fbData, error: fbError } = await supabase
+        .from('session_participants')
+        .update({ status: 'admitted' })
+        .eq('session_id', session.id)
+        .eq('status', 'waiting')
+        .select('id');
+      if (fbError) {
+        toast(friendlyRoomError(fbError, 'تعذر قبول المنتظرين — جرّب تاني بعد لحظة.'), 'err');
+        return;
+      }
+      admittedCount = fbData?.length ?? 0;
+    } else if (error) {
+      toast(friendlyRoomError(error, 'تعذر قبول المنتظرين — جرّب تاني بعد لحظة.'), 'err');
+      return;
+    } else {
+      admittedCount = rpcCount(data);
+    }
+
+    // Refresh before claiming success; also the source of truth when the
+    // RPC returns no count (void/boolean).
+    const refreshed = await permHandle?.refreshParticipants();
+    if (admittedCount === null && refreshed?.participants) {
+      admittedCount = refreshed.participants.filter(
+        (p) => waitingIds.has(p.id) && p.status === 'admitted'
+      ).length;
+    }
+    if (!admittedCount || admittedCount <= 0) {
+      toast('ما اتقبلش أي طالب — يمكن دخلوا بالفعل أو صلاحيتك اتغيّرت، حدّث الصفحة وجرّب تاني.', 'err');
+      return;
+    }
+    toast(`تم قبول جميع المنتظرين (${admittedCount})`, 'ok');
   };
 
   const handleDisableDrawForAll = async () => {
     if (!permHandle || !supabase) return;
-    await permHandle.updateSessionPolicy({ students_can_draw: false });
-    await supabase
+    const { error: policyError } = await permHandle.updateSessionPolicy({ students_can_draw: false });
+    if (policyError) {
+      toast(policyError, 'err');
+      return;
+    }
+    const { error } = await supabase
       .from('session_participants')
       .update({ can_draw_override: null })
       .eq('session_id', session.id)
-      .eq('status', 'admitted');
+      .eq('status', 'admitted')
+      .select('id');
+    if (error) {
+      toast(friendlyRoomError(error, 'تعذر منع الرسم لجميع الطلاب — جرّب تاني بعد لحظة.'), 'err');
+      return;
+    }
+    await permHandle.refreshParticipants();
     toast('تم منع الرسم لجميع الطلاب', 'ok');
   };
 
@@ -1202,18 +1276,42 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
       return;
     }
     setCreatingPoll(true);
-    const { error } = await supabase.from('polls').insert({
-      session_id: session.id,
-      teacher_id: perms.userId,
-      question: q,
-      options: cleanedOpts,
-      allow_multiple: pollAllowMulti,
-      is_active: true
-    });
-    setCreatingPoll(false);
-    if (error) {
-      toast(error.message, 'err');
-      return;
+    try {
+      const { error } = await supabase.rpc('create_poll', {
+        p_session_id: session.id,
+        p_question: q,
+        p_options: cleanedOpts,
+        p_allow_multiple: pollAllowMulti
+      });
+      if (error && isMissingRpcError(error)) {
+        // RPC not deployed yet: direct insert, verifying the row landed.
+        const { data: fbData, error: fbError } = await supabase
+          .from('polls')
+          .insert({
+            session_id: session.id,
+            teacher_id: perms.userId,
+            question: q,
+            options: cleanedOpts,
+            allow_multiple: pollAllowMulti,
+            is_active: true
+          })
+          .select('*')
+          .maybeSingle();
+        if (fbError || !fbData) {
+          toast(
+            fbError
+              ? friendlyRoomError(fbError, 'تعذر إرسال الاستطلاع — جرّب تاني بعد لحظة.')
+              : 'ما اتبعتش الاستطلاع — حدّث الصفحة وجرّب تاني.',
+            'err'
+          );
+          return;
+        }
+      } else if (error) {
+        toast(friendlyRoomError(error, 'تعذر إرسال الاستطلاع — جرّب تاني بعد لحظة.'), 'err');
+        return;
+      }
+    } finally {
+      setCreatingPoll(false);
     }
     setPollQuestion('');
     setPollOptions([
@@ -1227,12 +1325,35 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
 
   const handleClosePoll = async (pollId: string) => {
     if (!supabase || !isTeacher) return;
-    const { error } = await supabase
-      .from('polls')
-      .update({ is_active: false, closed_at: new Date().toISOString() })
-      .eq('id', pollId);
-    if (error) toast(error.message, 'err');
-    else toast('تم إغلاق الاستطلاع');
+    const { data, error } = await supabase.rpc('close_poll', { p_poll_id: pollId });
+    if (error && isMissingRpcError(error)) {
+      const { data: fbData, error: fbError } = await supabase
+        .from('polls')
+        .update({ is_active: false, closed_at: new Date().toISOString() })
+        .eq('id', pollId)
+        .eq('session_id', session.id)
+        .select('*')
+        .maybeSingle();
+      if (fbError || !fbData) {
+        toast(
+          fbError
+            ? friendlyRoomError(fbError, 'تعذر إغلاق الاستطلاع — جرّب تاني بعد لحظة.')
+            : 'ما اتقفلش الاستطلاع — يمكن اتقفل بالفعل، حدّث الصفحة وجرّب تاني.',
+          'err'
+        );
+        void loadPollsAndResponses();
+        return;
+      }
+    } else if (error) {
+      toast(friendlyRoomError(error, 'تعذر إغلاق الاستطلاع — جرّب تاني بعد لحظة.'), 'err');
+      return;
+    } else if (data === false || rpcCount(data) === 0) {
+      toast('ما اتقفلش الاستطلاع — يمكن اتقفل بالفعل، حدّث الصفحة وجرّب تاني.', 'err');
+      void loadPollsAndResponses();
+      return;
+    }
+    toast('تم إغلاق الاستطلاع');
+    void loadPollsAndResponses();
   };
 
   const handleInsertPollMarkdown = (poll: PollRow) => {
@@ -1277,7 +1398,6 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
     durationSec?: number;
   }): Promise<ChatAttachmentMeta> => {
     const mimeType = item.file.type || (item.kind === 'voice' ? 'audio/webm' : 'application/octet-stream');
-    let lastUploadErr: string | undefined;
     if (supabase) {
       const safeFileName =
         item.file.name.replace(/[^a-zA-Z0-9._-]/g, '_') || (item.kind === 'voice' ? 'voice-note.webm' : 'file');
@@ -1315,7 +1435,6 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
           storagePath
         };
       }
-      lastUploadErr = upErr.message;
     }
 
     // Inline fallback only for very tiny files that still fit within chat_messages <= 2000 char constraint
@@ -1332,11 +1451,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
       };
     }
 
-    throw new Error(
-      lastUploadErr
-        ? `تعذر رفع الملف "${item.file.name}": ${lastUploadErr}`
-        : `تعذر رفع الملف "${item.file.name}". تأكد من اتصالك وصلاحية التخزين.`
-    );
+    throw new Error(`تعذر رفع الملف "${item.file.name}". تأكد من اتصالك وجرّب تاني.`);
   };
 
   const stopVoiceStreamAndTimer = () => {
@@ -1517,29 +1632,67 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
           return;
         }
 
-        const { data, error } = await supabase
-          .from('chat_messages')
-          .insert({
-            session_id: session.id,
-            sender_id: perms.userId,
-            content: serialized
-          })
-          .select('*')
-          .single();
-        if (error) {
-          toast(error.message || 'تعذر إرسال الرسالة', 'err');
+        const { data, error } = await supabase.rpc('send_chat_message', {
+          p_session_id: session.id,
+          p_content: serialized
+        });
+        let inserted: ChatMessageRow | null = null;
+        if (error && isMissingRpcError(error)) {
+          // RPC not deployed yet: direct insert, verifying the row landed.
+          const { data: fbData, error: fbError } = await supabase
+            .from('chat_messages')
+            .insert({
+              session_id: session.id,
+              sender_id: perms.userId,
+              content: serialized
+            })
+            .select('*')
+            .maybeSingle();
+          if (fbError || !fbData) {
+            toast(
+              fbError
+                ? friendlyRoomError(fbError, 'تعذر إرسال الرسالة — جرّب تاني بعد لحظة.')
+                : 'ما اتبعتتش الرسالة — حدّث الصفحة وجرّب تاني.',
+              'err'
+            );
+            return;
+          }
+          inserted = fbData as ChatMessageRow;
+        } else if (error) {
+          toast(friendlyRoomError(error, 'تعذر إرسال الرسالة — جرّب تاني بعد لحظة.'), 'err');
           return;
+        } else {
+          const row = rpcRow<ChatMessageRow>(data);
+          if (row) {
+            inserted = {
+              ...row,
+              session_id: row.session_id || session.id,
+              sender_id: row.sender_id || perms.userId,
+              content: row.content || serialized,
+              created_at: row.created_at || new Date().toISOString()
+            } as ChatMessageRow;
+          } else if (typeof data === 'string' && data) {
+            inserted = {
+              id: data,
+              session_id: session.id,
+              sender_id: perms.userId,
+              content: serialized,
+              created_at: new Date().toISOString()
+            };
+          }
+          // No row returned: reload from DB instead of inventing one.
+          if (!inserted) void loadChatMessages();
         }
-        if (data) {
-          const inserted = data as ChatMessageRow;
+        if (inserted) {
+          const row = inserted;
           setDbMessages((prev) =>
-            prev.some((m) => m.id === inserted.id) ? prev : [...prev, inserted]
+            prev.some((m) => m.id === row.id) ? prev : [...prev, row]
           );
           if (activityChannelRef.current && activitySubscribedRef.current) {
             void activityChannelRef.current.send({
               type: 'broadcast',
               event: 'public-chat',
-              payload: { row: inserted, senderName: userNameRef.current }
+              payload: { row, senderName: userNameRef.current }
             });
           }
         }
@@ -1561,7 +1714,7 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
         setPendingAttachments([]);
       }
     } catch (err: any) {
-      toast(err?.message || 'تعذر إرسال الرسالة أو المرفقات', 'err');
+      toast(friendlyRoomError(err, 'تعذر إرسال الرسالة أو المرفقات — جرّب تاني بعد لحظة.'), 'err');
     } finally {
       setSendingChat(false);
     }
@@ -1832,7 +1985,11 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                     <button
                       type="button"
                       onClick={() =>
-                        void permHandle?.updateSessionPolicy({ follow_teacher: !session.follow_teacher })
+                        void permHandle
+                          ?.updateSessionPolicy({ follow_teacher: !session.follow_teacher })
+                          .then(({ error }) => {
+                            if (error) toast(error, 'err');
+                          })
                       }
                       className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-[12px] font-semibold cursor-pointer ${
                         session.follow_teacher
@@ -2621,7 +2778,11 @@ export const ClassroomPanel: React.FC<ClassroomPanelProps> = ({
                 <button
                   type="button"
                   onClick={() =>
-                    void permHandle?.updateSessionPolicy({ chat_enabled: !session.chat_enabled })
+                    void permHandle
+                      ?.updateSessionPolicy({ chat_enabled: !session.chat_enabled })
+                      .then(({ error }) => {
+                        if (error) toast(error, 'err');
+                      })
                   }
                   className={`inline-flex h-6 items-center gap-1 rounded-md px-2 text-[10.5px] font-bold cursor-pointer ${
                     session.chat_enabled

@@ -324,20 +324,58 @@ export const RoomPage: React.FC<{ roomCode: string }> = ({ roomCode }) => {
     if (!missing.length) return;
 
     let active = true;
-    void supabase
-      .from('profiles')
-      .select('id, full_name, email')
-      .in('id', missing)
-      .then(({ data }) => {
-        if (!active || !data?.length) return;
-        setPeerProfiles((prev) => {
-          const next = { ...prev };
-          for (const row of data) {
-            next[row.id] = { full_name: row.full_name, email: row.email };
+    const client = supabase;
+    const sessionIdForProfiles = permSnap.session.id;
+    void (async () => {
+      const found: Record<string, { full_name: string; email: string }> = {};
+
+      // Preferred: session-scoped RPC (works even when direct profiles
+      // reads are restricted for other participants).
+      const { data: rpcData, error: rpcError } = await client.rpc(
+        'get_session_participant_profiles',
+        { p_session_id: sessionIdForProfiles }
+      );
+      if (!active) return;
+      if (!rpcError && rpcData) {
+        const rows = Array.isArray(rpcData) ? rpcData : [rpcData];
+        for (const row of rows as Array<Record<string, unknown>>) {
+          const uid = String(row?.id || row?.user_id || row?.profile_id || '');
+          const fullName = String(row?.full_name || row?.name || '');
+          if (uid && fullName) {
+            found[uid] = { full_name: fullName, email: String(row?.email || '') };
           }
-          return next;
-        });
+        }
+      }
+
+      // Fallback (RPC missing/failed, or ids it does not cover such as
+      // presence-only peers): direct profiles query for what's still missing.
+      const stillMissing = missing.filter((uid) => !found[uid]);
+      if (stillMissing.length) {
+        const { data } = await client
+          .from('profiles')
+          .select('id, full_name, email')
+          .in('id', stillMissing);
+        if (!active) return;
+        for (const row of data || []) {
+          if (row?.id && row?.full_name) {
+            found[row.id] = { full_name: row.full_name, email: row.email || '' };
+          }
+        }
+      }
+
+      if (!active || !Object.keys(found).length) return;
+      setPeerProfiles((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        for (const [uid, prof] of Object.entries(found)) {
+          if (!next[uid] || next[uid].full_name !== prof.full_name) {
+            next[uid] = prof;
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
       });
+    })();
 
     return () => {
       active = false;
