@@ -220,6 +220,8 @@ export const HomePage: React.FC = () => {
         el: HTMLDivElement | null, exitP: number,
         x0: number, dx: number, y0: number, dy: number,
         maxScale: number, rot: number, parX: number, parY: number,
+        anchorX: 'center' | 'left' | 'right' = 'center',
+        anchorY: 'center' | 'bottom' = 'center',
       ) => {
         if (!el) return;
         const q = Math.min(1, p / exitP);
@@ -227,17 +229,33 @@ export const HomePage: React.FC = () => {
         const x = x0 + dx * Math.pow(q, 1.55);
         const y = y0 + dy * Math.pow(q, 1.5);
         const sc = 1 + (maxScale - 1) * Math.pow(q, 2.15);
+        /* Front partial islands are anchored by their cut edge
+           (left edge / right+bottom edges) so the crop always
+           stays off-screen; they get parX/parY = 0 (scroll only,
+           no mouse parallax). */
+        const xPart = anchorX === 'left'
+          ? `calc(${x}vw + var(--px,0) * ${parX}px)`
+          : anchorX === 'right'
+            ? `calc(${x}vw - 100% + var(--px,0) * ${parX}px)`
+            : `calc(${x}vw - 50% + var(--px,0) * ${parX}px)`;
+        const yPart = anchorY === 'bottom'
+          ? `calc(${y}dvh - 100% + var(--py,0) * ${parY}px)`
+          : `calc(${y}dvh - 50% + var(--py,0) * ${parY}px)`;
         el.style.transform =
-          `translate3d(calc(${x}vw - 50% + var(--px,0) * ${parX}px), calc(${y}dvh - 50% + var(--py,0) * ${parY}px), 0) rotate(${rot * qe}deg) scale(${sc})`;
+          `translate3d(${xPart}, ${yPart}, 0) rotate(${rot * qe}deg) scale(${sc})`;
+        el.style.transformOrigin = anchorX === 'left' ? '0% 50%' : anchorX === 'right' ? '100% 100%' : '50% 50%';
         el.style.opacity = String(q < 0.72 ? 1 : Math.max(0, 1 - (q - 0.72) / 0.28));
         el.style.filter = q > 0.65
           ? `blur(${(q - 0.65) * 18}px) brightness(${1 + (q - 0.65) * 0.6})`
           : 'drop-shadow(0 24px 44px rgba(0,0,0,.55))';
       };
-      passBy(nearIslandRef.current, 0.7, 88, 38, 72, 42, 3.5, 5, -30, -20);
-      passBy(leftIslandRef.current, 0.8, 11, -41, 55, 30, 3, -6, -22, -15);
-      passBy(domeRef.current, 0.9, 78, 42, 54, 32, 2.4, 3, -14, -10);
-      passBy(planetRef.current, 0.85, 35, -46, 57, 38, 6, -8, -18, -12);
+      /* Front two partial islands: flush with screen edges
+         (cut edge off-screen), enlarged, SCROLL ONLY (no mouse
+         parallax). Dome + planet grow much bigger on scroll. */
+      passBy(nearIslandRef.current, 0.7, 102, 40, 102, 22, 3.5, 5, 0, 0, 'right', 'bottom');
+      passBy(leftIslandRef.current, 0.8, -2, -40, 55, 26, 3, -6, 0, 0, 'left');
+      passBy(domeRef.current, 0.9, 78, 48, 54, 34, 4, 3, -14, -10);
+      passBy(planetRef.current, 0.85, 35, -54, 57, 40, 10, -8, -18, -12);
       if (p > 0.02 && !hintDismissedRef.current) { hintDismissedRef.current = true; setHintDismissed(true); }
       if (portalGlowRef.current) {
         const pulse = 0.55 + 0.45 * Math.sin(time * 0.0022);
@@ -746,13 +764,13 @@ export const HomePage: React.FC = () => {
           <img src="/user-island-dome.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
         </div>
         <div ref={leftIslandRef} aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 z-[14] aspect-[252/405] w-[min(24vmin,260px)] will-change-transform"
-          style={{ transform: 'translate3d(calc(11vw - 50%), calc(55dvh - 50%), 0)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
+          className="pointer-events-none absolute left-0 top-0 z-[14] aspect-[252/405] w-[min(33.6vmin,364px)] will-change-transform"
+          style={{ transform: 'translate3d(-2vw, calc(55dvh - 50%), 0)', transformOrigin: '0% 50%', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
           <img src="/user-island-left.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
         </div>
         <div ref={nearIslandRef} aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 z-[16] aspect-[254/355] w-[min(26vmin,300px)] will-change-transform"
-          style={{ transform: 'translate3d(calc(88vw - 50%), calc(72dvh - 50%), 0)', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
+          className="pointer-events-none absolute left-0 top-0 z-[16] aspect-[254/355] w-[min(36.4vmin,420px)] will-change-transform"
+          style={{ transform: 'translate3d(calc(102vw - 100%), calc(102dvh - 100%), 0)', transformOrigin: '100% 100%', filter: 'drop-shadow(0 24px 44px rgba(0,0,0,.55))' }}>
           <img src="/user-island-near.png" alt="" loading="eager" decoding="async" className="h-full w-full object-contain" />
         </div>
         {/* Chips balanced on BOTH sides (2 right, 2 left),
