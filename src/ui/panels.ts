@@ -595,7 +595,7 @@ export function createLocalSidePanel(signal?: AbortSignal): void {
   const root = el('aside',{id:'nb-side-panel',class:'nb-side-panel',dir:'rtl','aria-label':'اللوحة الجانبية'});
   const head = el('div',{class:'nb-side-head'},'<span>اللوحة الجانبية</span>');
   // docked right by default; drag head to float, drop at right edge to re-dock
-  try{ const dw=readRoomLayout('local','dockw'); if(dw) root.style.width=`min(${dw}px,94vw)`;
+  try{ const dw=readRoomLayout('local','dockw'); if(dw) root.style.width=`min(${dw}px,calc(100vw - 88px))`;
     const v=readRoomLayout('local','float');
     if(v){ const f=JSON.parse(v); root.classList.add('nb-side-floating');
       Object.assign(root.style,{left:f.x+'px',top:f.y+'px',right:'auto',width:f.w+'px',height:f.h+'px'}); } }catch{}
@@ -613,7 +613,7 @@ export function createLocalSidePanel(signal?: AbortSignal): void {
     const up=()=>{ removeEventListener('pointermove',move); removeEventListener('pointerup',up);
       if(!moved)return;
       if(cur.x+cur.w>=innerWidth-28){ root.classList.remove('nb-side-floating');
-        root.removeAttribute('style'); writeRoomLayout('local','float',null); const dw=readRoomLayout('local','dockw'); if(dw) root.style.width=`min(${dw}px,94vw)`; }
+        root.removeAttribute('style'); writeRoomLayout('local','float',null); const dw=readRoomLayout('local','dockw'); if(dw) root.style.width=`min(${dw}px,calc(100vw - 88px))`; }
       else writeRoomLayout('local','float',JSON.stringify(cur)); };
     addEventListener('pointermove',move); addEventListener('pointerup',up);
   });
@@ -648,7 +648,7 @@ export function createLocalSidePanel(signal?: AbortSignal): void {
         if(dir.includes('s')) h=Math.max(220,start.h+dy);
         if(dir.includes('n')){ h=Math.max(220,start.h-dy); y=start.y+(start.h-h); }
         if(floating){ Object.assign(root.style,{left:x+'px',top:y+'px',right:'auto',width:w+'px',height:h+'px'}); }
-        else { root.style.width=`min(${w}px,94vw)`; if(dir.includes('s')||dir.includes('n')){ root.classList.add('nb-side-floating');
+        else { root.style.width=`min(${w}px,calc(100vw - 88px))`; if(dir.includes('s')||dir.includes('n')){ root.classList.add('nb-side-floating');
           Object.assign(root.style,{left:x+'px',top:y+'px',right:'auto',width:w+'px',height:h+'px'}); } }
       };
       const up=()=>{ removeEventListener('pointermove',move); removeEventListener('pointerup',up);
@@ -663,8 +663,8 @@ export function createLocalSidePanel(signal?: AbortSignal): void {
   const grip=el('div',{class:'nb-dock-resize','aria-label':'تغيير عرض اللوحة الجانبية','data-tip':'اسحب لتغيير عرض اللوحة'});
   grip.addEventListener('pointerdown',(e:PointerEvent)=>{ e.preventDefault(); e.stopPropagation();
     const r=root.getBoundingClientRect(); const sx=e.clientX, sw=r.width; let curW=sw;
-    const move=(ev:PointerEvent)=>{ curW=Math.max(ROOM_LAYOUT.dockMinW,Math.min(ROOM_LAYOUT.dockMaxW,innerWidth-40,sw-(ev.clientX-sx)));
-      root.style.width=`min(${curW}px,94vw)`; };
+    const move=(ev:PointerEvent)=>{ curW=Math.max(ROOM_LAYOUT.dockMinW,Math.min(ROOM_LAYOUT.dockMaxW,innerWidth-ROOM_LAYOUT.toolbarW-24,sw-(ev.clientX-sx)));
+      root.style.width=`min(${curW}px,calc(100vw - 88px))`; };
     const up=()=>{ removeEventListener('pointermove',move); removeEventListener('pointerup',up);
       writeRoomLayout('local','dockw',String(Math.round(curW))); };
     addEventListener('pointermove',move); addEventListener('pointerup',up); });

@@ -3,7 +3,7 @@ import { windowManager } from './window-manager';
 
 /**
  * Default room layout for every teacher (and student):
- * top bar full width, left toolbar rail, right docked side panel ~370px.
+ * top bar full width, left toolbar rail, right docked side panel ~320px.
  * Customizations (float position, dock width, minimized edge) are persisted
  * per user id in localStorage, so each teacher keeps their own arrangement
  * on a shared device. Reset restores the default for the current user only.
@@ -11,9 +11,9 @@ import { windowManager } from './window-manager';
 export const ROOM_LAYOUT = {
   topBarH: 52,
   toolbarW: 64,
-  dockWidth: 370,
-  dockMinW: 280,
-  dockMaxW: 640
+  dockWidth: 320,
+  dockMinW: 240,
+  dockMaxW: 720
 } as const;
 
 export const ROOM_LAYOUT_RESET_EVENT = 'nb-room-layout-reset';

@@ -67,7 +67,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
   const [dockW,setDockW]=useState<number|null>(()=>{ const v=readRoomLayout(id,'dockw'); const n=v?Number(v):NaN;
     return Number.isFinite(n)?Math.max(ROOM_LAYOUT.dockMinW,Math.min(ROOM_LAYOUT.dockMaxW,n)):null; });
   const setMinimized=(side:string|null)=>{ setMinEdge(side); writeRoomLayout(id,'min',side); };
-  // reset-to-default (per user) restores docked ~370px panel live
+  // reset-to-default (per user) restores docked ~320px panel live
   useEffect(()=>{
     if(!dockedSide) return;
     const onReset=()=>{ setFloatPos(null); setMinEdge(null); setDockW(null); };
@@ -244,14 +244,18 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
   const handleStartResize = (dir: string, e: React.PointerEvent<HTMLDivElement>) => {
     if (isSheet || !panelRef.current) return;
     if (dockedSide && !floatPos && (dir==='w'||dir==='e')) {
+      e.preventDefault(); e.stopPropagation();
       const rect=panelRef.current.getBoundingClientRect();
+      const maxW=Math.max(ROOM_LAYOUT.dockMinW,Math.min(ROOM_LAYOUT.dockMaxW,window.innerWidth-ROOM_LAYOUT.toolbarW-24));
       const start={px:e.clientX,w:rect.width}; let curW=start.w;
       const move=(ev:PointerEvent)=>{ const dx=ev.clientX-start.px;
-        curW=Math.max(ROOM_LAYOUT.dockMinW,Math.min(ROOM_LAYOUT.dockMaxW,window.innerWidth-40, dir==='w'?start.w-dx:start.w+dx));
+        curW=Math.max(ROOM_LAYOUT.dockMinW,Math.min(maxW, dir==='w'?start.w-dx:start.w+dx));
         setDockW(curW); setSizeText(`${Math.round(curW)} × ${Math.round(rect.height)}`); };
       const up=()=>{ window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up);
+        window.removeEventListener('pointercancel',up); setSizeText('');
         writeRoomLayout(id,'dockw',String(Math.round(curW))); };
       window.addEventListener('pointermove',move); window.addEventListener('pointerup',up);
+      window.addEventListener('pointercancel',up);
       return;
     }
     if (dockedSide) {
@@ -329,7 +333,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
         dockedSide
           ? floatPos && !isSheet
             ? { left:`${floatPos.x}px`, top:`${floatPos.y}px`, width:`${floatPos.w}px`, height:`${floatPos.h}px`, zIndex:60 }
-            : { zIndex: 60, width:`min(${dockW ?? ROOM_LAYOUT.dockWidth}px,94vw)` }
+            : { zIndex: 60, width:`min(${dockW ?? ROOM_LAYOUT.dockWidth}px,calc(100vw - ${ROOM_LAYOUT.toolbarW + 24}px))` }
           : isSheet
           ? {
               zIndex: win.zIndex + 20,
@@ -437,8 +441,14 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({
       <div className="nb-size">{sizeText}</div>
 
       {dockedSide && !floatPos && !isSheet && (
-        <div className="nb-dock-resize" role="separator" aria-orientation="vertical"
+        <div className="nb-dock-resize" role="separator" aria-orientation="vertical" tabIndex={0}
           aria-label="تغيير عرض اللوحة الجانبية" data-tip="اسحب لتغيير عرض اللوحة"
+          aria-valuenow={Math.round(dockW ?? ROOM_LAYOUT.dockWidth)}
+          aria-valuemin={ROOM_LAYOUT.dockMinW} aria-valuemax={ROOM_LAYOUT.dockMaxW}
+          onKeyDown={(e)=>{ if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight') return; e.preventDefault();
+            const maxW=Math.max(ROOM_LAYOUT.dockMinW,Math.min(ROOM_LAYOUT.dockMaxW,window.innerWidth-ROOM_LAYOUT.toolbarW-24));
+            const next=Math.max(ROOM_LAYOUT.dockMinW,Math.min(maxW,(dockW??ROOM_LAYOUT.dockWidth)+(e.key==='ArrowLeft'?16:-16)));
+            setDockW(next); writeRoomLayout(id,'dockw',String(Math.round(next))); }}
           onPointerDown={(e) => handleStartResize('w', e)} />
       )}
       {!isSheet &&

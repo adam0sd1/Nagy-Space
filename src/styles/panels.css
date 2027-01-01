@@ -547,8 +547,8 @@ body.nb-canvas-drawing .nb-panel.edge-expanded:not(#panel-main):not(#panel-toolb
 .nb-room-chip small{color:var(--faint);font-family:ui-monospace,monospace;direction:ltr}
 .nb-end-btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:9px;border:1px solid rgba(251,113,133,.5);background:rgba(251,113,133,.16);color:#FB7185;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
 /* side panel (all windows except library) */
-.nb-panel.nb-side-docked{position:fixed !important;top:52px !important;right:0 !important;left:auto !important;width:min(380px,94vw) !important;height:calc(100dvh - 52px) !important;border-radius:16px 0 0 16px;z-index:60}
-.nb-side-panel{position:fixed;top:52px;right:0;width:min(360px,94vw);height:calc(100dvh - 52px);z-index:60;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line2);border-radius:16px 0 0 16px;box-shadow:var(--shadow);overflow:hidden}
+.nb-panel.nb-side-docked{position:fixed !important;top:calc(var(--nb-topbar-h,52px) + 6px) !important;right:6px !important;left:auto !important;height:calc(100dvh - var(--nb-topbar-h,52px) - 12px) !important;border-radius:16px;z-index:60}
+.nb-side-panel{position:fixed;top:calc(var(--nb-topbar-h,52px) + 6px);right:6px;width:min(320px,calc(100vw - 88px));height:calc(100dvh - var(--nb-topbar-h,52px) - 12px);z-index:60;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line2);border-radius:16px 0 0 16px;box-shadow:var(--shadow);overflow:hidden}
 .nb-side-panel.hidden{display:none}
 .nb-side-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:800;color:var(--text)}
 .nb-side-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;padding:6px;border-bottom:1px solid var(--line);scrollbar-width:none;-ms-overflow-style:none}
@@ -580,7 +580,7 @@ body.nb-canvas-drawing .nb-panel.edge-expanded:not(#panel-main):not(#panel-toolb
 .nb-add-item.on{background:var(--accent-soft);color:var(--accent)}
 
 /* ---------- room layout polish: default for all teachers ---------- */
-:root{--nb-topbar-h:52px;--nb-rail-w:64px;--nb-dock-w:370px}
+:root{--nb-topbar-h:52px;--nb-rail-w:64px;--nb-dock-w:320px}
 /* top bar fills width, single aligned row */
 #panel-main{border-radius:0;border-top:0;border-left:0;border-right:0;z-index:65}
 #panel-main .nb-panel-body{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;min-height:var(--nb-topbar-h);
@@ -602,13 +602,14 @@ body.nb-canvas-drawing .nb-panel.edge-expanded:not(#panel-main):not(#panel-toolb
 .nb-edge-rail-top{top:calc(var(--nb-topbar-h) + 2px)}
 .nb-side-min-btn.nb-edge-left{left:calc(var(--nb-rail-w) + 2px)}
 /* docked side panel ~370, width set inline (per-user), resize grip visible */
-.nb-panel.nb-side-docked{top:var(--nb-topbar-h) !important;height:calc(100dvh - var(--nb-topbar-h)) !important;
-  width:min(var(--nb-dock-w),94vw);border-radius:0;border-right:0;border-bottom:0;overflow:visible}
-.nb-side-panel{top:var(--nb-topbar-h);width:min(var(--nb-dock-w),94vw);height:calc(100dvh - var(--nb-topbar-h));
-  border-radius:0;border-right:0;border-bottom:0;overflow:visible}
+.nb-panel.nb-side-docked{top:calc(var(--nb-topbar-h) + 6px) !important;height:calc(100dvh - var(--nb-topbar-h) - 12px) !important;
+  right:6px !important;max-width:calc(100vw - var(--nb-rail-w) - 24px);border-radius:16px;overflow:visible}
+.nb-side-panel{top:calc(var(--nb-topbar-h) + 6px);right:6px;width:min(var(--nb-dock-w),calc(100vw - var(--nb-rail-w) - 24px));height:calc(100dvh - var(--nb-topbar-h) - 12px);
+  max-width:calc(100vw - var(--nb-rail-w) - 24px);border-radius:16px;overflow:visible}
+.nb-panel.nb-side-docked .nb-rz{display:none !important}
 .nb-side-panel>.nb-side-body,.nb-side-panel>.nb-side-tabs{border-radius:0}
-.nb-dock-resize{position:absolute;top:0;bottom:0;left:-5px;width:10px;z-index:6;cursor:ew-resize;touch-action:none}
-.nb-dock-resize::after{content:"";position:absolute;top:50%;left:3.5px;transform:translateY(-50%);
+.nb-dock-resize{position:absolute;top:0;bottom:0;left:-8px;width:16px;z-index:20;cursor:ew-resize;touch-action:none}
+.nb-dock-resize::after{content:"";position:absolute;top:50%;left:6.5px;transform:translateY(-50%);
   width:3px;height:44px;border-radius:3px;background:var(--line2);transition:background .15s,height .15s}
 .nb-dock-resize:hover::after,.nb-dock-resize:active::after{background:var(--accent);height:64px}
 .nb-panel.nb-side-floating .nb-dock-resize,.nb-side-panel.nb-side-floating .nb-dock-resize{display:none}
