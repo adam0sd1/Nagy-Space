@@ -101,6 +101,8 @@ export const HomePage: React.FC = () => {
   const portalTargetRef = useRef(0);
   const portalCurrentRef = useRef(0);
   const portalAutoRef = useRef(false);
+  const portalSettleRef = useRef<number | undefined>(undefined);
+  const entryBlockedRef = useRef(false);
   const portalBgRef = useRef<HTMLDivElement | null>(null);
   const duoRef = useRef<HTMLDivElement | null>(null);
   const duoShadowRef = useRef<HTMLDivElement | null>(null);
@@ -125,6 +127,7 @@ export const HomePage: React.FC = () => {
     if (!force && now < lockUntilRef.current) return;
     lockUntilRef.current = now + LOCK_MS;
     wheelAccumRef.current = 0;
+    window.clearTimeout(portalSettleRef.current);
     if (clamped !== 0) { portalTargetRef.current = 0; portalCurrentRef.current = 0; portalAutoRef.current = false; }
     sceneRef.current = clamped;
     setScene(clamped);
@@ -134,6 +137,20 @@ export const HomePage: React.FC = () => {
     goTo(sceneRef.current + 1);
   }, [goTo, reduced]);
   const prev = useCallback(() => goTo(sceneRef.current - 1), [goTo]);
+
+  /* Settle: a small scroll notch must not stall mid-flight. Once wheel
+     input stops for ~180ms, either auto-complete the entry (progress
+     past 12%) or ease back out to rest. */
+  const schedulePortalSettle = useCallback(() => {
+    window.clearTimeout(portalSettleRef.current);
+    portalSettleRef.current = window.setTimeout(() => {
+      if (sceneRef.current !== 0) return;
+      const p = Math.max(portalTargetRef.current, portalCurrentRef.current);
+      if (p <= 0.001 || p >= 0.999) return;
+      portalAutoRef.current = true;
+      portalTargetRef.current = p > 0.12 ? 1 : 0;
+    }, 180);
+  }, []);
 
 
   /* Portal entry animation loop: lerps progress, drives bg/duo/copy/flash
@@ -157,8 +174,8 @@ export const HomePage: React.FC = () => {
       /* Flying student: starts right, arcs into portal centre, shrinking.
          Static at rest (p=0) — motion is scroll-driven only. */
       const arc = Math.sin(ease * Math.PI);
-      const flyX = (1 - ease) * 29;            /* vw right of centre -> 0 */
-      const flyY = (1 - ease) * 23 - arc * 7;  /* dvh below centre, arc lift */
+      const flyX = (1 - ease) * 31;            /* vw right of centre -> 0 */
+      const flyY = (1 - ease) * 26 - arc * 7;  /* dvh below centre, arc lift */
       const bank = 7 - ease * 19 - arc * 5;    /* banking into the turn */
       if (duoRef.current) {
         const scale = 1 - ease * 0.82;
@@ -190,13 +207,16 @@ export const HomePage: React.FC = () => {
       }
       if (target >= 1 && p > 0.985) {
         portalAutoRef.current = false;
+        window.clearTimeout(portalSettleRef.current);
         goTo(1, true);
         /* Overshoot guard: momentum from the entry gesture must not carry
-           into scene 2 — block wheel until lock + 400ms quiet, touch too. */
+           into scene 3 — block wheel until the lock expires AND a 600ms
+           quiet gap passes; touch blocked for lock + 600ms too. */
         wheelBlockedRef.current = true;
+        entryBlockedRef.current = true;
         wheelAccumRef.current = 0;
         lastWheelAtRef.current = Date.now();
-        touchBlockedUntilRef.current = Date.now() + LOCK_MS + 400;
+        touchBlockedUntilRef.current = Date.now() + LOCK_MS + 600;
       }
     };
     raf = requestAnimationFrame(tick);
@@ -213,26 +233,33 @@ export const HomePage: React.FC = () => {
       const t = e.target as HTMLElement | null;
       if (t?.closest('input, textarea, select')) return;
       e.preventDefault();
+      /* Normalize line/page deltas and cap per-event magnitude so one
+         full-page fling can't blast through multiple scenes. */
+      const rawDelta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+      const deltaY = Math.max(-120, Math.min(120, rawDelta));
       if (sceneRef.current === 0 && !reduced) {
         portalAutoRef.current = false;
-        portalTargetRef.current = Math.max(0, Math.min(1, portalTargetRef.current + e.deltaY / 300));
+        portalTargetRef.current = Math.max(0, Math.min(1, portalTargetRef.current + deltaY / 300));
         lastWheelAtRef.current = Date.now();
+        schedulePortalSettle();
         return;
       }
       const now = Date.now();
       const quietGap = now - lastWheelAtRef.current;
       lastWheelAtRef.current = now;
+      const quietNeeded = entryBlockedRef.current ? 600 : 400;
       window.clearTimeout(wheelQuietRef.current);
       wheelQuietRef.current = window.setTimeout(() => {
         wheelAccumRef.current = 0;
-        if (Date.now() >= lockUntilRef.current) wheelBlockedRef.current = false;
-      }, 400);
+        if (Date.now() >= lockUntilRef.current) { wheelBlockedRef.current = false; entryBlockedRef.current = false; }
+      }, quietNeeded);
       /* After firing, ignore ALL wheel events (incl. trackpad momentum)
-         until the 1150ms lock has expired AND a 400ms quiet gap with
-         zero wheel events has passed. */
+         until the 1150ms lock has expired AND a quiet gap with zero
+         wheel events has passed (600ms after portal entry, else 400ms). */
       if (wheelBlockedRef.current) {
-        if (now >= lockUntilRef.current && quietGap >= 400) {
+        if (now >= lockUntilRef.current && quietGap >= quietNeeded) {
           wheelBlockedRef.current = false;
+          entryBlockedRef.current = false;
           wheelAccumRef.current = 0;
         } else {
           wheelAccumRef.current = 0;
@@ -242,7 +269,7 @@ export const HomePage: React.FC = () => {
         wheelAccumRef.current = 0;
         return;
       }
-      wheelAccumRef.current += e.deltaY;
+      wheelAccumRef.current += deltaY;
       /* Returning from scene 2 to the portal needs a deliberate gesture:
          a small scroll-up must not snap straight back into scene 1. */
       const upThreshold = sceneRef.current === 1 ? 170 : 48;
@@ -251,7 +278,7 @@ export const HomePage: React.FC = () => {
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [next, prev, reduced]);
+  }, [next, prev, reduced, schedulePortalSettle]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -324,21 +351,24 @@ export const HomePage: React.FC = () => {
   const onTouchMove = (e: React.TouchEvent) => {
     if (sceneRef.current !== 0 || reduced || touchLastYRef.current === null) return;
     const y = e.touches[0].clientY;
-    const dy = touchLastYRef.current - y;
+    const dy = Math.max(-60, Math.min(60, touchLastYRef.current - y));
     touchLastYRef.current = y;
     portalAutoRef.current = false;
     portalTargetRef.current = Math.max(0, Math.min(1, portalTargetRef.current + dy / 150));
+    schedulePortalSettle();
   };
   const onTouchEnd = (e: React.TouchEvent) => {
     const s = touchRef.current; touchRef.current = null;
     if (!s) return;
     touchLastYRef.current = null;
     if (sceneRef.current === 0 && !reduced) {
-      /* Snap: past 30% fly in, otherwise step back out. */
+      /* Snap: past 12% fly in, otherwise ease back out (same as wheel settle). */
+      window.clearTimeout(portalSettleRef.current);
       portalAutoRef.current = true;
-      portalTargetRef.current = portalTargetRef.current > 0.3 ? 1 : 0;
+      portalTargetRef.current = Math.max(portalTargetRef.current, portalCurrentRef.current) > 0.12 ? 1 : 0;
       return;
     }
+    if (Date.now() < touchBlockedUntilRef.current || Date.now() < lockUntilRef.current) return;
     const dy = s.y - e.changedTouches[0].clientY;
     const dx = s.x - e.changedTouches[0].clientX;
     const swipeThreshold = dy < 0 && sceneRef.current === 1 ? 115 : 52;
@@ -577,7 +607,7 @@ export const HomePage: React.FC = () => {
         <div ref={duoShadowRef} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[44%] z-[6] h-[min(34dvh,340px)] w-[min(12vw,120px)] rounded-full will-change-transform"
           style={{ transform: 'translate(calc(-50% + 36vw), calc(-50% + 32dvh)) rotate(-31deg)', opacity: 0, background: 'linear-gradient(to top, transparent, rgba(56,189,248,.55) 55%, rgba(186,230,253,.9))', filter: 'blur(14px)' }} />
         {/* Flying student: starts right, scroll flies him into portal centre */}
-        <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[44%] z-[7] h-[min(40dvh,380px)] aspect-[1059/1380] max-w-[70vw] will-change-transform sm:h-[min(50dvh,520px)] [@media(max-height:540px)]:h-[36dvh]"
+        <div ref={duoRef} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[44%] z-[7] h-[min(36dvh,340px)] aspect-[1059/1380] max-w-[70vw] will-change-transform sm:h-[min(44dvh,460px)] [@media(max-height:540px)]:h-[36dvh]"
           style={{
             transform: 'translate(calc(-50% + 29vw), calc(-50% + 23dvh)) rotate(7deg)', transformOrigin: '50% 50%',
             backgroundImage: 'url(/fly-student.png)', backgroundSize: 'contain',
