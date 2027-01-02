@@ -129,3 +129,12 @@ h1,h2,h3,.font-display{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;let
 .ns-orbit ::-webkit-scrollbar-thumb{background:#16244A;border-radius:99px}
 .ns-orbit ::-webkit-scrollbar-thumb:hover{background:#2E7CF6}
 @media (prefers-reduced-motion:reduce){.ns-orbit-rings{animation:none}}
+
+/* Inner pages = homepage island world */
+.ns-orbit{background:radial-gradient(58% 42% at 22% 20%,rgba(28,72,118,.26),transparent 72%),radial-gradient(50% 42% at 80% 18%,rgba(34,211,238,.11),transparent 68%),linear-gradient(180deg,#04040c,#070714 42%,#091322 76%,#0b1b2b)}
+.ns-orbit-island{position:absolute;pointer-events:none;opacity:.5;filter:drop-shadow(0 24px 40px rgba(0,0,0,.6));animation:nsFloatY 7s ease-in-out infinite}
+.ns-orbit-island-a{width:min(300px,38vw);left:-70px;bottom:-40px}
+.ns-orbit-island-b{width:min(240px,32vw);right:-50px;top:40px;animation-delay:-2s}
+.ns-orbit-island-c{width:min(170px,24vw);left:4%;top:70px;opacity:.35;animation-delay:-4s}
+.ns-orbit-path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.ns-orbit-island{animation:none}}

@@ -290,7 +290,7 @@ export function buildMainBar(body: HTMLElement): void {
   if (onExitRoomHandler) {
     B('home', 'العودة إلى الرئيسية', () => onExitRoomHandler?.(), { cls: 'sm' });
   }
-  body.appendChild(el('span', { class: 'nb-logo' }, ic('logo', 20) + '<b>Nagy <i>Space</i></b>'));
+  body.appendChild(el('span', { class: 'nb-logo' }, ic('logo', 20) + '<b>Nagy<i>-Space</i></b>'));
   const fn = el('input', {
     class: 'nb-fname',
     value: classroomRuntime.roomTitle || uiPrefs.fileName,

@@ -3,6 +3,7 @@ import { HashLink } from '../router';
 import { useAuth } from '../state/auth';
 import './home.css';
 import { HOME_ISLANDS } from './home-assets';
+import { BrandLogo } from '../components/BrandLogo';
 
 /*
  * Nagy Space homepage — user-approved layered island journey (2027-01-02).
@@ -526,6 +527,10 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
           <div id="ns-vignette" />
+          <div className="ns-topbar">
+            <HashLink to="/" className="ns-top-logo" aria-label="Nagy-Space"><BrandLogo size="sm" /></HashLink>
+            <HashLink to={user ? dashRoute : '/auth/login'} className="ns-top-login">{user ? dashLabel : 'تسجيل دخول'}</HashLink>
+          </div>
           <div id="ns-rail" aria-hidden="true">
             <div id="ns-fill" />
             {K.map((_, i) => (
