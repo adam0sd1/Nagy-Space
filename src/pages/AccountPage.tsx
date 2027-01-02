@@ -4,6 +4,7 @@ import { BOARD_ASSETS_BUCKET, supabase } from '../lib/supabase.js';
 import { isValidWhatsAppPhone, normalizeWhatsApp } from '../lib/whatsapp';
 import { HashLink, navigate } from '../router';
 import { useAuth } from '../state/auth';
+import { StudentFullReportBody } from '../components/StudentFullReport';
 import { OrbitShell, OrbitKicker } from '../components/OrbitShell';
 
 async function fileToAvatarWebP(file: File): Promise<Blob> {
@@ -399,6 +400,12 @@ export const AccountPage: React.FC = () => {
             </div>
           </form>
         </section>
+        {profile?.role === 'student' && (
+          <section className="nb-card p-6">
+            <h2 className="mb-4 text-lg font-extrabold text-[#F4F7FF]" style={{ fontFamily: "'Cairo', sans-serif" }}>تقريري المفصل</h2>
+            <StudentFullReportBody />
+          </section>
+        )}
       </div>
     </OrbitShell>
   );

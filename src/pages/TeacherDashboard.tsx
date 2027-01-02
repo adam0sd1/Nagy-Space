@@ -40,6 +40,7 @@ import {
   Video,
   X
 } from 'lucide-react';
+import { StudentReportButton } from '../components/StudentFullReport';
 import { AssignmentsManager } from '../components/AssignmentsManager';
 import { CouponsManager } from '../components/CouponsManager';
 import { GroupScheduleEditor } from '../components/GroupScheduleEditor';
@@ -1299,6 +1300,7 @@ const StudentsTab: React.FC<{
                   <td className="px-4 py-3 text-xs text-[#FBBF24] nb-tabular">{item.quizSummaryLabel}</td>
                   <td className="px-4 py-3 text-left">
                     <div className="flex items-center justify-end gap-1.5">
+                      <StudentReportButton studentId={item.profile.id} studentName={item.profile.full_name} />
                       <button
                         type="button"
                         onClick={() => openEditStudentModal(item.profile)}

@@ -35,6 +35,7 @@ import {
   Video,
   X
 } from 'lucide-react';
+import { StudentReportButton } from '../components/StudentFullReport';
 import { AssignmentsManager } from '../components/AssignmentsManager';
 import { GeminiKeysSettings } from '../components/GeminiKeysSettings';
 import { CouponsManager } from '../components/CouponsManager';
@@ -1652,6 +1653,7 @@ export const AdminDashboard: React.FC = () => {
                                         <span>تعليق</span>
                                       </button>
                                     )}
+                                    <StudentReportButton studentId={s.id} studentName={s.full_name} />
                                     <button
                                       type="button"
                                       disabled={isBusy}
