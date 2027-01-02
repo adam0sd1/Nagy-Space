@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { HashLink } from '../router';
 import { useAuth } from '../state/auth';
 import './home.css';
@@ -16,9 +16,20 @@ import { HOME_ISLANDS } from './home-assets';
 
 /* Camera stations follow the dashed path order in the composition:
    whiteboard -> amphitheater (live) -> Sigma -> poll -> points -> portal. */
+/* Desired zoom per station. Overview is 0.9 so the full composition
+   (including the islands' bottoms / footer of the scene) stays visible.
+   Close-ups are gentler than before: the 864x1152 island PNGs are tall,
+   so 2.85x cropped them top/bottom. FIT below caps zoom per viewport. */
 const K: Array<[number, number, number]> = [
-  [50, 50, 1], [20, 71, 2.85], [64, 79, 2.85], [84, 60, 2.85],
-  [64.7, 44.7, 3.05], [40, 50, 3.05], [29, 36, 3.05], [50, 50, 1]
+  [50, 50, 0.9], [20, 71, 1.55], [63, 77, 1.6], [84, 60, 2.35],
+  [64.7, 46.5, 2.45], [40.7, 48.7, 2.45], [29.2, 34, 2.9], [50, 50, 0.9]
+];
+/* Fraction of the world that must stay visible at each station
+   [width, height] = island size + margin, so no station crops its island
+   on any aspect ratio. */
+const FIT: Array<[number, number]> = [
+  [1.06, 1.06], [0.30, 0.68], [0.29, 0.64], [0.21, 0.45],
+  [0.205, 0.44], [0.205, 0.44], [0.17, 0.37], [1.06, 1.06]
 ];
 /* Path starts at the observatory island's exact centre: island left 7.5% +
    width/2 (12.5%) = 20; top 41.37% + height/2 (29.63% of world height,
@@ -28,12 +39,13 @@ const ORBIT_D = 'M20,39.95 C34,45.5 52,46 64,44 C76,42 84,38 84,34 C84,28.5 75,2
 interface Isl {
   src: string; left: string; top: string; width: string;
   cls: string; amp: string; dur: string; delay: string;
-  /* Camera station this island belongs to (click -> next station). */
-  station: number; label: string;
+  /* Camera station this island belongs to (click -> that station).
+     Undefined = decorative only (planet/moon), never clickable. */
+  station?: number; label: string;
 }
 const MID_ISLANDS: Isl[] = [
-  { src: HOME_ISLANDS.planet, left: '3.5%', top: '11.9%', width: '16.74%', cls: 'ns-drift', amp: '4px', dur: '18s', delay: '0s', station: 0, label: 'الكوكب' },
-  { src: HOME_ISLANDS.moon, left: '22.02%', top: '6.88%', width: '4.09%', cls: 'ns-drift', amp: '3px', dur: '16s', delay: '-4s', station: 0, label: 'القمر' },
+  { src: HOME_ISLANDS.planet, left: '3.5%', top: '11.9%', width: '16.74%', cls: 'ns-drift', amp: '4px', dur: '18s', delay: '0s', label: 'الكوكب' },
+  { src: HOME_ISLANDS.moon, left: '22.02%', top: '6.88%', width: '4.09%', cls: 'ns-drift', amp: '3px', dur: '16s', delay: '-4s', label: 'القمر' },
   { src: HOME_ISLANDS.portal, left: '22.92%', top: '18%', width: '12.5%', cls: 'ns-portal', amp: '7px', dur: '9s', delay: '0s', station: 6, label: 'البوابة' },
   { src: HOME_ISLANDS.points, left: '32.91%', top: '30.33%', width: '15.5%', cls: 'ns-float', amp: '6px', dur: '10s', delay: '-2s', station: 5, label: 'النقاط' },
   { src: HOME_ISLANDS.poll, left: '56.94%', top: '28.23%', width: '15.5%', cls: 'ns-crystal', amp: '7px', dur: '9s', delay: '-1s', station: 4, label: 'التصويت' },
@@ -46,12 +58,14 @@ const FRONT_ISLANDS: Isl[] = [
 
 const Island: React.FC<{ isl: Isl }> = ({ isl }) => (
   <div
-    className="ns-isl"
+    className={isl.station === undefined ? 'ns-isl ns-decor' : 'ns-isl'}
     data-station={isl.station}
-    role="button"
-    tabIndex={0}
-    aria-label={`جزيرة ${isl.label} — اضغط للانتقال للمحطة اللي بعدها`}
-    title="اضغط للانتقال للمحطة اللي بعدها"
+    data-src={isl.src}
+    role={isl.station === undefined ? undefined : 'button'}
+    tabIndex={isl.station === undefined ? undefined : 0}
+    aria-hidden={isl.station === undefined || undefined}
+    aria-label={isl.station === undefined ? undefined : `جزيرة ${isl.label} — اضغط للانتقال لمحطتها`}
+    title={isl.station === undefined ? undefined : `محطة ${isl.label}`}
     style={{ left: isl.left, top: isl.top, width: isl.width }}
   >
     <div className="ns-shadow" />
@@ -59,7 +73,7 @@ const Island: React.FC<{ isl: Isl }> = ({ isl }) => (
       className={`ns-floatwrap ${isl.cls}`}
       style={{ '--amp': isl.amp, animationDuration: isl.dur, animationDelay: isl.delay } as React.CSSProperties}
     >
-      <img alt="" draggable={false} src={isl.src} decoding="async" />
+      <img alt="" draggable={false} src={isl.src} decoding="async" loading="eager" />
     </div>
   </div>
 );
@@ -78,6 +92,13 @@ export const HomePage: React.FC = () => {
   const dashLabel = profile?.account_status && profile.account_status !== 'approved'
     ? 'حالة حسابي'
     : profile?.role === 'teacher' ? 'افتح مساحتك' : profile?.role === 'admin' ? 'دخول الإدارة' : 'افتح مساحتي';
+
+  /* Reload / first entry always starts at the hero overview, never at a
+     browser-restored mid-journey scroll position. */
+  useLayoutEffect(() => {
+    if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -110,14 +131,23 @@ export const HomePage: React.FC = () => {
       world.style.width = W + 'px';
       world.style.height = H + 'px';
       let s = a[2] + (b[2] - a[2]) * t;
-      if (vw < 640 && s > 1) s = 1 + (s - 1) * 1.9;
+      /* Cap zoom so the station's island always fits (no cropping),
+         whatever the viewport aspect. Interpolated need = smooth cap. */
+      const needW = FIT[i][0] + (FIT[i + 1][0] - FIT[i][0]) * t;
+      const needH = FIT[i][1] + (FIT[i + 1][1] - FIT[i][1]) * t;
+      const sFit = Math.min(vw / (W * needW), vh / (H * needH));
+      s = Math.min(s, sFit);
       const portrait = vw < vh;
       const zoomF = clamp(s - 1, 0, 1);
-      world.style.top = (portrait ? 0.3 + 0.12 * zoomF : 0.5) * vh + 'px';
+      /* Overview (s<1) shifts up a little so the scene footer / island
+         bottoms stay inside the viewport. */
+      world.style.top = (portrait ? 0.36 + 0.06 * zoomF : 0.5 - Math.max(0, 1 - s) * 0.35) * vh + 'px';
       const mx = Math.max(0, (s * W - vw) / 2);
       const my = Math.max(0, (s * H - vh) / 2);
       const cx = clamp(((50 - x) / 100) * W * s, -mx, mx);
-      const cy = clamp(((50 - y) / 100) * H * s, -my, my);
+      /* Vertical clamp is relaxed: front islands extend to/below the world
+         bottom, so the camera may look past it instead of cropping them. */
+      const cy = clamp(((50 - y) / 100) * H * s, -(my + vh * 0.2), my + vh * 0.2);
       world.style.transform = `translate(-50%,-50%) translate(${cx}px,${cy}px) scale(${s})`;
       fill.style.height = (p / (K.length - 1)) * 100 + '%';
       const cur = Math.round(p);
@@ -135,96 +165,176 @@ export const HomePage: React.FC = () => {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
 
-    /* Snap stations: one scroll gesture = one station along the path.
-       Wheel/touch/keyboard step to the adjacent fixed point; island click
-       goes to the next station; free scroll (scrollbar) settles snapped. */
+    /* Snap stations: ONE scroll gesture = ONE station, however large or
+       momentum-driven. A gesture is a burst of wheel events with <240ms
+       gaps; it may fire at most once, and only after a quiet gap can the
+       next gesture fire. Touch is handled manually (native scroll and its
+       momentum are prevented), keyboard repeats are ignored. The intended
+       station is tracked explicitly, never derived from mid-animation
+       scrollY (which used to skip stations). */
+    const stage = root.querySelector<HTMLElement>('#ns-stage')!;
     const stationY = (i: number) => {
       const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       return (clamp(i, 0, K.length - 1) / (K.length - 1)) * max;
     };
-    const currentStation = () => {
-      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      return clamp(Math.round((window.scrollY / max) * (K.length - 1)), 0, K.length - 1);
-    };
+    let station = 0;
     let animating = false;
     let animRaf = 0;
-    let lockUntil = 0;
     const goToStation = (i: number) => {
-      const target = stationY(i);
-      if (reduced) { window.scrollTo(0, target); return; }
+      station = clamp(i, 0, K.length - 1);
+      const target = stationY(station);
+      if (reduced) { window.scrollTo(0, target); render(); return; }
       cancelAnimationFrame(animRaf);
       animating = true;
+      stage.classList.add('ns-moving');
       const from = window.scrollY;
       const dist = target - from;
       const dur = 950;
       const t0 = performance.now();
-      lockUntil = t0 + dur + 250;
       const step = (now: number) => {
         const t = clamp((now - t0) / dur, 0, 1);
         window.scrollTo(0, from + dist * ease(t));
         if (t < 1) animRaf = requestAnimationFrame(step);
-        else { animating = false; render(); }
+        else { animating = false; stage.classList.remove('ns-moving'); render(); }
       };
       animRaf = requestAnimationFrame(step);
     };
     const stepStation = (dir: number) => {
-      const cur = currentStation();
-      const next = clamp(cur + dir, 0, K.length - 1);
-      if (next !== cur) goToStation(next);
+      if (animating) return;
+      const next = clamp(station + dir, 0, K.length - 1);
+      if (next !== station) goToStation(next);
     };
+    let lastWheelAt = 0;
+    let wheelAccum = 0;
+    let wheelFired = false;
     const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey) return;
-      const cur = currentStation();
-      const dir = e.deltaY > 0 ? 1 : -1;
-      if ((dir > 0 && cur >= K.length - 1) || (dir < 0 && cur <= 0)) return;
+      if (e.ctrlKey) return; /* pinch-zoom gesture: leave it alone */
       e.preventDefault();
-      if (animating || performance.now() < lockUntil || Math.abs(e.deltaY) < 4) return;
-      stepStation(dir);
+      const now = performance.now();
+      if (now - lastWheelAt > 240) { wheelAccum = 0; wheelFired = false; }
+      lastWheelAt = now;
+      if (wheelFired) return; /* momentum tail of the same gesture */
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
+      wheelAccum += e.deltaY * unit;
+      if (Math.abs(wheelAccum) < 24) return;
+      wheelFired = true; /* fires once, even if blocked by the animation */
+      stepStation(wheelAccum > 0 ? 1 : -1);
     };
     window.addEventListener('wheel', onWheel, { passive: false });
     let touchY: number | null = null;
-    const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0]?.clientY ?? null; };
-    const onTouchEnd = (e: TouchEvent) => {
+    let touchFired = false;
+    const onTouchStart = (e: TouchEvent) => {
+      touchY = e.touches[0]?.clientY ?? null;
+      touchFired = false;
+    };
+    const onTouchMoveSnap = (e: TouchEvent) => {
       if (touchY === null) return;
-      const dy = touchY - (e.changedTouches[0]?.clientY ?? touchY);
-      touchY = null;
-      if (Math.abs(dy) < 45 || animating) return;
+      e.preventDefault(); /* no native scroll / momentum to fight the snap */
+      if (touchFired) return;
+      const dy = touchY - (e.touches[0]?.clientY ?? touchY);
+      if (Math.abs(dy) < 42) return;
+      touchFired = true;
       stepStation(dy > 0 ? 1 : -1);
     };
+    const onTouchEnd = () => { touchY = null; };
     window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMoveSnap, { passive: false });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
     const onKey = (e: KeyboardEvent) => {
-      if (['ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); stepStation(1); }
-      else if (['ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); stepStation(-1); }
+      if (e.repeat) return;
+      const tgt = e.target as HTMLElement | null;
+      if (tgt && tgt.closest('a,button,input,textarea,select,[contenteditable]')) return;
+      if (['ArrowDown', 'PageDown'].includes(e.key) || (e.key === ' ' && !(tgt && tgt.closest('.ns-isl')))) {
+        e.preventDefault(); stepStation(1);
+      } else if (['ArrowUp', 'PageUp'].includes(e.key)) {
+        e.preventDefault(); stepStation(-1);
+      } else if (e.key === 'Home') { e.preventDefault(); goToStation(0); }
+      else if (e.key === 'End') { e.preventDefault(); goToStation(K.length - 1); }
     };
     window.addEventListener('keydown', onKey);
-    /* Click any island -> next station after it (wraps to overview). */
-    const islandEls = Array.from(root.querySelectorAll<HTMLElement>('.ns-isl'));
-    const onIslandClick = (e: Event) => {
-      const el = e.currentTarget as HTMLElement;
-      const st = parseInt(el.dataset.station || '0', 10);
-      const base = Math.max(st, currentStation());
-      goToStation(base >= K.length - 1 ? 0 : base + 1);
+
+    /* Preload every island image and build a small alpha map per image.
+       Islands fade in together once decoded (no pop-in), and the alpha
+       maps give pixel-tight hitboxes: clicks on transparent sky do
+       nothing, clicks land on the island actually under the pointer. */
+    const islandEls = Array.from(root.querySelectorAll<HTMLElement>('.ns-isl[data-station]'));
+    const alphaMaps = new Map<string, { w: number; h: number; data: Uint8ClampedArray }>();
+    let readyShown = false;
+    const showReady = () => {
+      if (readyShown) return;
+      readyShown = true;
+      root.classList.add('ns-ready');
     };
+    const readyTimer = window.setTimeout(showReady, 2200);
+    const preloads = Object.values(HOME_ISLANDS).map((src) => new Promise<void>((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, 216 / img.naturalWidth);
+          const w = Math.max(1, Math.round(img.naturalWidth * scale));
+          const h = Math.max(1, Math.round(img.naturalHeight * scale));
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const cctx = c.getContext('2d', { willReadFrequently: true });
+          if (cctx) {
+            cctx.drawImage(img, 0, 0, w, h);
+            alphaMaps.set(src, { w, h, data: cctx.getImageData(0, 0, w, h).data });
+          }
+        } catch { /* alpha map is an enhancement; rect fallback below */ }
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = src;
+      if (img.decode) img.decode().catch(() => undefined);
+    }));
+    Promise.all(preloads).then(() => { window.clearTimeout(readyTimer); showReady(); });
+
+    const islandAtPoint = (clientX: number, clientY: number): HTMLElement | null => {
+      /* Front layer is later in the DOM, so test in reverse paint order. */
+      for (let n = islandEls.length - 1; n >= 0; n--) {
+        const el = islandEls[n];
+        const img = el.querySelector('img');
+        const r = (img || el).getBoundingClientRect();
+        if (clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) continue;
+        const map = alphaMaps.get(el.dataset.src || '');
+        if (!map) return el; /* not loaded yet: rectangle fallback */
+        const px = clamp(Math.floor(((clientX - r.left) / r.width) * map.w), 0, map.w - 1);
+        const py = clamp(Math.floor(((clientY - r.top) / r.height) * map.h), 0, map.h - 1);
+        if (map.data[(py * map.w + px) * 4 + 3] > 24) return el;
+        /* transparent sky inside this rect: keep looking underneath */
+      }
+      return null;
+    };
+    /* Click an island -> go to THAT island's station. Planet/moon are
+       decorative (no data-station) and never clickable. */
+    const onStageClick = (e: MouseEvent) => {
+      const tgt = e.target as HTMLElement | null;
+      if (tgt && tgt.closest('a,button')) return;
+      const el = islandAtPoint(e.clientX, e.clientY);
+      if (!el) return;
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      goToStation(parseInt(el.dataset.station || '0', 10));
+    };
+    stage.addEventListener('click', onStageClick);
+    let hoverRaf = 0;
+    const onHoverMove = (e: PointerEvent) => {
+      if (hoverRaf) return;
+      const { clientX, clientY } = e;
+      hoverRaf = requestAnimationFrame(() => {
+        hoverRaf = 0;
+        stage.style.cursor = islandAtPoint(clientX, clientY) ? 'pointer' : '';
+      });
+    };
+    stage.addEventListener('pointermove', onHoverMove, { passive: true });
     const onIslandKey = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') onIslandClick(e);
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      e.stopPropagation();
+      const el = e.currentTarget as HTMLElement;
+      goToStation(parseInt(el.dataset.station || '0', 10));
     };
-    islandEls.forEach((el) => {
-      el.addEventListener('click', onIslandClick);
-      el.addEventListener('keydown', onIslandKey);
-    });
-    /* Settle-snap after free scrolling (scrollbar drag etc.). */
-    let settleTimer = 0;
-    const onScrollSettle = () => {
-      window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(() => {
-        if (animating) return;
-        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        const p = (window.scrollY / max) * (K.length - 1);
-        if (Math.abs(p - Math.round(p)) > 0.06) goToStation(Math.round(p));
-      }, 220);
-    };
-    window.addEventListener('scroll', onScrollSettle, { passive: true });
+    islandEls.forEach((el) => el.addEventListener('keydown', onIslandKey));
     window.addEventListener('resize', render);
     render();
 
@@ -347,16 +457,17 @@ export const HomePage: React.FC = () => {
     return () => {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(animRaf);
-      window.clearTimeout(settleTimer);
+      window.clearTimeout(readyTimer);
+      cancelAnimationFrame(hoverRaf);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMoveSnap);
       window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', onScrollSettle);
-      islandEls.forEach((el) => {
-        el.removeEventListener('click', onIslandClick);
-        el.removeEventListener('keydown', onIslandKey);
-      });
+      stage.removeEventListener('click', onStageClick);
+      stage.removeEventListener('pointermove', onHoverMove);
+      islandEls.forEach((el) => el.removeEventListener('keydown', onIslandKey));
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', render);
       window.removeEventListener('resize', sizeStars);
@@ -463,7 +574,7 @@ export const HomePage: React.FC = () => {
             <p>سبورة، لايف، سيجما، تصويت، نقاط… وبوابة واحدة للدخول.</p>
             {ctaRow('ابدأ رحلتك')}
           </div>
-          <div id="ns-hint">اسكرول واحد = محطة واحدة · أو اضغط على أي جزيرة عشان تروح للي بعدها ↓</div>
+          <div id="ns-hint">اسكرول واحد = محطة واحدة · أو اضغط على أي جزيرة عشان تروح لمحطتها ↓</div>
         </div>
       </div>
     </div>
