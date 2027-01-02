@@ -39,6 +39,7 @@ interface PendingJoinRequest {
   name?: string | null;
   subject?: string | null;
   teacherName?: string | null;
+  teacherWhatsApp?: string | null;
   createdAt?: string | null;
 }
 
@@ -120,7 +121,25 @@ const MyGroupsSection: React.FC = () => {
     const myGroups = (memRows || []).map(parseMembership).filter((g) => g.groupId);
     setMemberships(myGroups);
 
-    // Own pending join requests only.
+    // Own pending join requests only, with teacher WhatsApp for the ready
+    // message (copy + send). RPC first; table query as fallback.
+    const { data: rpcPending, error: rpcPendingError } = await supabase.rpc(
+      'get_my_pending_join_requests'
+    );
+    if (!rpcPendingError && Array.isArray(rpcPending)) {
+      setPending(
+        rpcPending.map((r: any) => ({
+          groupId: String(r.group_id || ''),
+          name: r.group_name ?? null,
+          subject: r.subject ?? null,
+          teacherName: r.teacher_name ?? null,
+          teacherWhatsApp: r.teacher_whatsapp ?? null,
+          createdAt: r.created_at ?? null
+        })).filter((r: PendingJoinRequest) => r.groupId)
+      );
+      setLoading(false);
+      return myGroups;
+    }
     let reqRows: any[] = [];
     const richReq = await supabase
       .from('student_join_requests')
@@ -280,14 +299,21 @@ const MyGroupsSection: React.FC = () => {
           <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#FBBF24]">
             <Clock className="h-4 w-4" /> طلبات مستنية الموافقة
           </h3>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="space-y-2.5">
             {pending.map((r) => (
-              <div key={r.groupId} className="rounded-lg border border-[#FBBF24]/25 bg-[#FBBF24]/[0.06] p-3.5 space-y-1.5">
+              <div key={r.groupId} className="rounded-lg border border-[#FBBF24]/25 bg-[#FBBF24]/[0.06] p-3.5 space-y-2.5">
                 <div className="font-bold text-[#F4F7FF]">
                   {r.name ? `${r.name}${r.subject ? ` · ${r.subject}` : ''}` : 'طلب انضمام لمجموعة'}
                 </div>
                 {r.teacherName && <div className="text-sm text-[#C9D6F5]">{r.teacherName}</div>}
-                <div className="text-sm text-[#FBBF24]">طلبك مستني موافقة المستر</div>
+                <div className="text-sm text-[#FBBF24]">حسابك/طلبك في انتظار مراجعة المستر</div>
+                <TeacherWhatsAppMessage
+                  teacherName={r.teacherName || 'المستر'}
+                  teacherWhatsApp={r.teacherWhatsApp}
+                  studentName={profile?.full_name || 'طالب'}
+                  studentEmail={profile?.email || user?.email || ''}
+                  groupName={r.name || 'المجموعة'}
+                />
               </div>
             ))}
           </div>

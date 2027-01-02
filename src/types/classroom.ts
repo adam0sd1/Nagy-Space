@@ -18,6 +18,7 @@ export interface ProfileRow {
   whatsapp_phone: string | null;
   auto_approve_students: boolean;
   rejection_reason: string | null;
+  pending_review_kind?: 'private_student' | 'teacher' | null;
   approved_by: string | null;
   approved_at: string | null;
   created_at: string;

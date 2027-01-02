@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
-  Copy,
   Download,
   Eye,
   FileCode2,
@@ -15,7 +14,6 @@ import {
   KeyRound,
   Lock,
   LogIn,
-  MessageCircle,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -53,7 +51,7 @@ import {
 import { supabase } from '../lib/supabase.js';
 import { levelTitle, localTitles, normalizeTitles } from '../lib/gamification.js';
 import { levelFor } from '../components/RoomPoints';
-import { buildTeacherWhatsAppMessage, buildWhatsAppUrl } from '../lib/whatsapp';
+import { TeacherWhatsAppMessage } from '../components/TeacherWhatsAppMessage';
 import { navigate } from '../router';
 import { translateSupabaseAuthError, useAuth } from '../state/auth';
 import type {
@@ -1510,19 +1508,13 @@ export const StudentDashboard: React.FC = () => {
                           const teacherInfo = dirEntry?.teacher || directoryByTeacherId.get(req.teacher_id);
                           const groupName = dirEntry?.group.name || 'مجموعة دراسية';
                           const teacherName = teacherInfo?.full_name || 'المعلم';
-                          const msg = buildTeacherWhatsAppMessage({
-                            teacherName,
-                            studentName: profile?.full_name || 'طالب',
-                            studentEmail: profile?.email || user?.email || '',
-                            groupName
-                          });
-                          const waUrl = buildWhatsAppUrl(teacherInfo?.whatsapp_phone, msg);
 
                           return (
                             <div
                               key={req.id}
-                              className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#050A18] p-3.5 sm:flex-row sm:items-center"
+                              className="space-y-3 rounded-xl border border-white/[0.08] bg-[#050A18] p-3.5"
                             >
+                            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                               <div className="space-y-1 min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="text-sm font-bold text-[#F4F7FF]">{groupName}</span>
@@ -1543,37 +1535,26 @@ export const StudentDashboard: React.FC = () => {
                               </div>
 
                               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                                {req.status === 'pending' && waUrl && (
-                                  <a
-                                    href={waUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#25D366] px-3 text-xs font-bold text-[#062413] no-underline hover:brightness-105"
-                                  >
-                                    <MessageCircle className="h-3.5 w-3.5" />
-                                    <span>واتساب للتأكيد</span>
-                                  </a>
-                                )}
-                                {req.status === 'pending' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => void copyToClipboard(msg, 'تم نسخ رسالة التأكيد')}
-                                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#0A1226] px-2.5 text-xs text-[#F4F7FF] cursor-pointer"
-                                  >
-                                    <Copy className="h-3 w-3 text-[#2E7CF6]" />
-                                    <span>نسخ الرسالة</span>
-                                  </button>
-                                )}
                                 <button
                                   type="button"
                                   disabled={busyCancelReqId === req.id}
                                   onClick={() => void handleCancelPendingRequest(req.id)}
-                                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#FB7185]/30 bg-[#FB7185]/10 px-2.5 text-xs font-semibold text-[#FB7185] hover:bg-[#FB7185]/20 disabled:opacity-50 cursor-pointer"
+                                  className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[#FB7185]/30 bg-[#FB7185]/10 px-3 text-xs font-semibold text-[#FB7185] hover:bg-[#FB7185]/20 disabled:opacity-50 cursor-pointer"
                                 >
-                                  <Trash2 className="h-3 w-3" />
+                                  <Trash2 className="h-3.5 w-3.5" />
                                   <span>{req.status === 'pending' ? 'إلغاء الطلب' : 'إزالة'}</span>
                                 </button>
                               </div>
+                            </div>
+                            {req.status === 'pending' && (
+                              <TeacherWhatsAppMessage
+                                teacherName={teacherName}
+                                teacherWhatsApp={teacherInfo?.whatsapp_phone}
+                                studentName={profile?.full_name || 'طالب'}
+                                studentEmail={profile?.email || user?.email || ''}
+                                groupName={groupName}
+                              />
+                            )}
                             </div>
                           );
                         })}

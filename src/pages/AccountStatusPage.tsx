@@ -16,7 +16,7 @@ import {
 import { toast } from '../core/dom';
 import { formatGroupPricingSummary, formatGroupScheduleSlots } from '../lib/classroom-helpers';
 import { supabase } from '../lib/supabase.js';
-import { isValidWhatsAppPhone, normalizeWhatsApp } from '../lib/whatsapp';
+import { buildAdminWhatsAppMessage, isValidWhatsAppPhone, normalizeWhatsApp } from '../lib/whatsapp';
 import { TeacherWhatsAppMessage } from '../components/TeacherWhatsAppMessage';
 import { navigate } from '../router';
 import { useAuth } from '../state/auth';
@@ -35,6 +35,11 @@ export const AccountStatusPage: React.FC = () => {
 
   const [detailsLoading, setDetailsLoading] = useState(true);
   const [joinRequest, setJoinRequest] = useState<PendingRequestDetails | null>(null);
+  const [adminContact, setAdminContact] = useState<{
+    adminName: string | null;
+    adminWhatsApp: string | null;
+    pendingReviewKind: string | null;
+  } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   // First-time OAuth / incomplete student onboarding state
@@ -70,6 +75,17 @@ export const AccountStatusPage: React.FC = () => {
         setJoinRequest(data as PendingRequestDetails);
       } else {
         setJoinRequest(null);
+      }
+      // Admin WhatsApp for pending cases with no teacher (teacher awaiting
+      // review / private student). Tolerant until the migration is run.
+      const { data: contact } = await supabase.rpc('get_pending_review_contact');
+      if (contact && typeof contact === 'object') {
+        const c = contact as Record<string, any>;
+        setAdminContact({
+          adminName: c.admin_name ? String(c.admin_name) : null,
+          adminWhatsApp: c.admin_whatsapp ? String(c.admin_whatsapp) : null,
+          pendingReviewKind: c.pending_review_kind ? String(c.pending_review_kind) : null
+        });
       }
     } catch {
       setJoinRequest(null);
@@ -238,6 +254,26 @@ export const AccountStatusPage: React.FC = () => {
   }
 
   const normalizedPreview = normalizeWhatsApp(whatsappInput);
+  const isPrivatePending =
+    privateSubmitted ||
+    profile.pending_review_kind === 'private_student' ||
+    adminContact?.pendingReviewKind === 'private_student';
+  const adminWhatsAppMessage = (senderRole: 'teacher' | 'student') => (
+    <TeacherWhatsAppMessage
+      teacherName={adminContact?.adminName || 'إدارة Nagy Space'}
+      teacherWhatsApp={adminContact?.adminWhatsApp}
+      studentName={profile.full_name}
+      studentEmail={profile.email || user.email || ''}
+      groupName=""
+      recipientLabel="الإدارة"
+      message={buildAdminWhatsAppMessage({
+        adminName: adminContact?.adminName,
+        senderName: profile.full_name,
+        senderEmail: profile.email || user.email || '',
+        senderRole
+      })}
+    />
+  );
   const isRejectedOrSuspended =
     profile.account_status === 'rejected' || profile.account_status === 'suspended';
 
@@ -354,6 +390,8 @@ export const AccountStatusPage: React.FC = () => {
               )}
             </div>
 
+            {adminWhatsAppMessage('teacher')}
+
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
                 type="button"
@@ -402,6 +440,8 @@ export const AccountStatusPage: React.FC = () => {
                     اختر دورك، ولو إنت طالب اكتب كود المجموعة اللي المستر ادّاهولك — مش هتختار مدرس من قائمة.
                   </p>
                 </div>
+
+                {isPrivatePending && adminWhatsAppMessage('student')}
 
                 {onboardError && (
                   <div className="flex items-start gap-2 rounded-xl border border-[#FB7185]/30 bg-[#FB7185]/10 p-3.5 text-sm leading-relaxed text-[#FB7185]">
@@ -655,6 +695,7 @@ export const AccountStatusPage: React.FC = () => {
                   </div>
                 </div>
 
+                {joinRequest.status === 'pending' && (
                 <TeacherWhatsAppMessage
                   teacherName={joinRequest.teacher_name}
                   teacherWhatsApp={joinRequest.teacher_whatsapp}
@@ -662,6 +703,7 @@ export const AccountStatusPage: React.FC = () => {
                   studentEmail={profile.email || user.email || ''}
                   groupName={joinRequest.group_name}
                 />
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/[0.07] pt-4">
                   <button
