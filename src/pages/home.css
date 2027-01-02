@@ -34,16 +34,18 @@ html:has(.ns-home)::-webkit-scrollbar,html:has(.ns-home) body::-webkit-scrollbar
 @keyframes nsShadowPulse{0%,100%{transform:scaleX(1);opacity:.85}50%{transform:scaleX(.82);opacity:.5}}
 @keyframes nsFloatY{0%,100%{transform:translateY(0) rotate(-.2deg)}50%{transform:translateY(calc(var(--amp)*-1)) rotate(.2deg)}}
 @keyframes nsDriftXY{0%,100%{transform:translate(0,0)}50%{transform:translate(4px,calc(var(--amp)*-1))}}
-@keyframes nsPortalPulse{0%,100%{transform:translateY(0) scale(1);filter:drop-shadow(0 0 16px rgba(163,230,53,.35)) brightness(1)}
- 50%{transform:translateY(calc(var(--amp)*-1)) scale(1.01);filter:drop-shadow(0 0 44px rgba(34,211,238,.7)) brightness(1.12)}}
-@keyframes nsCrystalPulse{0%,100%{transform:translateY(0);filter:brightness(1) drop-shadow(0 0 6px rgba(34,211,238,.3))}
- 50%{transform:translateY(calc(var(--amp)*-1));filter:brightness(1.22) drop-shadow(0 0 24px rgba(34,211,238,.75))}}
 @keyframes nsSigmaBob{0%,100%{transform:translateY(0) rotate(-.25deg)}50%{transform:translateY(calc(var(--amp)*-1)) rotate(.25deg)}}
 .ns-float{animation:nsFloatY ease-in-out infinite}
 .ns-drift{animation:nsDriftXY ease-in-out infinite}
-.ns-portal{animation:nsPortalPulse ease-in-out infinite}
-.ns-crystal{animation:nsCrystalPulse ease-in-out infinite}
 .ns-sigma{animation:nsSigmaBob ease-in-out infinite}
+/* No permanent glow on any island (poll/portal included — they float
+   like the rest). Glow appears only behind the island under the mouse
+   (.ns-hover, set from the pixel-tight alpha hit-test in HomePage) or
+   keyboard focus. The float animations animate transform only, so the
+   filter transition below is not overridden by them. */
+.ns-isl .ns-floatwrap{transition:filter .25s ease}
+.ns-isl.ns-hover .ns-floatwrap,.ns-isl:focus-visible .ns-floatwrap{
+ filter:drop-shadow(0 0 18px rgba(163,230,53,.55)) drop-shadow(0 0 42px rgba(34,211,238,.45)) brightness(1.08)}
 #ns-orbit{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #ns-orbitPath{fill:none;stroke:rgba(163,230,53,.6);stroke-width:.3;stroke-dasharray:1.5 1.1;stroke-linecap:round;animation:nsDashMove 24s linear infinite}
 @keyframes nsDashMove{to{stroke-dashoffset:-52}}

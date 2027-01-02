@@ -47,9 +47,9 @@ interface Isl {
 const MID_ISLANDS: Isl[] = [
   { src: HOME_ISLANDS.planet, left: '3.5%', top: '11.9%', width: '16.74%', cls: 'ns-drift', amp: '4px', dur: '18s', delay: '0s', label: 'الكوكب' },
   { src: HOME_ISLANDS.moon, left: '22.02%', top: '6.88%', width: '4.09%', cls: 'ns-drift', amp: '3px', dur: '16s', delay: '-4s', label: 'القمر' },
-  { src: HOME_ISLANDS.portal, left: '22.92%', top: '18%', width: '12.5%', cls: 'ns-portal', amp: '7px', dur: '9s', delay: '0s', station: 6, label: 'البوابة' },
+  { src: HOME_ISLANDS.portal, left: '22.92%', top: '18%', width: '12.5%', cls: 'ns-float', amp: '7px', dur: '9s', delay: '0s', station: 6, label: 'البوابة' },
   { src: HOME_ISLANDS.points, left: '32.91%', top: '30.33%', width: '15.5%', cls: 'ns-float', amp: '6px', dur: '10s', delay: '-2s', station: 5, label: 'النقاط' },
-  { src: HOME_ISLANDS.poll, left: '56.94%', top: '28.23%', width: '15.5%', cls: 'ns-crystal', amp: '7px', dur: '9s', delay: '-1s', station: 4, label: 'التصويت' },
+  { src: HOME_ISLANDS.poll, left: '56.94%', top: '28.23%', width: '15.5%', cls: 'ns-float', amp: '7px', dur: '9s', delay: '-1s', station: 4, label: 'التصويت' },
   { src: HOME_ISLANDS.sigma, left: '76.26%', top: '41.14%', width: '16%', cls: 'ns-sigma', amp: '8px', dur: '7s', delay: '-3s', station: 3, label: 'سيجما' }
 ];
 const FRONT_ISLANDS: Isl[] = [
@@ -307,6 +307,17 @@ export const HomePage: React.FC = () => {
       }
       return null;
     };
+    /* Hover glow: only the island actually under the mouse (pixel-tight
+       alpha test, so transparent sky inside its rect does not glow)
+       gets .ns-hover; every other island stays unlit. Mouse only —
+       touch drags should not leave a glow behind. */
+    let hovered: HTMLElement | null = null;
+    const setHovered = (el: HTMLElement | null) => {
+      if (hovered === el) return;
+      hovered?.classList.remove('ns-hover');
+      hovered = el;
+      hovered?.classList.add('ns-hover');
+    };
     /* Click an island -> go to THAT island's station. Planet/moon are
        decorative (no data-station) and never clickable. */
     const onStageClick = (e: MouseEvent) => {
@@ -314,6 +325,7 @@ export const HomePage: React.FC = () => {
       if (tgt && tgt.closest('a,button')) return;
       const el = islandAtPoint(e.clientX, e.clientY);
       if (!el) return;
+      setHovered(null); /* camera is about to move; don't leave glow behind */
       (document.activeElement as HTMLElement | null)?.blur?.();
       goToStation(parseInt(el.dataset.station || '0', 10));
     };
@@ -321,13 +333,17 @@ export const HomePage: React.FC = () => {
     let hoverRaf = 0;
     const onHoverMove = (e: PointerEvent) => {
       if (hoverRaf) return;
-      const { clientX, clientY } = e;
+      const { clientX, clientY, pointerType } = e;
       hoverRaf = requestAnimationFrame(() => {
         hoverRaf = 0;
-        stage.style.cursor = islandAtPoint(clientX, clientY) ? 'pointer' : '';
+        const el = islandAtPoint(clientX, clientY);
+        stage.style.cursor = el ? 'pointer' : '';
+        setHovered(pointerType === 'mouse' ? el : null);
       });
     };
+    const onHoverLeave = () => { setHovered(null); stage.style.cursor = ''; };
     stage.addEventListener('pointermove', onHoverMove, { passive: true });
+    stage.addEventListener('pointerleave', onHoverLeave);
     const onIslandKey = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
@@ -468,6 +484,8 @@ export const HomePage: React.FC = () => {
       window.removeEventListener('keydown', onKey);
       stage.removeEventListener('click', onStageClick);
       stage.removeEventListener('pointermove', onHoverMove);
+      stage.removeEventListener('pointerleave', onHoverLeave);
+      setHovered(null);
       islandEls.forEach((el) => el.removeEventListener('keydown', onIslandKey));
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', render);
