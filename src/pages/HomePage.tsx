@@ -18,12 +18,12 @@ import { HOME_ISLANDS } from './home-assets';
    whiteboard -> amphitheater (live) -> Sigma -> poll -> points -> portal. */
 const K: Array<[number, number, number]> = [
   [50, 50, 1], [20, 71, 2.85], [64, 79, 2.85], [84, 60, 2.85],
-  [62.7, 46.4, 3.05], [40, 50, 3.05], [29, 36, 3.05], [50, 50, 1]
+  [64.7, 44.7, 3.05], [40, 50, 3.05], [29, 36, 3.05], [50, 50, 1]
 ];
 /* Path starts at the observatory island's exact centre: island left 2.4% +
    width/2 (17.6%) = 20; top 45.5% + height/2 (25.5% of world height) =
    71% -> 39.95 in the 56.25-tall viewBox. */
-const ORBIT_D = 'M20,39.95 C34,45.5 52,46 64,44 C76,42 84,38 84,34 C84,29 74,25 63,26 C52,27 44,28 40,28 C34,28 29,24 29,20';
+const ORBIT_D = 'M20,39.95 C34,45.5 52,46 64,44 C76,42 84,38 84,34 C84,28.5 75,24.2 64.7,25.1 C54,26 44,28 40,28 C34,28 29,24 29,20';
 
 interface Isl {
   src: string; left: string; top: string; width: string;
@@ -34,7 +34,7 @@ const MID_ISLANDS: Isl[] = [
   { src: HOME_ISLANDS.moon, left: '22.02%', top: '6.88%', width: '4.09%', cls: 'ns-drift', amp: '3px', dur: '16s', delay: '-4s' },
   { src: HOME_ISLANDS.portal, left: '22.1%', top: '18.92%', width: '14.14%', cls: 'ns-portal', amp: '7px', dur: '9s', delay: '0s' },
   { src: HOME_ISLANDS.points, left: '31.62%', top: '29.76%', width: '18.08%', cls: 'ns-float', amp: '6px', dur: '10s', delay: '-2s' },
-  { src: HOME_ISLANDS.poll, left: '53.5%', top: '28.5%', width: '18.38%', cls: 'ns-crystal', amp: '7px', dur: '9s', delay: '-1s' },
+  { src: HOME_ISLANDS.poll, left: '55.5%', top: '26.8%', width: '18.38%', cls: 'ns-crystal', amp: '7px', dur: '9s', delay: '-1s' },
   { src: HOME_ISLANDS.sigma, left: '74.85%', top: '42.06%', width: '18.82%', cls: 'ns-sigma', amp: '8px', dur: '7s', delay: '-3s' }
 ];
 const FRONT_ISLANDS: Isl[] = [
