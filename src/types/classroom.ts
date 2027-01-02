@@ -39,6 +39,7 @@ export interface RegistrationGroupOption {
   price?: number;
   per_session_price?: number;
   bundle_sessions_count?: number;
+  bundle_duration_months?: number | null;
   allow_bundle_payment?: boolean;
   allow_per_session_payment?: boolean;
   requires_coupon?: boolean;
@@ -100,6 +101,7 @@ export interface GroupRow {
   price?: number;
   per_session_price?: number;
   bundle_sessions_count?: number;
+  bundle_duration_months?: number | null;
   allow_bundle_payment?: boolean;
   allow_per_session_payment?: boolean;
   requires_coupon?: boolean;

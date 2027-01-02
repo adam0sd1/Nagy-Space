@@ -1604,6 +1604,7 @@ interface GroupFormState {
   price: string;
   perSessionPrice: string;
   bundleSessionsCount: string;
+  bundleDurationMonths: string;
   allowBundlePayment: boolean;
   allowPerSessionPayment: boolean;
   requiresCoupon: boolean;
@@ -1624,6 +1625,7 @@ const EMPTY_GROUP_FORM: GroupFormState = {
   price: '0',
   perSessionPrice: '0',
   bundleSessionsCount: '4',
+  bundleDurationMonths: '0',
   allowBundlePayment: true,
   allowPerSessionPayment: true,
   requiresCoupon: false,
@@ -1700,6 +1702,7 @@ const GroupsTab: React.FC<{
         price: priceNum,
         per_session_price: perSessionPriceNum,
         bundle_sessions_count: bundleCountNum,
+        bundle_duration_months: Math.max(0, Math.min(36, Number(form.bundleDurationMonths) || 0)) || null,
         allow_bundle_payment: form.allowBundlePayment,
         allow_per_session_payment: form.allowPerSessionPayment,
         requires_coupon: form.requiresCoupon
@@ -1800,6 +1803,7 @@ const GroupsTab: React.FC<{
       price: String(group.price ?? 0),
       perSessionPrice: String(group.per_session_price ?? 0),
       bundleSessionsCount: String(group.bundle_sessions_count ?? 4),
+      bundleDurationMonths: String(group.bundle_duration_months ?? 0),
       allowBundlePayment: group.allow_bundle_payment !== false,
       allowPerSessionPayment: group.allow_per_session_payment !== false,
       requiresCoupon: Boolean(group.requires_coupon),
@@ -1985,6 +1989,10 @@ const GroupsTab: React.FC<{
                 onChangeBundleSessionsCount={(bundleSessionsCount) =>
                   setCreateForm((p) => ({ ...p, bundleSessionsCount }))
                 }
+                bundleDurationMonths={createForm.bundleDurationMonths}
+                onChangeBundleDurationMonths={(bundleDurationMonths) =>
+                  setCreateForm((p) => ({ ...p, bundleDurationMonths }))
+                }
                 allowBundlePayment={createForm.allowBundlePayment}
                 onChangeAllowBundlePayment={(allowBundlePayment) =>
                   setCreateForm((p) => ({ ...p, allowBundlePayment }))
@@ -2022,8 +2030,8 @@ const GroupsTab: React.FC<{
                     className="h-9 w-full rounded-lg border border-white/10 bg-[#0A1226] px-2.5 text-xs text-[#F4F7FF] focus:border-[#2E7CF6] focus:outline-none"
                   >
                     <option value="default">حسب إعداد المعلم العام</option>
-                    <option value="auto">قبول تلقائي لهذه المجموعة</option>
-                    <option value="manual">مراجعة يدوية لهذه المجموعة</option>
+                    <option value="auto">أي طالب يشترك مباشرة</option>
+                    <option value="manual">لازم أراجع الطالب وأوافق الأول</option>
                   </select>
                 </div>
                 <div className="flex items-end">
@@ -2409,6 +2417,10 @@ const GroupsTab: React.FC<{
               bundleSessionsCount={editModal.bundleSessionsCount}
               onChangeBundleSessionsCount={(bundleSessionsCount) =>
                 setEditModal({ ...editModal, bundleSessionsCount })
+              }
+              bundleDurationMonths={editModal.bundleDurationMonths}
+              onChangeBundleDurationMonths={(bundleDurationMonths) =>
+                setEditModal({ ...editModal, bundleDurationMonths })
               }
               allowBundlePayment={editModal.allowBundlePayment}
               onChangeAllowBundlePayment={(allowBundlePayment) =>

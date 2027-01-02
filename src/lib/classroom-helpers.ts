@@ -100,11 +100,13 @@ export function getEffectiveGroupPaymentModes(
   group?: Partial<
     Pick<
       GroupRow | RegistrationGroupOption,
-      'price' | 'per_session_price' | 'bundle_sessions_count' | 'allow_bundle_payment' | 'allow_per_session_payment' | 'requires_coupon'
+      'price' | 'per_session_price' | 'bundle_sessions_count' | 'bundle_duration_months' | 'allow_bundle_payment' | 'allow_per_session_payment' | 'requires_coupon'
     >
   > | null
 ): {
   bundleCount: number;
+  bundleDurationMonths: number;
+  isFree: boolean;
   bundlePrice: number;
   perSessionPrice: number;
   allowBundle: boolean;
@@ -112,6 +114,7 @@ export function getEffectiveGroupPaymentModes(
   showPaymentChoice: boolean;
 } {
   const bundleCount = Math.max(1, Number(group?.bundle_sessions_count) || 4);
+  const bundleDurationMonths = Math.max(0, Math.min(36, Number(group?.bundle_duration_months) || 0));
   const bundlePrice = Math.max(0, Number(group?.price) || 0);
   const perSessionPrice = Math.max(0, Number(group?.per_session_price) || 0);
   const allowBundle = group?.allow_bundle_payment !== false;
@@ -120,6 +123,8 @@ export function getEffectiveGroupPaymentModes(
     Boolean(group?.requires_coupon) || bundlePrice > 0 || perSessionPrice > 0;
   return {
     bundleCount,
+    bundleDurationMonths,
+    isFree: bundlePrice === 0 && perSessionPrice === 0 && !group?.requires_coupon,
     bundlePrice,
     perSessionPrice,
     allowBundle,
@@ -132,29 +137,25 @@ export function formatGroupPricingSummary(
   group?: Partial<
     Pick<
       GroupRow | RegistrationGroupOption,
-      'price' | 'per_session_price' | 'bundle_sessions_count' | 'allow_bundle_payment' | 'allow_per_session_payment' | 'requires_coupon'
+      'price' | 'per_session_price' | 'bundle_sessions_count' | 'bundle_duration_months' | 'allow_bundle_payment' | 'allow_per_session_payment' | 'requires_coupon'
     >
   > | null
 ): string {
   if (!group) return '';
-  const { bundleCount, bundlePrice, perSessionPrice, allowBundle, allowPerSession, showPaymentChoice } =
+  const { bundleCount, bundleDurationMonths, isFree, bundlePrice, perSessionPrice, allowBundle, allowPerSession, showPaymentChoice } =
     getEffectiveGroupPaymentModes(group);
+  if (isFree) return 'مجموعة مجانية';
   if (!showPaymentChoice) return '';
 
   const parts: string[] = [];
-  if (allowBundle) {
-    parts.push(
-      bundlePrice > 0
-        ? `باقة ${bundleCount} حصص: ${bundlePrice} ج.م`
-        : `باقة ${bundleCount} حصص`
-    );
+  if (allowBundle && bundlePrice > 0) {
+    const duration = bundleDurationMonths > 0
+      ? ` لمدة ${bundleDurationMonths === 1 ? 'شهر' : bundleDurationMonths === 2 ? 'شهرين' : `${bundleDurationMonths} شهور`}`
+      : '';
+    parts.push(`باقة ${bundleCount} حصص${duration}: ${bundlePrice} ج.م`);
   }
-  if (allowPerSession) {
-    parts.push(
-      perSessionPrice > 0
-        ? `حصة بحصة: ${perSessionPrice} ج.م/حصة`
-        : 'متاح حصة بحصة'
-    );
+  if (allowPerSession && perSessionPrice > 0) {
+    parts.push(`حصة بحصة: ${perSessionPrice} ج.م/حصة`);
   }
   if (group.requires_coupon) parts.push('بكوبون اشتراك');
   return parts.join(' · ');

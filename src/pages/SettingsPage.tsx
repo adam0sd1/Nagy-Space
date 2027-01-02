@@ -11,6 +11,7 @@ import {
 import { getMediaPrefs, saveMediaPrefs } from '../core/storage';
 import { OrbitShell, OrbitKicker } from '../components/OrbitShell';
 import { GeminiKeysSettings } from '../components/GeminiKeysSettings';
+import { TeacherWhatsAppMessage } from '../components/TeacherWhatsAppMessage';
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../state/auth';
 import {
@@ -83,6 +84,7 @@ const MyGroupsSection: React.FC = () => {
   const [joining, setJoining] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [readyWhatsApp, setReadyWhatsApp] = useState<{teacherName:string;teacherWhatsApp:string|null;groupName:string}|null>(null);
 
   const load = useCallback(async (): Promise<MyGroup[]> => {
     if (!supabase || !user) { setLoading(false); return []; }
@@ -150,15 +152,17 @@ const MyGroupsSection: React.FC = () => {
     e.preventDefault();
     if (!supabase || joining) return;
     const clean = code.trim().toUpperCase().replace(/\s+/g, '');
-    setMsg(''); setErr('');
+    setMsg(''); setErr(''); setReadyWhatsApp(null);
     if (!clean) { setErr('اكتب كود المجموعة الأول، الكود بيجيلك من المستر.'); return; }
     const alreadyIds = new Set(memberships.map((g) => g.groupId));
     // Schedule-conflict warning before joining (continue/cancel). The target
     // group's schedule comes from validate_group_code (schedule fields added
     // by migration-conflicts-attendance.sql; tolerant if not yet applied).
+    let validated: any = null;
     try {
       const { data: vData } = await supabase.rpc('validate_group_code', { p_invite_code: clean });
       const vRow: any = Array.isArray(vData) ? vData[0] : vData;
+      if (vRow?.valid) validated = vRow;
       if (vRow?.valid) {
         const targetSlots = normalizeGroupScheduleSlots({
           schedule_slots: vRow.schedule_slots,
@@ -204,6 +208,15 @@ const MyGroupsSection: React.FC = () => {
       return;
     }
     const joined = joinedId ? after.find((g) => g.groupId === joinedId) : undefined;
+    if (!joined && validated && validated.auto_approve === false) {
+      setMsg(`طلبك وصل للمستر ومستني موافقته على الانضمام لمجموعة «${validated.group_name || ''}».`);
+      setReadyWhatsApp({
+        teacherName: validated.teacher_name || 'المعلم',
+        teacherWhatsApp: validated.teacher_whatsapp || null,
+        groupName: validated.group_name || 'المجموعة'
+      });
+      return;
+    }
     setMsg(joined ? `مبروك يا بطل! بقيت في مجموعة «${joined.name}».` : 'مبروك يا بطل! انضميت للمجموعة بنجاح.');
   };
 
@@ -228,6 +241,15 @@ const MyGroupsSection: React.FC = () => {
       </div>
       {msg && <div className="rounded-xl border border-[#34D399]/30 bg-[#34D399]/10 p-3.5 text-sm text-[#34D399]">{msg}</div>}
       {err && <div className="rounded-xl border border-[#FB7185]/30 bg-[#FB7185]/10 p-3.5 text-sm text-[#FB7185]">{err}</div>}
+      {readyWhatsApp && (
+        <TeacherWhatsAppMessage
+          teacherName={readyWhatsApp.teacherName}
+          teacherWhatsApp={readyWhatsApp.teacherWhatsApp}
+          studentName={profile?.full_name || 'طالب'}
+          studentEmail={profile?.email || user?.email || ''}
+          groupName={readyWhatsApp.groupName}
+        />
+      )}
 
       {loading ? (
         <p className="text-sm text-[#A8B6D8]">لحظة، بنجيب مجموعاتك…</p>

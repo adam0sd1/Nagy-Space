@@ -14,6 +14,8 @@ interface GroupScheduleEditorProps {
   onChangePerSessionPrice?: (v: string) => void;
   bundleSessionsCount?: string;
   onChangeBundleSessionsCount?: (v: string) => void;
+  bundleDurationMonths?: string;
+  onChangeBundleDurationMonths?: (v: string) => void;
   allowBundlePayment?: boolean;
   onChangeAllowBundlePayment?: (v: boolean) => void;
   allowPerSessionPayment?: boolean;
@@ -38,6 +40,8 @@ export const GroupScheduleEditor: React.FC<GroupScheduleEditorProps> = ({
   onChangePerSessionPrice,
   bundleSessionsCount,
   onChangeBundleSessionsCount,
+  bundleDurationMonths,
+  onChangeBundleDurationMonths,
   allowBundlePayment = true,
   onChangeAllowBundlePayment,
   allowPerSessionPayment = true,
@@ -217,7 +221,7 @@ export const GroupScheduleEditor: React.FC<GroupScheduleEditorProps> = ({
                 <span>خيارات الدفع والاشتراك للطلاب (الباقة المجمعة / حصة بحصة)</span>
               </div>
               <p className="mt-0.5 text-[12px] text-[#A8B6D8]">
-                حدد عدد حصص الباقة وسعرها الإجمالي وسعر الحصة الواحدة ليتاح للطالب الاختيار عند الاشتراك.
+                حدد سعر الباقة كاملة ومدتها بالشهور و/أو عدد حصصها، وسعر الحصة الواحدة. تقدر تفعّل الخيارين مع بعض في نفس المجموعة، ولو مفيش أي سعر فالمجموعة مجانية.
               </p>
             </div>
             <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#FBBF24]/30 bg-[#FBBF24]/10 px-3 py-1.5 text-[12px] font-semibold text-[#FBBF24]">
@@ -230,7 +234,7 @@ export const GroupScheduleEditor: React.FC<GroupScheduleEditorProps> = ({
             </label>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="nb-label">عدد حصص الباقة (دفعة واحدة)</label>
               <input
@@ -258,6 +262,19 @@ export const GroupScheduleEditor: React.FC<GroupScheduleEditorProps> = ({
               />
             </div>
             <div>
+              <label className="nb-label">مدة الباقة (شهور)</label>
+              <input
+                type="number"
+                min={0}
+                max={36}
+                dir="ltr"
+                className="nb-input nb-tabular"
+                placeholder="0 (غير محددة)"
+                value={bundleDurationMonths ?? '0'}
+                onChange={(e) => onChangeBundleDurationMonths?.(e.target.value)}
+              />
+            </div>
+            <div>
               <label className="nb-label">سعر الحصة الواحدة (حصة بحصة)</label>
               <input
                 type="number"
@@ -272,6 +289,11 @@ export const GroupScheduleEditor: React.FC<GroupScheduleEditorProps> = ({
             </div>
           </div>
 
+          {Number(price || 0) === 0 && Number(perSessionPrice || 0) === 0 && !requiresCoupon && (
+            <div className="rounded-lg border border-[#34D399]/30 bg-[#34D399]/10 px-3 py-2 text-[12px] font-bold text-[#34D399]">
+              مفيش أسعار محددة — المجموعة دي مجانية.
+            </div>
+          )}
           {(onChangeAllowBundlePayment || onChangeAllowPerSessionPayment) && (
             <div className="flex flex-wrap items-center gap-4 border-t border-[#16244A] pt-2.5 text-[12px] text-[#C9D6F5]">
               {onChangeAllowBundlePayment && (

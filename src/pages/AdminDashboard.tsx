@@ -205,6 +205,8 @@ export const AdminDashboard: React.FC = () => {
   const [newGroupPrice, setNewGroupPrice] = useState('0');
   const [newGroupPerSessionPrice, setNewGroupPerSessionPrice] = useState('0');
   const [newGroupBundleCount, setNewGroupBundleCount] = useState('4');
+  const [newGroupBundleMonths, setNewGroupBundleMonths] = useState('0');
+  const [newGroupAutoApproveMode, setNewGroupAutoApproveMode] = useState<'default'|'auto'|'manual'>('default');
   const [newGroupAllowBundle, setNewGroupAllowBundle] = useState(true);
   const [newGroupAllowPerSession, setNewGroupAllowPerSession] = useState(true);
   const [newGroupRequiresCoupon, setNewGroupRequiresCoupon] = useState(false);
@@ -224,6 +226,8 @@ export const AdminDashboard: React.FC = () => {
     price: string;
     perSessionPrice: string;
     bundleSessionsCount: string;
+    bundleDurationMonths: string;
+    autoApproveMode: 'default' | 'auto' | 'manual';
     allowBundlePayment: boolean;
     allowPerSessionPayment: boolean;
     requiresCoupon: boolean;
@@ -774,7 +778,8 @@ export const AdminDashboard: React.FC = () => {
       schedule_days: Array.from(new Set(cleanSlots.map((s) => s.day))),
       schedule_time: cleanSlots[0]?.time || null,
       session_duration_minutes: cleanSlots[0]?.duration_minutes || 60,
-      is_open_for_join: newGroupOpenForJoin
+      is_open_for_join: newGroupOpenForJoin,
+      auto_approve_override: newGroupAutoApproveMode === 'auto' ? true : newGroupAutoApproveMode === 'manual' ? false : null
     };
     const extendedPayload = {
       ...legacyPayload,
@@ -783,6 +788,7 @@ export const AdminDashboard: React.FC = () => {
       price: Math.max(0, Number(newGroupPrice) || 0),
       per_session_price: Math.max(0, Number(newGroupPerSessionPrice) || 0),
       bundle_sessions_count: Math.max(1, Math.min(200, Number(newGroupBundleCount) || 4)),
+      bundle_duration_months: Math.max(0, Math.min(36, Number(newGroupBundleMonths) || 0)) || null,
       allow_bundle_payment: newGroupAllowBundle,
       allow_per_session_payment: newGroupAllowPerSession,
       requires_coupon: newGroupRequiresCoupon
@@ -845,6 +851,8 @@ export const AdminDashboard: React.FC = () => {
     setNewGroupPrice('0');
     setNewGroupPerSessionPrice('0');
     setNewGroupBundleCount('4');
+    setNewGroupBundleMonths('0');
+    setNewGroupAutoApproveMode('default');
     setNewGroupAllowBundle(true);
     setNewGroupAllowPerSession(true);
     setNewGroupRequiresCoupon(false);
@@ -873,7 +881,8 @@ export const AdminDashboard: React.FC = () => {
       schedule_days: Array.from(new Set(cleanSlots.map((s) => s.day))),
       schedule_time: cleanSlots[0]?.time || null,
       session_duration_minutes: cleanSlots[0]?.duration_minutes || 60,
-      is_open_for_join: editGroupModal.isOpenForJoin
+      is_open_for_join: editGroupModal.isOpenForJoin,
+      auto_approve_override: editGroupModal.autoApproveMode === 'auto' ? true : editGroupModal.autoApproveMode === 'manual' ? false : null
     };
     const extendedPayload = {
       ...legacyPayload,
@@ -882,6 +891,7 @@ export const AdminDashboard: React.FC = () => {
       price: Math.max(0, Number(editGroupModal.price) || 0),
       per_session_price: Math.max(0, Number(editGroupModal.perSessionPrice) || 0),
       bundle_sessions_count: Math.max(1, Math.min(200, Number(editGroupModal.bundleSessionsCount) || 4)),
+      bundle_duration_months: Math.max(0, Math.min(36, Number(editGroupModal.bundleDurationMonths) || 0)) || null,
       allow_bundle_payment: editGroupModal.allowBundlePayment,
       allow_per_session_payment: editGroupModal.allowPerSessionPayment,
       requires_coupon: editGroupModal.requiresCoupon
@@ -1772,6 +1782,8 @@ export const AdminDashboard: React.FC = () => {
                           onChangePerSessionPrice={setNewGroupPerSessionPrice}
                           bundleSessionsCount={newGroupBundleCount}
                           onChangeBundleSessionsCount={setNewGroupBundleCount}
+                          bundleDurationMonths={newGroupBundleMonths}
+                          onChangeBundleDurationMonths={setNewGroupBundleMonths}
                           allowBundlePayment={newGroupAllowBundle}
                           onChangeAllowBundlePayment={setNewGroupAllowBundle}
                           allowPerSessionPayment={newGroupAllowPerSession}
@@ -1786,6 +1798,14 @@ export const AdminDashboard: React.FC = () => {
                         />
 
                         <div className="flex flex-wrap items-center justify-between gap-3">
+                          <label className="flex items-center gap-2 text-xs text-[#F4F7FF]">
+                            <span>قبول الطلاب:</span>
+                            <select className="nb-input h-9 w-auto text-xs" value={newGroupAutoApproveMode} onChange={(e) => setNewGroupAutoApproveMode(e.target.value as 'default'|'auto'|'manual')}>
+                              <option value="default">حسب إعداد المعلم العام</option>
+                              <option value="auto">أي طالب يشترك مباشرة</option>
+                              <option value="manual">لازم المعلم يراجع ويوافق</option>
+                            </select>
+                          </label>
                           <label className="flex cursor-pointer items-center gap-2 text-xs text-[#F4F7FF]">
                             <input
                               type="checkbox"
@@ -1901,6 +1921,8 @@ export const AdminDashboard: React.FC = () => {
                                     price: String(g.price ?? 0),
                                     perSessionPrice: String(g.per_session_price ?? 0),
                                     bundleSessionsCount: String(g.bundle_sessions_count ?? 4),
+                                    bundleDurationMonths: String(g.bundle_duration_months ?? 0),
+                                    autoApproveMode: g.auto_approve_override === true ? 'auto' : g.auto_approve_override === false ? 'manual' : 'default',
                                     allowBundlePayment: g.allow_bundle_payment !== false,
                                     allowPerSessionPayment: g.allow_per_session_payment !== false,
                                     requiresCoupon: Boolean(g.requires_coupon),
@@ -2512,6 +2534,10 @@ export const AdminDashboard: React.FC = () => {
                 onChangeBundleSessionsCount={(bundleSessionsCount) =>
                   setEditGroupModal({ ...editGroupModal, bundleSessionsCount })
                 }
+                bundleDurationMonths={editGroupModal.bundleDurationMonths}
+                onChangeBundleDurationMonths={(bundleDurationMonths) =>
+                  setEditGroupModal({ ...editGroupModal, bundleDurationMonths })
+                }
                 allowBundlePayment={editGroupModal.allowBundlePayment}
                 onChangeAllowBundlePayment={(allowBundlePayment) =>
                   setEditGroupModal({ ...editGroupModal, allowBundlePayment })
@@ -2527,6 +2553,14 @@ export const AdminDashboard: React.FC = () => {
               />
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <label className="flex items-center gap-2 text-xs text-[#F4F7FF]">
+                  <span>قبول الطلاب:</span>
+                  <select className="nb-input h-9 w-auto text-xs" value={editGroupModal.autoApproveMode} onChange={(e) => setEditGroupModal({ ...editGroupModal, autoApproveMode: e.target.value as 'default'|'auto'|'manual' })}>
+                    <option value="default">حسب إعداد المعلم العام</option>
+                    <option value="auto">أي طالب يشترك مباشرة</option>
+                    <option value="manual">لازم المعلم يراجع ويوافق</option>
+                  </select>
+                </label>
                 <label className="flex cursor-pointer items-center gap-2 text-xs text-[#F4F7FF]">
                   <input
                     type="checkbox"

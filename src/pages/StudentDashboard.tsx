@@ -594,9 +594,11 @@ export const StudentDashboard: React.FC = () => {
     setJoiningGroup(true);
     try {
       // Schedule-conflict warning before joining (continue/cancel).
+      let validated: any = null;
       try {
         const { data: vData } = await supabase.rpc('validate_group_code', { p_invite_code: clean });
         const vRow: any = Array.isArray(vData) ? vData[0] : vData;
+        if (vRow?.valid) validated = vRow;
         if (vRow?.valid) {
           const targetSlots = normalizeGroupScheduleSlots({
             schedule_slots: vRow.schedule_slots,
@@ -615,7 +617,9 @@ export const StudentDashboard: React.FC = () => {
         p_invite_code: clean
       });
       if (error) throw error;
-      toast('تم انضمامك إلى المجموعة بنجاح', 'ok');
+      toast(validated?.auto_approve === false
+        ? 'طلبك وصل للمستر ومستني موافقته — هتلاقي رسالة واتساب جاهزة تحت في طلباتك'
+        : 'تم انضمامك إلى المجموعة بنجاح', 'ok');
       setInviteCode('');
       await loadData(true);
     } catch (err: any) {

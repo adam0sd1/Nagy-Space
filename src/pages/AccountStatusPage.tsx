@@ -14,7 +14,7 @@ import {
   Users
 } from 'lucide-react';
 import { toast } from '../core/dom';
-import { formatGroupScheduleSlots } from '../lib/classroom-helpers';
+import { formatGroupPricingSummary, formatGroupScheduleSlots } from '../lib/classroom-helpers';
 import { supabase } from '../lib/supabase.js';
 import { isValidWhatsAppPhone, normalizeWhatsApp } from '../lib/whatsapp';
 import { TeacherWhatsAppMessage } from '../components/TeacherWhatsAppMessage';
@@ -48,6 +48,7 @@ export const AccountStatusPage: React.FC = () => {
     teacherName: string | null;
     scheduleText: string | null;
     autoApprove: boolean | null;
+    pricingText: string | null;
   } | null>(null);
   const [groupCodeError, setGroupCodeError] = useState('');
   const [checkingGroupCode, setCheckingGroupCode] = useState(false);
@@ -134,7 +135,8 @@ export const AccountStatusPage: React.FC = () => {
               schedule_time: row.schedule_time || undefined,
               session_duration_minutes: row.session_duration_minutes || undefined
             } as any) || null,
-          autoApprove: typeof row.auto_approve === 'boolean' ? row.auto_approve : null
+          autoApprove: typeof row.auto_approve === 'boolean' ? row.auto_approve : null,
+          pricingText: formatGroupPricingSummary(row as any) || null
         });
       }
     } catch {
@@ -561,7 +563,10 @@ export const AccountStatusPage: React.FC = () => {
                               {validatedGroup.scheduleText && (
                                 <div className="mt-1.5 text-[#A8B6D8]">مواعيد حصص المجموعة: {validatedGroup.scheduleText}</div>
                               )}
-                              {validatedGroup.autoApprove !== null && (
+                              {validatedGroup.pricingText && (
+                              <div className="mt-1.5 font-bold text-[#FBBF24]">{validatedGroup.pricingText}</div>
+                            )}
+                            {validatedGroup.autoApprove !== null && (
                                 <div className="mt-1.5 text-[#A8B6D8]">
                                   {validatedGroup.autoApprove
                                     ? 'هتدخل مجموعتك على طول، من غير ما تستنى موافقة.'

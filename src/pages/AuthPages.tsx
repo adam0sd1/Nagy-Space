@@ -15,7 +15,7 @@ import { OrbitShell } from '../components/OrbitShell';
 import { isValidWhatsAppPhone, normalizeWhatsApp } from '../lib/whatsapp';
 import { BrandLogo } from '../components/BrandLogo';
 import { TeacherWhatsAppMessage } from '../components/TeacherWhatsAppMessage';
-import { formatGroupScheduleSlots } from '../lib/classroom-helpers';
+import { formatGroupPricingSummary, formatGroupScheduleSlots } from '../lib/classroom-helpers';
 import { HashLink, navigate, useRouter } from '../router';
 import { useAuth, type UserProfile } from '../state/auth';
 
@@ -40,6 +40,7 @@ interface ValidatedGroup {
   teacherName: string | null;
   teacherWhatsApp: string | null;
   autoApprove: boolean | null;
+  pricingText?: string | null;
 }
 
 type GroupCodeCheck =
@@ -178,7 +179,8 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
             groupName: row.group_name ? String(row.group_name) : null,
             teacherName: row.teacher_name ? String(row.teacher_name) : null,
             teacherWhatsApp: row.teacher_whatsapp ? String(row.teacher_whatsapp) : null,
-            autoApprove: typeof row.auto_approve === 'boolean' ? row.auto_approve : null
+            autoApprove: typeof row.auto_approve === 'boolean' ? row.auto_approve : null,
+            pricingText: formatGroupPricingSummary(row as any) || null
           }
         };
       }
@@ -689,6 +691,9 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
                               <div className="mt-1.5 text-[#A8B6D8]">
                                 مواعيد حصص المجموعة: {validatedGroup.scheduleText} — اتأكد إنها مناسبة ليك قبل ما تكمّل.
                               </div>
+                            )}
+                            {validatedGroup.pricingText && (
+                              <div className="mt-1.5 font-bold text-[#FBBF24]">{validatedGroup.pricingText}</div>
                             )}
                             {validatedGroup.autoApprove !== null && (
                               <div className="mt-1.5 text-[#A8B6D8]">
