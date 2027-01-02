@@ -7,6 +7,11 @@ export interface RouteState {
 }
 
 export function parseHash(rawHash = window.location.hash): RouteState {
+  // Public legal pages must also work as real URLs (e.g. /privacy for
+  // Google OAuth), not only as hash routes (#/privacy).
+  if (!rawHash && window.location.pathname.replace(/\/+$/, '') === '/privacy') {
+    return { pathname: '/privacy', query: new URLSearchParams(window.location.search), hash: '/privacy' };
+  }
   const stripped = rawHash.replace(/^#/, '') || '/';
   const normalized = stripped.startsWith('/') ? stripped : '/' + stripped;
   const qIdx = normalized.indexOf('?');
@@ -130,7 +135,7 @@ export function useRouter(): RouteState {
   const [route, setRoute] = useState<RouteState>(() => parseHash());
 
   useEffect(() => {
-    if (!window.location.hash) {
+    if (!window.location.hash && window.location.pathname.replace(/\/+$/, '') !== '/privacy') {
       window.history.replaceState(null, '', '#/'.replace(/^/, ''));
     }
     const onHash = () => setRoute(parseHash());

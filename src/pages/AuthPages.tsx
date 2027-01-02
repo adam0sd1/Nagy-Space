@@ -447,6 +447,12 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
             <GoogleMark />
             <span>{googleSubmitting ? 'ثواني، بنودّيك لـ Google…' : 'ادخل بـ Google على طول'}</span>
           </button>
+          <p className="-mt-2 mb-4 text-center text-xs leading-6 text-[#A8B6D8]">
+            بالدخول إلى المنصة أنت توافق على{' '}
+            <a href="/privacy" className="font-bold text-[#38BDF8] underline-offset-4 hover:underline">
+              سياسة الخصوصية
+            </a>
+          </p>
 
           <div className="relative mb-4 flex items-center justify-center">
             <div className="h-px w-full bg-white/[0.08]" />

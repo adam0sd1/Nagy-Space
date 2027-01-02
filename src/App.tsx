@@ -6,6 +6,7 @@ import { AdminDashboard } from './pages/AdminDashboard';
 import { AuthPages } from './pages/AuthPages';
 import { HomePage } from './pages/HomePage';
 import { JoinPage } from './pages/JoinPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { RoomPage } from './pages/RoomPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { StudentDashboard } from './pages/StudentDashboard';
@@ -53,6 +54,10 @@ const RouterView: React.FC = () => {
         <div className="text-sm font-bold">بنودّيك لمساحتك…</div>
       </div>
     );
+  }
+
+  if (pathname === '/privacy') {
+    return <PrivacyPage />;
   }
 
   if (roomCode) {
