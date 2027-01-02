@@ -1,0 +1,62 @@
+/* Nagy Space approved homepage — layered island journey (2027-01-02).
+   Ported faithfully from the user-approved merged design: code background,
+   interactive starfield, 3 fog depth layers, gentle island float, SVG orbit
+   path, scroll camera overview -> 5 stations -> portal -> full composition. */
+.ns-home{font-family:Cairo,system-ui,sans-serif;color:#fafbfd}
+.ns-home *{box-sizing:border-box}
+#ns-track{height:900vh;position:relative;background:#070714}
+#ns-stage{position:sticky;top:0;height:100svh;overflow:hidden;background:
+ radial-gradient(58% 42% at 22% 20%,rgba(28,72,118,.26),transparent 72%),
+ radial-gradient(50% 42% at 80% 18%,rgba(34,211,238,.11),transparent 68%),
+ radial-gradient(62% 46% at 18% 82%,rgba(16,108,122,.22),transparent 70%),
+ radial-gradient(68% 50% at 72% 96%,rgba(18,92,110,.24),transparent 72%),
+ radial-gradient(46% 36% at 50% 48%,rgba(15,28,56,.45),transparent 75%),
+ linear-gradient(180deg,#04040c 0%,#070714 42%,#091322 76%,#0b1b2b 100%)}
+#ns-stars{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
+#ns-world{position:absolute;left:50%;top:50%;will-change:transform;transform-origin:50% 50%;z-index:2}
+.ns-layer{position:absolute;inset:0;pointer-events:none;will-change:transform}
+.ns-isl{position:absolute;pointer-events:none}
+.ns-isl img{width:100%;display:block;user-select:none;-webkit-user-drag:none}
+.ns-floatwrap{will-change:transform,filter}
+.ns-shadow{position:absolute;left:18%;right:18%;bottom:-4%;height:9%;border-radius:50%;
+ background:radial-gradient(ellipse,rgba(0,0,0,.55),transparent 70%);filter:blur(6px);
+ animation:nsShadowPulse 10s ease-in-out infinite}
+@keyframes nsShadowPulse{0%,100%{transform:scaleX(1);opacity:.85}50%{transform:scaleX(.82);opacity:.5}}
+@keyframes nsFloatY{0%,100%{transform:translateY(0) rotate(-.2deg)}50%{transform:translateY(calc(var(--amp)*-1)) rotate(.2deg)}}
+@keyframes nsDriftXY{0%,100%{transform:translate(0,0)}50%{transform:translate(4px,calc(var(--amp)*-1))}}
+@keyframes nsPortalPulse{0%,100%{transform:translateY(0) scale(1);filter:drop-shadow(0 0 16px rgba(163,230,53,.35)) brightness(1)}
+ 50%{transform:translateY(calc(var(--amp)*-1)) scale(1.01);filter:drop-shadow(0 0 44px rgba(34,211,238,.7)) brightness(1.12)}}
+@keyframes nsCrystalPulse{0%,100%{transform:translateY(0);filter:brightness(1) drop-shadow(0 0 6px rgba(34,211,238,.3))}
+ 50%{transform:translateY(calc(var(--amp)*-1));filter:brightness(1.22) drop-shadow(0 0 24px rgba(34,211,238,.75))}}
+@keyframes nsSigmaBob{0%,100%{transform:translateY(0) rotate(-.25deg)}50%{transform:translateY(calc(var(--amp)*-1)) rotate(.25deg)}}
+.ns-float{animation:nsFloatY ease-in-out infinite}
+.ns-drift{animation:nsDriftXY ease-in-out infinite}
+.ns-portal{animation:nsPortalPulse ease-in-out infinite}
+.ns-crystal{animation:nsCrystalPulse ease-in-out infinite}
+.ns-sigma{animation:nsSigmaBob ease-in-out infinite}
+#ns-orbit{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#ns-orbitPath{fill:none;stroke:rgba(163,230,53,.6);stroke-width:.3;stroke-dasharray:1.5 1.1;stroke-linecap:round;animation:nsDashMove 24s linear infinite}
+@keyframes nsDashMove{to{stroke-dashoffset:-52}}
+.ns-fog{position:absolute;border-radius:50%;filter:blur(26px);pointer-events:none;will-change:transform,opacity;animation:nsFogDrift ease-in-out infinite alternate}
+@keyframes nsFogDrift{0%{transform:translateX(-3.5%)}100%{transform:translateX(3.5%)}}
+#ns-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(7,7,20,.6));pointer-events:none;z-index:6}
+.ns-cap{position:absolute;right:5vw;bottom:9vh;max-width:min(520px,86vw);opacity:0;transform:translateY(18px);transition:opacity .45s,transform .45s;pointer-events:none;text-shadow:0 2px 24px rgba(0,0,0,.85);z-index:7}
+.ns-cap.on{opacity:1;transform:none}
+.ns-cap-top{top:7vh;bottom:auto;max-width:min(760px,92vw)}
+.ns-cap-top h1,.ns-cap-top h2{white-space:nowrap;font-size:clamp(30px,4.2vw,54px)}
+.ns-cap .kick{color:#a3e635;font-weight:700;font-size:15px}
+.ns-cap h1,.ns-cap h2{font-weight:900;font-size:clamp(30px,5.2vw,58px);line-height:1.25;margin:0}
+.ns-cap p{font-size:clamp(16px,2vw,20px);color:#dbeafe;margin:8px 0 0;line-height:1.7}
+.ns-cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.ns-cta{display:inline-block;background:#a3e635;color:#070714;font-weight:900;padding:14px 30px;border-radius:999px;text-decoration:none;pointer-events:auto;transition:transform .2s}
+.ns-cta:hover{transform:translateY(-2px)}
+.ns-cta-ghost{background:rgba(7,7,20,.55);color:#fafbfd;border:1px solid rgba(34,211,238,.45);backdrop-filter:blur(6px)}
+#ns-rail{position:absolute;left:22px;top:50%;transform:translateY(-50%);height:46vh;width:3px;background:rgba(34,211,238,.25);border-radius:3px;z-index:7}
+#ns-fill{position:absolute;top:0;left:0;width:100%;height:0;background:#a3e635;border-radius:3px}
+.ns-dot{position:absolute;left:50%;width:11px;height:11px;border-radius:50%;background:#070714;border:2px solid #22d3ee;transform:translate(-50%,-50%)}
+.ns-dot.on{background:#a3e635;border-color:#a3e635}
+#ns-hint{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);color:#a5f3fc;font-size:14px;opacity:.85;animation:nsBob 2s infinite;z-index:7;white-space:nowrap;transition:opacity .4s}
+@keyframes nsBob{50%{transform:translate(-50%,6px)}}
+@media (max-width:640px){.ns-cap-top h1,.ns-cap-top h2{white-space:normal}.ns-cap{right:6vw;left:6vw;top:auto;bottom:9vh;max-width:none}.ns-cap-top{right:6vw;left:6vw;top:50vh;bottom:auto;max-width:none}.ns-cap h1,.ns-cap h2{font-size:clamp(26px,8vw,36px)}.ns-cap p{font-size:16px}#ns-rail{left:12px;height:38vh}#ns-hint{bottom:2.5vh;font-size:13px}.ns-cta{padding:12px 24px}}
+@media (min-width:1600px){.ns-cap{max-width:620px}}
+@media (prefers-reduced-motion:reduce){#ns-hint,.ns-floatwrap,.ns-fog,#ns-orbitPath,.ns-shadow{animation:none!important}}
