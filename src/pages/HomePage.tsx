@@ -538,7 +538,6 @@ export const HomePage: React.FC = () => {
             ))}
           </div>
           <div className="ns-cap ns-cap-top on">
-            <div className="kick">Nagy Space</div>
             <h1>حصتك مش محاضرة… دي رحلة</h1>
             <p>اسكرول وخلي الكاميرا تمشي بيك على مسار الرحلة، محطة محطة.</p>
           </div>
@@ -574,7 +573,6 @@ export const HomePage: React.FC = () => {
             {ctaRow('ادخل بحسابك أو كودك')}
           </div>
           <div className="ns-cap ns-cap-top">
-            <div className="kick">Nagy Space</div>
             <h2>دي رحلتك كلها في صورة واحدة</h2>
             <p>سبورة، لايف، سيجما، تصويت، نقاط… وبوابة واحدة للدخول.</p>
             {ctaRow('ابدأ رحلتك')}

@@ -75,8 +75,10 @@
 body{font-family:'IBM Plex Sans Arabic','Tajawal',system-ui,sans-serif;letter-spacing:0}
 h1,h2,h3,.font-display{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;letter-spacing:0}
 .nb-card{background:linear-gradient(160deg,rgba(22,36,74,.72),rgba(10,18,38,.92));border:1px solid rgba(56,189,248,.16);border-radius:20px;box-shadow:0 18px 50px -18px rgba(0,0,0,.7)}
-.nb-btn-primary{background:linear-gradient(135deg,#2E7CF6,#38BDF8);color:#04122B;font-weight:800;border-radius:14px;transition:transform .2s,box-shadow .2s;box-shadow:0 10px 30px -10px rgba(46,124,246,.65)}
-.nb-btn-primary:hover{transform:translateY(-2px);box-shadow:0 16px 36px -10px rgba(56,189,248,.7)}
+.nb-btn-primary{background:linear-gradient(135deg,#a3e635,#84cc16);color:#1a2e05;font-weight:800;border-radius:14px;transition:transform .2s,box-shadow .2s;box-shadow:0 10px 30px -10px rgba(163,230,53,.65)}
+/* Primary/attention buttons in inner pages = logo olive */
+button[class~="bg-[#2E7CF6]"],a[class~="bg-[#2E7CF6]"]{background-color:#a3e635!important;color:#1a2e05!important;box-shadow:0 10px 30px -12px rgba(163,230,53,.7)}
+.nb-btn-primary:hover{transform:translateY(-2px);box-shadow:0 16px 36px -10px rgba(163,230,53,.75)}
 .nb-live-pulse{animation:nbLivePulse 1.6s ease-in-out infinite}
 @keyframes nbLivePulse{0%,100%{opacity:1}50%{opacity:.45}}
 .nb-starfield{background-image:radial-gradient(1.5px 1.5px at 12% 22%,rgba(244,247,255,.8) 50%,transparent 51%),radial-gradient(1px 1px at 78% 12%,rgba(56,189,248,.9) 50%,transparent 51%),radial-gradient(1.2px 1.2px at 88% 64%,rgba(244,247,255,.6) 50%,transparent 51%),radial-gradient(1px 1px at 32% 78%,rgba(251,191,36,.8) 50%,transparent 51%),radial-gradient(1.4px 1.4px at 58% 38%,rgba(244,247,255,.5) 50%,transparent 51%)}
@@ -124,7 +126,7 @@ h1,h2,h3,.font-display{font-family:'Cairo','IBM Plex Sans Arabic',sans-serif;let
 .ns-orbit input:not([type=checkbox]):not([type=radio]):focus,.ns-orbit select:focus,.ns-orbit textarea:focus{border-color:#38BDF8!important;box-shadow:0 0 0 3px rgba(56,189,248,.22),0 0 24px -6px rgba(56,189,248,.55);outline:none}
 .ns-orbit button{transition:transform .15s,box-shadow .2s,background .18s,border-color .18s}
 .ns-orbit button:active{transform:scale(.98)}
-.ns-orbit .nb-btn-primary{box-shadow:0 12px 34px -10px rgba(56,189,248,.75)}
+.ns-orbit .nb-btn-primary{box-shadow:0 12px 34px -10px rgba(163,230,53,.75)}
 .ns-orbit ::-webkit-scrollbar{width:8px;height:8px}
 .ns-orbit ::-webkit-scrollbar-thumb{background:#16244A;border-radius:99px}
 .ns-orbit ::-webkit-scrollbar-thumb:hover{background:#2E7CF6}
