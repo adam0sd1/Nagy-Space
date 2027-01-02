@@ -15,7 +15,8 @@
 #ns-stars{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
 #ns-world{position:absolute;left:50%;top:50%;will-change:transform;transform-origin:50% 50%;z-index:2}
 .ns-layer{position:absolute;inset:0;pointer-events:none;will-change:transform}
-.ns-isl{position:absolute;pointer-events:none}
+.ns-isl{position:absolute;pointer-events:auto;cursor:pointer}
+.ns-isl:focus-visible{outline:2px solid #a3e635;outline-offset:4px;border-radius:18px}
 .ns-isl img{width:100%;display:block;user-select:none;-webkit-user-drag:none}
 .ns-floatwrap{will-change:transform,filter}
 .ns-shadow{position:absolute;left:18%;right:18%;bottom:-4%;height:9%;border-radius:50%;

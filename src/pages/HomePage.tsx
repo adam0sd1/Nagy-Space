@@ -28,22 +28,32 @@ const ORBIT_D = 'M20,39.95 C34,45.5 52,46 64,44 C76,42 84,38 84,34 C84,28.5 75,2
 interface Isl {
   src: string; left: string; top: string; width: string;
   cls: string; amp: string; dur: string; delay: string;
+  /* Camera station this island belongs to (click -> next station). */
+  station: number; label: string;
 }
 const MID_ISLANDS: Isl[] = [
-  { src: HOME_ISLANDS.planet, left: '3.5%', top: '11.9%', width: '16.74%', cls: 'ns-drift', amp: '4px', dur: '18s', delay: '0s' },
-  { src: HOME_ISLANDS.moon, left: '22.02%', top: '6.88%', width: '4.09%', cls: 'ns-drift', amp: '3px', dur: '16s', delay: '-4s' },
-  { src: HOME_ISLANDS.portal, left: '22.1%', top: '18.92%', width: '14.14%', cls: 'ns-portal', amp: '7px', dur: '9s', delay: '0s' },
-  { src: HOME_ISLANDS.points, left: '31.62%', top: '29.76%', width: '18.08%', cls: 'ns-float', amp: '6px', dur: '10s', delay: '-2s' },
-  { src: HOME_ISLANDS.poll, left: '55.5%', top: '26.8%', width: '18.38%', cls: 'ns-crystal', amp: '7px', dur: '9s', delay: '-1s' },
-  { src: HOME_ISLANDS.sigma, left: '74.85%', top: '42.06%', width: '18.82%', cls: 'ns-sigma', amp: '8px', dur: '7s', delay: '-3s' }
+  { src: HOME_ISLANDS.planet, left: '3.5%', top: '11.9%', width: '16.74%', cls: 'ns-drift', amp: '4px', dur: '18s', delay: '0s', station: 0, label: 'الكوكب' },
+  { src: HOME_ISLANDS.moon, left: '22.02%', top: '6.88%', width: '4.09%', cls: 'ns-drift', amp: '3px', dur: '16s', delay: '-4s', station: 0, label: 'القمر' },
+  { src: HOME_ISLANDS.portal, left: '22.1%', top: '18.92%', width: '14.14%', cls: 'ns-portal', amp: '7px', dur: '9s', delay: '0s', station: 6, label: 'البوابة' },
+  { src: HOME_ISLANDS.points, left: '31.62%', top: '29.76%', width: '18.08%', cls: 'ns-float', amp: '6px', dur: '10s', delay: '-2s', station: 5, label: 'النقاط' },
+  { src: HOME_ISLANDS.poll, left: '55.5%', top: '26.8%', width: '18.38%', cls: 'ns-crystal', amp: '7px', dur: '9s', delay: '-1s', station: 4, label: 'التصويت' },
+  { src: HOME_ISLANDS.sigma, left: '74.85%', top: '42.06%', width: '18.82%', cls: 'ns-sigma', amp: '8px', dur: '7s', delay: '-3s', station: 3, label: 'سيجما' }
 ];
 const FRONT_ISLANDS: Isl[] = [
-  { src: HOME_ISLANDS.observatory, left: '2.4%', top: '45.5%', width: '35.19%', cls: 'ns-float', amp: '6px', dur: '11s', delay: '-1.5s' },
-  { src: HOME_ISLANDS.amphitheater, left: '45.68%', top: '61.51%', width: '34.15%', cls: 'ns-float', amp: '6px', dur: '7s', delay: '-2.5s' }
+  { src: HOME_ISLANDS.observatory, left: '2.4%', top: '45.5%', width: '35.19%', cls: 'ns-float', amp: '6px', dur: '11s', delay: '-1.5s', station: 1, label: 'السبورة' },
+  { src: HOME_ISLANDS.amphitheater, left: '45.68%', top: '61.51%', width: '34.15%', cls: 'ns-float', amp: '6px', dur: '7s', delay: '-2.5s', station: 2, label: 'اللايف' }
 ];
 
 const Island: React.FC<{ isl: Isl }> = ({ isl }) => (
-  <div className="ns-isl" style={{ left: isl.left, top: isl.top, width: isl.width }}>
+  <div
+    className="ns-isl"
+    data-station={isl.station}
+    role="button"
+    tabIndex={0}
+    aria-label={`جزيرة ${isl.label} — اضغط للانتقال للمحطة اللي بعدها`}
+    title="اضغط للانتقال للمحطة اللي بعدها"
+    style={{ left: isl.left, top: isl.top, width: isl.width }}
+  >
     <div className="ns-shadow" />
     <div
       className={`ns-floatwrap ${isl.cls}`}
@@ -124,6 +134,97 @@ export const HomePage: React.FC = () => {
       }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
+
+    /* Snap stations: one scroll gesture = one station along the path.
+       Wheel/touch/keyboard step to the adjacent fixed point; island click
+       goes to the next station; free scroll (scrollbar) settles snapped. */
+    const stationY = (i: number) => {
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      return (clamp(i, 0, K.length - 1) / (K.length - 1)) * max;
+    };
+    const currentStation = () => {
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      return clamp(Math.round((window.scrollY / max) * (K.length - 1)), 0, K.length - 1);
+    };
+    let animating = false;
+    let animRaf = 0;
+    let lockUntil = 0;
+    const goToStation = (i: number) => {
+      const target = stationY(i);
+      if (reduced) { window.scrollTo(0, target); return; }
+      cancelAnimationFrame(animRaf);
+      animating = true;
+      const from = window.scrollY;
+      const dist = target - from;
+      const dur = 950;
+      const t0 = performance.now();
+      lockUntil = t0 + dur + 250;
+      const step = (now: number) => {
+        const t = clamp((now - t0) / dur, 0, 1);
+        window.scrollTo(0, from + dist * ease(t));
+        if (t < 1) animRaf = requestAnimationFrame(step);
+        else { animating = false; render(); }
+      };
+      animRaf = requestAnimationFrame(step);
+    };
+    const stepStation = (dir: number) => {
+      const cur = currentStation();
+      const next = clamp(cur + dir, 0, K.length - 1);
+      if (next !== cur) goToStation(next);
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return;
+      const cur = currentStation();
+      const dir = e.deltaY > 0 ? 1 : -1;
+      if ((dir > 0 && cur >= K.length - 1) || (dir < 0 && cur <= 0)) return;
+      e.preventDefault();
+      if (animating || performance.now() < lockUntil || Math.abs(e.deltaY) < 4) return;
+      stepStation(dir);
+    };
+    window.addEventListener('wheel', onWheel, { passive: false });
+    let touchY: number | null = null;
+    const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0]?.clientY ?? null; };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (touchY === null) return;
+      const dy = touchY - (e.changedTouches[0]?.clientY ?? touchY);
+      touchY = null;
+      if (Math.abs(dy) < 45 || animating) return;
+      stepStation(dy > 0 ? 1 : -1);
+    };
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (['ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); stepStation(1); }
+      else if (['ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); stepStation(-1); }
+    };
+    window.addEventListener('keydown', onKey);
+    /* Click any island -> next station after it (wraps to overview). */
+    const islandEls = Array.from(root.querySelectorAll<HTMLElement>('.ns-isl'));
+    const onIslandClick = (e: Event) => {
+      const el = e.currentTarget as HTMLElement;
+      const st = parseInt(el.dataset.station || '0', 10);
+      const base = Math.max(st, currentStation());
+      goToStation(base >= K.length - 1 ? 0 : base + 1);
+    };
+    const onIslandKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter') onIslandClick(e);
+    };
+    islandEls.forEach((el) => {
+      el.addEventListener('click', onIslandClick);
+      el.addEventListener('keydown', onIslandKey);
+    });
+    /* Settle-snap after free scrolling (scrollbar drag etc.). */
+    let settleTimer = 0;
+    const onScrollSettle = () => {
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        if (animating) return;
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const p = (window.scrollY / max) * (K.length - 1);
+        if (Math.abs(p - Math.round(p)) > 0.06) goToStation(Math.round(p));
+      }, 220);
+    };
+    window.addEventListener('scroll', onScrollSettle, { passive: true });
     window.addEventListener('resize', render);
     render();
 
@@ -245,6 +346,17 @@ export const HomePage: React.FC = () => {
 
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(animRaf);
+      window.clearTimeout(settleTimer);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', onScrollSettle);
+      islandEls.forEach((el) => {
+        el.removeEventListener('click', onIslandClick);
+        el.removeEventListener('keydown', onIslandKey);
+      });
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', render);
       window.removeEventListener('resize', sizeStars);
@@ -351,7 +463,7 @@ export const HomePage: React.FC = () => {
             <p>سبورة، لايف، سيجما، تصويت، نقاط… وبوابة واحدة للدخول.</p>
             {ctaRow('ابدأ رحلتك')}
           </div>
-          <div id="ns-hint">حرّك الماوس أو صباعك على النجوم · واسكرول عشان الكاميرا تتحرك ↓</div>
+          <div id="ns-hint">اسكرول واحد = محطة واحدة · أو اضغط على أي جزيرة عشان تروح للي بعدها ↓</div>
         </div>
       </div>
     </div>
