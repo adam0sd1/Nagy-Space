@@ -14,6 +14,7 @@ import { supabase } from '../lib/supabase.js';
 import { OrbitShell } from '../components/OrbitShell';
 import { isValidWhatsAppPhone, normalizeWhatsApp } from '../lib/whatsapp';
 import { BrandLogo } from '../components/BrandLogo';
+import { TeacherWhatsAppMessage } from '../components/TeacherWhatsAppMessage';
 import { formatGroupScheduleSlots } from '../lib/classroom-helpers';
 import { HashLink, navigate, useRouter } from '../router';
 import { useAuth, type UserProfile } from '../state/auth';
@@ -26,6 +27,7 @@ interface GroupCodeValidation {
   session_duration_minutes?: number | null;
   group_name?: string | null;
   teacher_name?: string | null;
+  teacher_whatsapp?: string | null;
   is_open?: boolean | null;
   is_full?: boolean | null;
   auto_approve?: boolean | null;
@@ -36,6 +38,7 @@ interface ValidatedGroup {
   scheduleText: string | null;
   groupName: string | null;
   teacherName: string | null;
+  teacherWhatsApp: string | null;
   autoApprove: boolean | null;
 }
 
@@ -109,6 +112,13 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
   const [infoMsg, setInfoMsg] = useState('');
   const [forgotMode, setForgotMode] = useState(false);
   const [forgotSubmitting, setForgotSubmitting] = useState(false);
+  const [readyWhatsApp, setReadyWhatsApp] = useState<{
+    teacherName: string;
+    teacherWhatsApp: string | null;
+    studentName: string;
+    studentEmail: string;
+    groupName: string;
+  } | null>(null);
 
   useEffect(() => {
     if (forcedMode) setMode(forcedMode);
@@ -167,6 +177,7 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
             }) || null,
             groupName: row.group_name ? String(row.group_name) : null,
             teacherName: row.teacher_name ? String(row.teacher_name) : null,
+            teacherWhatsApp: row.teacher_whatsapp ? String(row.teacher_whatsapp) : null,
             autoApprove: typeof row.auto_approve === 'boolean' ? row.auto_approve : null
           }
         };
@@ -272,9 +283,12 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
         role === 'student' && studentMode === 'code' ? groupCode.trim().toUpperCase() : null;
 
       setSubmitting(true);
+      let signupGroup: ValidatedGroup | null =
+        cleanGroupCode && validatedGroup?.code === cleanGroupCode ? validatedGroup : null;
       if (cleanGroupCode) {
         const check = await validateGroupCode(cleanGroupCode);
         if (check.status === 'valid') {
+          signupGroup = check.group;
           setValidatedGroup(check.group);
           setGroupCodeError('');
         } else if (check.status !== 'unknown') {
@@ -300,6 +314,23 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
       if (res.error) {
         setErrorMsg(res.error);
         return;
+      }
+
+      // Student finished with a group code and still needs teacher approval:
+      // show the ready WhatsApp message (copy + send) right away.
+      if (
+        role === 'student' &&
+        signupGroup &&
+        signupGroup.autoApprove !== true &&
+        (res.needsEmailConfirmation || res.profile?.account_status !== 'approved')
+      ) {
+        setReadyWhatsApp({
+          teacherName: signupGroup.teacherName || 'المستر',
+          teacherWhatsApp: signupGroup.teacherWhatsApp,
+          studentName: fullName.trim(),
+          studentEmail: cleanEmail,
+          groupName: signupGroup.groupName || 'المجموعة'
+        });
       }
 
       if (res.needsEmailConfirmation) {
@@ -434,6 +465,12 @@ export const AuthPages: React.FC<{ forcedMode?: 'login' | 'register' }> = ({ for
             <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#34D399]/30 bg-[#34D399]/10 p-3.5 text-sm leading-relaxed text-[#34D399]">
               <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{infoMsg}</span>
+            </div>
+          )}
+
+          {readyWhatsApp && (
+            <div className="mb-4">
+              <TeacherWhatsAppMessage {...readyWhatsApp} />
             </div>
           )}
 

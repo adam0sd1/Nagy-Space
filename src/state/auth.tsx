@@ -48,6 +48,8 @@ export interface AuthContextValue {
   completeOAuthOnboarding: (args: {
     role: 'teacher' | 'student';
     whatsappPhone?: string | null;
+    /** Student signup by group code (null/empty = private). Preferred path. */
+    groupCode?: string | null;
     teacherId?: string | null;
     groupId?: string | null;
     studentNote?: string | null;
@@ -103,7 +105,11 @@ export function translateSupabaseAuthError(err: unknown): string {
   if (msg.includes('selected group not found'))
     return 'المجموعة المختارة غير موجودة.';
   if (msg.includes('teacher and group selection'))
-    return 'يرجى اختيار المعلم والمجموعة الدراسية أولاً.';
+    return 'اكتب كود المجموعة اللي المستر ادّاهولك، أو اختار برايفت.';
+  if (msg.includes('group code not found'))
+    return 'الكود ده مش صح. راجعه حرف حرف وجرّب تاني، أو سجّل برايفت من غير كود.';
+  if (msg.includes('complete_oauth_by_group_code'))
+    return 'خدمة التسجيل بالكود لسه بتتظبط، جرّب تاني كمان شوية.';
   if (msg.includes('selected teacher is unavailable'))
     return 'المعلم المختار غير متاح أو لم تتم الموافقة على حسابه بعد.';
   if (msg.includes('maximum student capacity'))
@@ -329,12 +335,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     async ({
       role,
       whatsappPhone,
+      groupCode,
       teacherId,
       groupId,
       studentNote
     }: {
       role: 'teacher' | 'student';
       whatsappPhone?: string | null;
+      groupCode?: string | null;
       teacherId?: string | null;
       groupId?: string | null;
       studentNote?: string | null;
@@ -343,13 +351,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const cleanRole = role === 'teacher' ? 'teacher' : 'student';
       const normPhone = normalizeWhatsApp(whatsappPhone || '');
 
-      const { data, error } = await supabase.rpc('complete_oauth_role', {
-        p_role: cleanRole,
-        p_whatsapp: normPhone || null,
-        p_teacher_id: cleanRole === 'student' ? teacherId || null : null,
-        p_group_id: cleanRole === 'student' ? groupId || null : null,
-        p_student_note: studentNote?.trim() || null
-      });
+      // Student never picks a teacher: group code (or private) only.
+      const useGroupCode = cleanRole === 'student' && groupCode !== undefined;
+      const { data, error } = useGroupCode
+        ? await supabase.rpc('complete_oauth_by_group_code', {
+            p_role: cleanRole,
+            p_whatsapp: normPhone || null,
+            p_group_code: groupCode?.trim() ? groupCode.trim().toUpperCase() : null,
+            p_student_note: studentNote?.trim() || null
+          })
+        : await supabase.rpc('complete_oauth_role', {
+            p_role: cleanRole,
+            p_whatsapp: normPhone || null,
+            p_teacher_id: cleanRole === 'student' ? teacherId || null : null,
+            p_group_id: cleanRole === 'student' ? groupId || null : null,
+            p_student_note: studentNote?.trim() || null
+          });
       if (error) return { error: translateSupabaseAuthError(error) };
 
       await loadProfile(user);

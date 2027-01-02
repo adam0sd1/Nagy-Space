@@ -703,7 +703,7 @@ function tabGeneral(c: HTMLElement): void {
     el(
       'p',
       { class: 'nb-note', style: 'margin-top:16px' },
-      ic('logo', 14) + '<span>Nagy Space · مبني على محرك Excalidraw · يُحفظ تخطيط الواجهة في localStorage والمشهد في IndexedDB تلقائياً.</span>'
+      ic('logo', 14) + '<span>Nagy-Space · مبني على محرك Excalidraw · يُحفظ تخطيط الواجهة في localStorage والمشهد في IndexedDB تلقائياً.</span>'
     )
   );
 }

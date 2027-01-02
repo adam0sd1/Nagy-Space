@@ -2,6 +2,9 @@ import React from 'react';
 
 export const BRAND_NAME = 'Nagy-Space';
 export const BRAND_FULL_TITLE = 'Nagy-Space — رحلة البطل في مدار الفيزياء';
+/** Brand olive (lime-olive of the homepage journey path) — logo icon + "-Space" everywhere. */
+export const BRAND_OLIVE = '#a3e635';
+export const BRAND_OLIVE_SOFT = '#d9f99d';
 
 interface BrandLogoProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';
@@ -33,11 +36,11 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         viewBox="0 0 24 24"
         fill="none"
         aria-hidden="true"
-        className="text-[#2E7CF6] shrink-0"
+        className="shrink-0" style={{ color: BRAND_OLIVE }}
       >
         <rect x="3" y="4" width="18" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.9" />
         <path d="M8 21h8M12 18v3" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-        <path d="M7.5 13c1.5-3 3-3 4.5 0s3 1 4.5-3" stroke="#FBBF24" strokeWidth="1.9" strokeLinecap="round" />
+        <path d="M7.5 13c1.5-3 3-3 4.5 0s3 1 4.5-3" stroke={BRAND_OLIVE_SOFT} strokeWidth="1.9" strokeLinecap="round" />
       </svg>
       {showWordmark && (
         <span className="flex flex-col leading-none">
@@ -46,7 +49,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
             className={`font-bold tracking-tight text-[#F4F7FF] whitespace-nowrap ${cfg.title}`}
             style={{ fontFamily: "'Cairo', sans-serif" }}
           >
-            Nagy<span className="text-[#38BDF8] font-normal">-Space</span>
+            Nagy<span className="font-normal" style={{ color: BRAND_OLIVE }}>-Space</span>
           </span>
           {showSubtitle && (
             <span className="mt-1 text-xs font-medium text-[#A8B6D8] whitespace-nowrap">

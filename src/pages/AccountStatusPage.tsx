@@ -1,36 +1,26 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   Ban,
   CheckCircle2,
   Clock,
-  Copy,
   GraduationCap,
+  KeyRound,
   Loader2,
   LogOut,
-  MessageCircle,
   Phone,
   RefreshCw,
   ShieldAlert,
   Users
 } from 'lucide-react';
 import { toast } from '../core/dom';
-import {
-  copyToClipboard,
-  formatGroupPricingSummary,
-  formatGroupScheduleSlots,
-  getEffectiveGroupPaymentModes
-} from '../lib/classroom-helpers';
+import { formatGroupScheduleSlots } from '../lib/classroom-helpers';
 import { supabase } from '../lib/supabase.js';
-import {
-  buildTeacherWhatsAppMessage,
-  buildWhatsAppUrl,
-  isValidWhatsAppPhone,
-  normalizeWhatsApp
-} from '../lib/whatsapp';
+import { isValidWhatsAppPhone, normalizeWhatsApp } from '../lib/whatsapp';
+import { TeacherWhatsAppMessage } from '../components/TeacherWhatsAppMessage';
 import { navigate } from '../router';
 import { useAuth } from '../state/auth';
-import type { PaymentPlanType, PendingRequestDetails, RegistrationTeacherOption } from '../types/classroom';
+import type { PendingRequestDetails } from '../types/classroom';
 
 export const AccountStatusPage: React.FC = () => {
   const {
@@ -45,15 +35,23 @@ export const AccountStatusPage: React.FC = () => {
 
   const [detailsLoading, setDetailsLoading] = useState(true);
   const [joinRequest, setJoinRequest] = useState<PendingRequestDetails | null>(null);
-  const [directory, setDirectory] = useState<RegistrationTeacherOption[]>([]);
-  const [directoryLoading, setDirectoryLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   // First-time OAuth / incomplete student onboarding state
   const [onboardRole, setOnboardRole] = useState<'student' | 'teacher'>('student');
-  const [selectedTeacherId, setSelectedTeacherId] = useState('');
-  const [selectedGroupId, setSelectedGroupId] = useState('');
-  const [paymentPlan, setPaymentPlan] = useState<PaymentPlanType>('bundle');
+  // Student never picks a teacher: group code from the teacher, or private.
+  const [studentMode, setStudentMode] = useState<'code' | 'private'>('code');
+  const [groupCode, setGroupCode] = useState('');
+  const [validatedGroup, setValidatedGroup] = useState<{
+    code: string;
+    groupName: string | null;
+    teacherName: string | null;
+    scheduleText: string | null;
+    autoApprove: boolean | null;
+  } | null>(null);
+  const [groupCodeError, setGroupCodeError] = useState('');
+  const [checkingGroupCode, setCheckingGroupCode] = useState(false);
+  const [privateSubmitted, setPrivateSubmitted] = useState(false);
   const [whatsappInput, setWhatsappInput] = useState('');
   const [studentNote, setStudentNote] = useState('');
   const [submittingOnboard, setSubmittingOnboard] = useState(false);
@@ -79,23 +77,6 @@ export const AccountStatusPage: React.FC = () => {
     }
   }, [user]);
 
-  const loadDirectory = useCallback(async () => {
-    if (!supabase) return;
-    setDirectoryLoading(true);
-    try {
-      const { data, error } = await supabase.rpc('get_registration_directory');
-      if (!error && Array.isArray(data)) {
-        const list = (data as RegistrationTeacherOption[]).map((t) => ({
-          ...t,
-          groups: Array.isArray(t.groups) ? t.groups : []
-        }));
-        setDirectory(list);
-      }
-    } finally {
-      setDirectoryLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     if (loading || !isConfigured) return;
     if (!user) {
@@ -116,49 +97,53 @@ export const AccountStatusPage: React.FC = () => {
   }, [loading, loadJoinRequestDetails, profile, user]);
 
   useEffect(() => {
-    if (
-      !detailsLoading &&
-      profile?.role === 'student' &&
-      profile.account_status === 'pending' &&
-      !joinRequest
-    ) {
-      void loadDirectory();
-    }
-  }, [detailsLoading, joinRequest, loadDirectory, profile]);
-
-  useEffect(() => {
     if (profile?.whatsapp_phone && !whatsappInput) {
       setWhatsappInput(profile.whatsapp_phone);
     }
   }, [profile?.whatsapp_phone, whatsappInput]);
 
-  const selectedTeacher = useMemo(
-    () => directory.find((t) => t.teacher_id === selectedTeacherId) || null,
-    [directory, selectedTeacherId]
-  );
-
-  const availableGroups = selectedTeacher?.groups || [];
-  const selectedGroup = useMemo(
-    () => availableGroups.find((g) => g.id === selectedGroupId) || null,
-    [availableGroups, selectedGroupId]
-  );
-
-  useEffect(() => {
-    if (!selectedGroup) return;
-    const modes = getEffectiveGroupPaymentModes(selectedGroup);
-    if (!modes.allowBundle && modes.allowPerSession) {
-      setPaymentPlan('per_session');
-    } else {
-      setPaymentPlan('bundle');
+  const validateGroupCode = useCallback(async (rawCode: string) => {
+    const code = rawCode.trim().toUpperCase();
+    if (!code || !supabase) return;
+    setCheckingGroupCode(true);
+    try {
+      const { data, error } = await supabase.rpc('validate_group_code', { p_invite_code: code });
+      const row = (Array.isArray(data) ? data[0] : data) as Record<string, any> | null;
+      if (error || !row || typeof row !== 'object') {
+        setValidatedGroup(null);
+        setGroupCodeError('');
+      } else if (row.is_open === false) {
+        setValidatedGroup(null);
+        setGroupCodeError('المجموعة دي مقفولة للتسجيل دلوقتي. كلّم المستر أو جرّب كود تاني.');
+      } else if (row.is_full) {
+        setValidatedGroup(null);
+        setGroupCodeError('المجموعة دي اكتملت. كلّم المستر أو جرّب كود مجموعة تانية.');
+      } else if (row.valid === false) {
+        setValidatedGroup(null);
+        setGroupCodeError('الكود ده مش صح. راجعه حرف حرف وجرّب تاني، أو سجّل برايفت من غير كود.');
+      } else if (row.valid === true) {
+        setGroupCodeError('');
+        setValidatedGroup({
+          code,
+          groupName: row.group_name ? String(row.group_name) : null,
+          teacherName: row.teacher_name ? String(row.teacher_name) : null,
+          scheduleText:
+            formatGroupScheduleSlots({
+              schedule_slots: row.schedule_slots || undefined,
+              schedule_days: row.schedule_days || undefined,
+              schedule_time: row.schedule_time || undefined,
+              session_duration_minutes: row.session_duration_minutes || undefined
+            } as any) || null,
+          autoApprove: typeof row.auto_approve === 'boolean' ? row.auto_approve : null
+        });
+      }
+    } catch {
+      setValidatedGroup(null);
+      setGroupCodeError('');
+    } finally {
+      setCheckingGroupCode(false);
     }
-  }, [selectedGroup]);
-
-  const handleTeacherChange = (tid: string) => {
-    setSelectedTeacherId(tid);
-    const t = directory.find((x) => x.teacher_id === tid);
-    const firstOpen = t?.groups?.find((g) => !g.is_full && g.is_open_for_join !== false);
-    setSelectedGroupId(firstOpen?.id || t?.groups?.[0]?.id || '');
-  };
+  }, []);
 
   const handleRefreshStatus = async () => {
     setRefreshing(true);
@@ -199,16 +184,8 @@ export const AccountStatusPage: React.FC = () => {
       return;
     }
 
-    if (!selectedTeacherId || !selectedGroupId) {
-      setOnboardError('اختار المستر والمجموعة الأول يا بطل.');
-      return;
-    }
-    if (selectedGroup?.is_open_for_join === false) {
-      setOnboardError('المجموعة دي مقفولة دلوقتي. اختار مجموعة تانية.');
-      return;
-    }
-    if (selectedGroup?.is_full) {
-      setOnboardError('المجموعة دي اكتملت. اختار مجموعة تانية.');
+    if (studentMode === 'code' && !groupCode.trim()) {
+      setOnboardError('اكتب كود المجموعة اللي المستر ادّاهولك، أو اختار برايفت من غير كود.');
       return;
     }
     if (whatsappInput.trim() && !isValidWhatsAppPhone(whatsappInput)) {
@@ -219,8 +196,7 @@ export const AccountStatusPage: React.FC = () => {
     setSubmittingOnboard(true);
     const res = await completeOAuthOnboarding({
       role: 'student',
-      teacherId: selectedTeacherId,
-      groupId: selectedGroupId,
+      groupCode: studentMode === 'code' ? groupCode.trim().toUpperCase() : null,
       whatsappPhone: whatsappInput.trim() || null,
       studentNote: studentNote.trim() || null
     });
@@ -234,6 +210,13 @@ export const AccountStatusPage: React.FC = () => {
     if (res.autoApproved || res.accountStatus === 'approved') {
       toast('أهلاً بيك في مجموعتك يا بطل!', 'ok');
       navigate('/student', true);
+      return;
+    }
+
+    if (studentMode === 'private') {
+      setPrivateSubmitted(true);
+      toast('طلبك وصل للإدارة، هتتوزّع على مستر ومجموعة.', 'ok');
+      await refreshProfile();
       return;
     }
 
@@ -256,15 +239,6 @@ export const AccountStatusPage: React.FC = () => {
   const isRejectedOrSuspended =
     profile.account_status === 'rejected' || profile.account_status === 'suspended';
 
-  const whatsappMsg = joinRequest
-    ? buildTeacherWhatsAppMessage({
-        teacherName: joinRequest.teacher_name,
-        studentName: profile.full_name,
-        studentEmail: profile.email || user.email || '',
-        groupName: joinRequest.group_name
-      })
-    : '';
-  const whatsappUrl = joinRequest ? buildWhatsAppUrl(joinRequest.teacher_whatsapp, whatsappMsg) : '';
 
   return (
     <main dir="rtl" className="nb-starfield min-h-[calc(100vh-4rem)] bg-[#050A18] px-4 py-12 text-[#F4F7FF]">
@@ -423,7 +397,7 @@ export const AccountStatusPage: React.FC = () => {
                     خطوة أخيرة ونبدأ رحلتك
                   </h1>
                   <p className="mt-1 text-sm leading-relaxed text-[#A8B6D8]">
-                    اختر دورك، وبعدين المستر والمجموعة، وهنفعّل دخولك على طول.
+                    اختر دورك، ولو إنت طالب اكتب كود المجموعة اللي المستر ادّاهولك — مش هتختار مدرس من قائمة.
                   </p>
                 </div>
 
@@ -450,7 +424,7 @@ export const AccountStatusPage: React.FC = () => {
                     >
                       <Users className={`h-6 w-6 ${onboardRole === 'student' ? 'text-[#FBBF24]' : 'text-[#A8B6D8]'}`} />
                       <span className="text-sm font-bold">أنا بطل</span>
-                      <span className="text-xs leading-relaxed text-[#A8B6D8]">أنضم لمستر ومجموعة وأبدأ حصصي</span>
+                      <span className="text-xs leading-relaxed text-[#A8B6D8]">أدخل كود مجموعتي وأبدأ حصصي</span>
                     </button>
 
                     <button
@@ -503,150 +477,103 @@ export const AccountStatusPage: React.FC = () => {
                     </div>
                   ) : (
                     <div className="space-y-3">
+                      {privateSubmitted && (
+                        <div className="rounded-xl border border-[#38BDF8]/30 bg-[#2E7CF6]/10 p-3.5 text-sm leading-relaxed text-[#C9D6F5]">
+                          طلبك البرايفت وصل للإدارة، وهيتوزّع على مستر ومجموعة. لو معاك كود مجموعة دلوقتي، اكتبه تحت وادخل بيه على طول.
+                        </div>
+                      )}
                       <div>
-                        <label htmlFor="oauth-teacher" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
-                          اختر المستر
-                        </label>
-                        <select
-                          id="oauth-teacher"
-                          disabled={directoryLoading}
-                          value={selectedTeacherId}
-                          onChange={(e) => handleTeacherChange(e.target.value)}
-                          className="h-12 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-base text-[#F4F7FF] focus:border-[#38BDF8] focus:outline-none"
-                        >
-                          <option value="">
-                            {directoryLoading
-                              ? 'لحظة، بنجهز قائمة المسترين…'
-                              : directory.length === 0
-                              ? 'لسه مفيش مسترين متاحين دلوقتي'
-                              : '— اختر المستر —'}
-                          </option>
-                          {directory.map((t) => (
-                            <option key={t.teacher_id} value={t.teacher_id}>
-                              {t.full_name} ({t.groups.length} مجموعة)
-                            </option>
-                          ))}
-                        </select>
+                        <span className="mb-2 block text-sm font-semibold text-[#A8B6D8]">هتدخل مجموعتك إزاي؟</span>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => { setStudentMode('code'); setOnboardError(''); }}
+                            className={`flex min-h-[44px] flex-col items-center gap-1.5 rounded-xl border p-4 text-center transition-colors cursor-pointer ${
+                              studentMode === 'code'
+                                ? 'border-[#a3e635] bg-[#a3e635]/10 text-[#F4F7FF]'
+                                : 'border-white/10 bg-[#050A18] text-[#A8B6D8] hover:border-[#a3e635]/40'
+                            }`}
+                          >
+                            <KeyRound className={`h-6 w-6 ${studentMode === 'code' ? 'text-[#a3e635]' : 'text-[#A8B6D8]'}`} />
+                            <span className="text-sm font-bold">معايا كود مجموعة</span>
+                            <span className="text-xs leading-relaxed text-[#A8B6D8]">المستر ادّاك كود؟ اكتبه وهتنضم لمجموعته</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setStudentMode('private'); setOnboardError(''); setGroupCodeError(''); }}
+                            className={`flex min-h-[44px] flex-col items-center gap-1.5 rounded-xl border p-4 text-center transition-colors cursor-pointer ${
+                              studentMode === 'private'
+                                ? 'border-[#38BDF8] bg-[#2E7CF6]/15 text-[#F4F7FF]'
+                                : 'border-white/10 bg-[#050A18] text-[#A8B6D8] hover:border-[#38BDF8]/40'
+                            }`}
+                          >
+                            <Users className={`h-6 w-6 ${studentMode === 'private' ? 'text-[#38BDF8]' : 'text-[#A8B6D8]'}`} />
+                            <span className="text-sm font-bold">برايفت</span>
+                            <span className="text-xs leading-relaxed text-[#A8B6D8]">من غير كود، والإدارة هتوزّعك على مستر ومجموعة</span>
+                          </button>
+                        </div>
                       </div>
 
-                      <div>
-                        <label htmlFor="oauth-group" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
-                          اختر مجموعتك
-                        </label>
-                        <select
-                          id="oauth-group"
-                          disabled={!selectedTeacherId || availableGroups.length === 0}
-                          value={selectedGroupId}
-                          onChange={(e) => setSelectedGroupId(e.target.value)}
-                          className="h-12 w-full rounded-xl border border-white/10 bg-[#050A18] px-3 text-base text-[#F4F7FF] focus:border-[#38BDF8] focus:outline-none disabled:opacity-50"
-                        >
-                          <option value="">
-                            {!selectedTeacherId
-                              ? 'اختر المستر الأول'
-                              : availableGroups.length === 0
-                              ? 'لسه مفيش مجموعات للمستر ده'
-                              : '— اختر مجموعتك —'}
-                          </option>
-                          {availableGroups.map((g) => {
-                            const closed = g.is_open_for_join === false;
-                            const full = Boolean(g.is_full);
-                            const capText = g.max_students
-                              ? ` (${g.current_students_count ?? 0}/${g.max_students})`
-                              : '';
-                            const suffix = closed ? ' — مغلقة' : full ? ' — مكتملة' : '';
-                            return (
-                              <option key={g.id} value={g.id} disabled={closed || full}>
-                                {g.name}
-                                {g.subject ? ` · ${g.subject}` : ''}
-                                {capText}
-                                {suffix}
-                              </option>
-                            );
-                          })}
-                        </select>
-                      </div>
-
-                      {selectedGroup && (() => {
-                        const modes = getEffectiveGroupPaymentModes(selectedGroup);
-                        const pricingText = formatGroupPricingSummary(selectedGroup);
-                        const scheduleText = formatGroupScheduleSlots(selectedGroup);
-                        return (
-                          <div className="rounded-xl border border-white/[0.08] bg-[#050A18] p-3.5 text-sm leading-relaxed text-[#A8B6D8] space-y-2 nb-tabular">
-                            <div>
-                              الطلاب المسجلون الآن:{' '}
-                              <strong className="text-[#F4F7FF]">
-                                {selectedGroup.max_students
-                                  ? `${selectedGroup.current_students_count ?? 0} من ${selectedGroup.max_students} طالبًا`
-                                  : `${selectedGroup.current_students_count ?? 0} طالبًا، والعدد مفتوح`}
-                              </strong>
-                            </div>
-                            {scheduleText && (
-                              <div className="text-[#C9D6F5]">مواعيد الحصص: {scheduleText}</div>
-                            )}
-                            {pricingText && (
-                              <div className="font-semibold text-[#FBBF24]">{pricingText}</div>
-                            )}
-                            {modes.showPaymentChoice && (
-                              <div className="space-y-1.5 border-t border-white/[0.06] pt-2">
-                                <div className="text-sm font-bold text-[#C9D6F5]">
-                                  اختر طريقة الدفع التي تناسبك:
-                                </div>
-                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                  {modes.allowBundle && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setPaymentPlan('bundle')}
-                                      className={`flex min-h-[44px] flex-col items-start gap-0.5 rounded-lg border p-3 text-right cursor-pointer ${
-                                        paymentPlan === 'bundle'
-                                          ? 'border-[#FBBF24] bg-[#FBBF24]/12 text-[#F4F7FF]'
-                                          : 'border-white/10 bg-[#0A1226] text-[#A8B6D8]'
-                                      }`}
-                                    >
-                                      <span className="font-bold text-[#F4F7FF]">
-                                        ادفع باقة {modes.bundleCount} حصص دفعة واحدة
-                                      </span>
-                                      <span className="text-xs text-[#FBBF24]">
-                                        {modes.bundlePrice > 0 ? `${modes.bundlePrice} ج.م` : 'أو استخدم كوبون الباقة'}
-                                      </span>
-                                    </button>
-                                  )}
-                                  {modes.allowPerSession && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setPaymentPlan('per_session')}
-                                      className={`flex min-h-[44px] flex-col items-start gap-0.5 rounded-lg border p-3 text-right cursor-pointer ${
-                                        paymentPlan === 'per_session'
-                                          ? 'border-[#38BDF8] bg-[#2E7CF6]/12 text-[#F4F7FF]'
-                                          : 'border-white/10 bg-[#0A1226] text-[#A8B6D8]'
-                                      }`}
-                                    >
-                                      <span className="font-bold text-[#F4F7FF]">ادفع كل حصة وحدها</span>
-                                      <span className="text-xs text-[#38BDF8]">
-                                        {modes.perSessionPrice > 0 ? `${modes.perSessionPrice} ج.م للحصة الواحدة` : 'تدفع عند حضور الحصة'}
-                                      </span>
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            )}
-                            {selectedGroup.teacher_notes && (
-                              <div className="text-[#C9D6F5]">ملاحظة من المستر: {selectedGroup.teacher_notes}</div>
-                            )}
+                      {studentMode === 'code' ? (
+                        <div>
+                          <label htmlFor="oauth-group-code" className="mb-1.5 block text-sm font-semibold text-[#A8B6D8]">
+                            كود المجموعة
+                          </label>
+                          <div className="relative">
+                            <KeyRound className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7286B3]" />
+                            <input
+                              id="oauth-group-code"
+                              type="text"
+                              dir="ltr"
+                              autoCapitalize="characters"
+                              autoComplete="off"
+                              spellCheck={false}
+                              value={groupCode}
+                              onChange={(e) => {
+                                setGroupCode(e.target.value.toUpperCase());
+                                setValidatedGroup(null);
+                                setGroupCodeError('');
+                              }}
+                              onBlur={() => void validateGroupCode(groupCode)}
+                              placeholder="ABC123"
+                              className="nb-tabular h-12 w-full rounded-xl border border-white/10 bg-[#050A18] pr-10 pl-3 text-base tracking-widest text-[#F4F7FF] placeholder:text-[#7286B3] focus:border-[#a3e635] focus:outline-none"
+                            />
                           </div>
-                        );
-                      })()}
-
-                      {selectedTeacher && (
-                        <div
-                          className={`rounded-xl border p-3.5 text-sm leading-relaxed ${
-                            (selectedGroup?.auto_approve ?? selectedTeacher.auto_approve_students)
-                              ? 'border-[#34D399]/30 bg-[#34D399]/10 text-[#34D399]'
-                              : 'border-[#FBBF24]/30 bg-[#FBBF24]/10 text-[#FBBF24]'
-                          }`}
-                        >
-                          {(selectedGroup?.auto_approve ?? selectedTeacher.auto_approve_students)
-                            ? 'تمام يا بطل! هتدخل مجموعتك على طول من غير انتظار.'
-                            : 'طلبك هيوصل للمستر للمراجعة، وبعد ما تبعته هنجهزلك رسالة تأكيد على واتساب.'}
+                          {checkingGroupCode && (
+                            <div className="mt-2 text-sm text-[#A8B6D8]">لحظة، بنتأكد من الكود…</div>
+                          )}
+                          {groupCodeError && (
+                            <div className="mt-2 flex items-start gap-2.5 rounded-xl border border-[#FB7185]/30 bg-[#FB7185]/10 p-3.5 text-sm leading-relaxed text-[#FB7185]">
+                              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                              <span>{groupCodeError}</span>
+                            </div>
+                          )}
+                          {validatedGroup && (
+                            <div className="mt-2 rounded-xl border border-[#34D399]/30 bg-[#34D399]/10 p-3.5 text-sm leading-relaxed text-[#34D399]">
+                              <div className="flex items-start gap-2.5">
+                                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+                                <span>
+                                  تمام! الكود صح
+                                  {validatedGroup.groupName ? ` — هتنضم لمجموعة «${validatedGroup.groupName}»` : ''}
+                                  {validatedGroup.teacherName ? ` مع ${validatedGroup.teacherName}` : ''}.
+                                </span>
+                              </div>
+                              {validatedGroup.scheduleText && (
+                                <div className="mt-1.5 text-[#A8B6D8]">مواعيد حصص المجموعة: {validatedGroup.scheduleText}</div>
+                              )}
+                              {validatedGroup.autoApprove !== null && (
+                                <div className="mt-1.5 text-[#A8B6D8]">
+                                  {validatedGroup.autoApprove
+                                    ? 'هتدخل مجموعتك على طول، من غير ما تستنى موافقة.'
+                                    : 'بعد ما تكمّل، هنجهزلك رسالة جاهزة تبعتها للمستر على واتساب عشان يسرّع قبولك.'}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="rounded-xl border border-[#38BDF8]/30 bg-[#2E7CF6]/10 p-3.5 text-sm leading-relaxed text-[#C9D6F5]">
+                          هتسجل برايفت من غير كود، والإدارة هتراجع طلبك وتوزّعك على المستر والمجموعة المناسبة ليك.
                         </div>
                       )}
 
@@ -723,44 +650,13 @@ export const AccountStatusPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* WhatsApp Confirmation Box */}
-                <div className="rounded-2xl border border-[#34D399]/30 bg-[#34D399]/8 p-4 space-y-3">
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#34D399]">
-                    <MessageCircle className="h-4 w-4" />
-                    <span>أكّد طلبك مع المستر على واتساب</span>
-                  </div>
-                  <p className="text-sm leading-relaxed text-[#C9D6F5]">
-                    {whatsappUrl
-                      ? 'اضغط الزر الأخضر وهنجهزلك رسالة فيها اسمك واسم مجموعتك، ابعتها للمستر على طول.'
-                      : 'المستر لسه مضافش رقم واتساب. انسخ الرسالة الجاهزة وابعتها له بأي طريقة توصله.'}
-                  </p>
-
-                  <div className="rounded-xl border border-white/[0.07] bg-[#050A18] p-3.5 text-sm leading-relaxed text-[#A8B6D8]">
-                    {whatsappMsg}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {whatsappUrl && (
-                      <a
-                        href={whatsappUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#25D366] px-4 text-sm font-bold text-[#062413] hover:brightness-105 no-underline"
-                      >
-                        <MessageCircle className="h-4 w-4" />
-                        <span>ابعت للمستر على واتساب</span>
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => void copyToClipboard(whatsappMsg, 'اتنسخت الرسالة، ابعتها للمستر')}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/15 bg-[#101B36] px-4 text-sm font-semibold text-[#F4F7FF] cursor-pointer"
-                    >
-                      <Copy className="h-4 w-4 text-[#38BDF8]" />
-                      <span>انسخ الرسالة</span>
-                    </button>
-                  </div>
-                </div>
+                <TeacherWhatsAppMessage
+                  teacherName={joinRequest.teacher_name}
+                  teacherWhatsApp={joinRequest.teacher_whatsapp}
+                  studentName={profile.full_name}
+                  studentEmail={profile.email || user.email || ''}
+                  groupName={joinRequest.group_name}
+                />
 
                 <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/[0.07] pt-4">
                   <button
