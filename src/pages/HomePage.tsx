@@ -9,16 +9,18 @@ import { HOME_ISLANDS } from './home-assets';
  * Code background + interactive starfield (pointer/touch repulsion,
  * constellation lines, dual parallax), 3 fog depth layers, cutout islands
  * with gentle 6-8px float, SVG orbit path, scroll camera:
- * overview -> whiteboard -> live -> poll -> points -> Sigma -> portal ->
+ * overview -> whiteboard -> live (amphitheater) -> Sigma -> poll -> points -> portal ->
  * full composition. No header/footer. CTAs wire to real auth routes;
  * signed-in users go straight to their dashboard.
  */
 
+/* Camera stations follow the dashed path order in the composition:
+   whiteboard -> amphitheater (live) -> Sigma -> poll -> points -> portal. */
 const K: Array<[number, number, number]> = [
-  [50, 50, 1], [19, 72, 2.85], [64, 79, 2.85], [57, 52, 3.05],
-  [40, 50, 3.05], [84, 60, 2.85], [29, 36, 3.05], [50, 50, 1]
+  [50, 50, 1], [19, 72, 2.85], [64, 79, 2.85], [84, 60, 2.85],
+  [62.7, 46.4, 3.05], [40, 50, 3.05], [29, 36, 3.05], [50, 50, 1]
 ];
-const ORBIT_D = 'M20,38 C34,45 46,47 58,44 C72,41 84,36 85,29 C86,22 74,20 62,24 C50,28 42,31 36,27 C30,23 28,19 28,15';
+const ORBIT_D = 'M20,38 C36,46 52,46 64,44 C76,42 84,38 84,34 C84,29 74,25 63,26 C52,27 44,28 40,28 C34,28 29,24 29,20';
 
 interface Isl {
   src: string; left: string; top: string; width: string;
@@ -29,7 +31,7 @@ const MID_ISLANDS: Isl[] = [
   { src: HOME_ISLANDS.moon, left: '22.02%', top: '6.88%', width: '4.09%', cls: 'ns-drift', amp: '3px', dur: '16s', delay: '-4s' },
   { src: HOME_ISLANDS.portal, left: '22.1%', top: '18.92%', width: '14.14%', cls: 'ns-portal', amp: '7px', dur: '9s', delay: '0s' },
   { src: HOME_ISLANDS.points, left: '31.62%', top: '29.76%', width: '18.08%', cls: 'ns-float', amp: '6px', dur: '10s', delay: '-2s' },
-  { src: HOME_ISLANDS.poll, left: '48.44%', top: '34.13%', width: '18.38%', cls: 'ns-crystal', amp: '7px', dur: '9s', delay: '-1s' },
+  { src: HOME_ISLANDS.poll, left: '53.5%', top: '28.5%', width: '18.38%', cls: 'ns-crystal', amp: '7px', dur: '9s', delay: '-1s' },
   { src: HOME_ISLANDS.sigma, left: '74.85%', top: '42.06%', width: '18.82%', cls: 'ns-sigma', amp: '8px', dur: '7s', delay: '-3s' }
 ];
 const FRONT_ISLANDS: Isl[] = [
@@ -320,19 +322,19 @@ export const HomePage: React.FC = () => {
             <p>حصة لايف حقيقية: ارفع إيدك، اتكلم، وشارك لحظة بلحظة.</p>
           </div>
           <div className="ns-cap">
-            <div className="kick">المحطة 3 · التصويت</div>
+            <div className="kick">المحطة 3 · سيجما Σ</div>
+            <h2>علقت في حتة؟ سيجما صاحي معاك</h2>
+            <p>مساعد ذكي يجاوبك ويفهّمك في أي وقت.</p>
+          </div>
+          <div className="ns-cap">
+            <div className="kick">المحطة 4 · التصويت</div>
             <h2>إجابتك ليها تمن</h2>
             <p>جاوب في التصويت وشوف نتيجتك بتتحرك قدامك فورًا.</p>
           </div>
           <div className="ns-cap">
-            <div className="kick">المحطة 4 · النقاط</div>
+            <div className="kick">المحطة 5 · النقاط</div>
             <h2>كل إجابة بتقرّبك من القمة</h2>
             <p>نقاط ومستويات من شرارة البداية لحد سيجما الأعظم Σ.</p>
-          </div>
-          <div className="ns-cap">
-            <div className="kick">المحطة 5 · سيجما Σ</div>
-            <h2>علقت في حتة؟ سيجما صاحي معاك</h2>
-            <p>مساعد ذكي يجاوبك ويفهّمك في أي وقت.</p>
           </div>
           <div className="ns-cap">
             <div className="kick">المحطة الأخيرة · البوابة</div>
@@ -343,7 +345,7 @@ export const HomePage: React.FC = () => {
           <div className="ns-cap ns-cap-top">
             <div className="kick">Nagy Space</div>
             <h2>دي رحلتك كلها في صورة واحدة</h2>
-            <p>سبورة، لايف، تصويت، نقاط، سيجما… وبوابة واحدة للدخول.</p>
+            <p>سبورة، لايف، سيجما، تصويت، نقاط… وبوابة واحدة للدخول.</p>
             {ctaRow('ابدأ رحلتك')}
           </div>
           <div id="ns-hint">حرّك الماوس أو صباعك على النجوم · واسكرول عشان الكاميرا تتحرك ↓</div>
