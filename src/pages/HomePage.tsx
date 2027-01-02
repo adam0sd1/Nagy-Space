@@ -20,9 +20,9 @@ const K: Array<[number, number, number]> = [
   [50, 50, 1], [20, 71, 2.85], [64, 79, 2.85], [84, 60, 2.85],
   [64.7, 44.7, 3.05], [40, 50, 3.05], [29, 36, 3.05], [50, 50, 1]
 ];
-/* Path starts at the observatory island's exact centre: island left 2.4% +
-   width/2 (17.6%) = 20; top 45.5% + height/2 (25.5% of world height) =
-   71% -> 39.95 in the 56.25-tall viewBox. */
+/* Path starts at the observatory island's exact centre: island left 7.5% +
+   width/2 (12.5%) = 20; top 41.37% + height/2 (29.63% of world height,
+   864x1152 PNG aspect) = 71% -> 39.95 in the 56.25-tall viewBox. */
 const ORBIT_D = 'M20,39.95 C34,45.5 52,46 64,44 C76,42 84,38 84,34 C84,28.5 75,24.2 64.7,25.1 C54,26 44,28 40,28 C34,28 29,24 29,20';
 
 interface Isl {
@@ -34,14 +34,14 @@ interface Isl {
 const MID_ISLANDS: Isl[] = [
   { src: HOME_ISLANDS.planet, left: '3.5%', top: '11.9%', width: '16.74%', cls: 'ns-drift', amp: '4px', dur: '18s', delay: '0s', station: 0, label: 'الكوكب' },
   { src: HOME_ISLANDS.moon, left: '22.02%', top: '6.88%', width: '4.09%', cls: 'ns-drift', amp: '3px', dur: '16s', delay: '-4s', station: 0, label: 'القمر' },
-  { src: HOME_ISLANDS.portal, left: '22.1%', top: '18.92%', width: '14.14%', cls: 'ns-portal', amp: '7px', dur: '9s', delay: '0s', station: 6, label: 'البوابة' },
-  { src: HOME_ISLANDS.points, left: '31.62%', top: '29.76%', width: '18.08%', cls: 'ns-float', amp: '6px', dur: '10s', delay: '-2s', station: 5, label: 'النقاط' },
-  { src: HOME_ISLANDS.poll, left: '55.5%', top: '26.8%', width: '18.38%', cls: 'ns-crystal', amp: '7px', dur: '9s', delay: '-1s', station: 4, label: 'التصويت' },
-  { src: HOME_ISLANDS.sigma, left: '74.85%', top: '42.06%', width: '18.82%', cls: 'ns-sigma', amp: '8px', dur: '7s', delay: '-3s', station: 3, label: 'سيجما' }
+  { src: HOME_ISLANDS.portal, left: '22.92%', top: '18%', width: '12.5%', cls: 'ns-portal', amp: '7px', dur: '9s', delay: '0s', station: 6, label: 'البوابة' },
+  { src: HOME_ISLANDS.points, left: '32.91%', top: '30.33%', width: '15.5%', cls: 'ns-float', amp: '6px', dur: '10s', delay: '-2s', station: 5, label: 'النقاط' },
+  { src: HOME_ISLANDS.poll, left: '56.94%', top: '28.23%', width: '15.5%', cls: 'ns-crystal', amp: '7px', dur: '9s', delay: '-1s', station: 4, label: 'التصويت' },
+  { src: HOME_ISLANDS.sigma, left: '76.26%', top: '41.14%', width: '16%', cls: 'ns-sigma', amp: '8px', dur: '7s', delay: '-3s', station: 3, label: 'سيجما' }
 ];
 const FRONT_ISLANDS: Isl[] = [
-  { src: HOME_ISLANDS.observatory, left: '2.4%', top: '45.5%', width: '35.19%', cls: 'ns-float', amp: '6px', dur: '11s', delay: '-1.5s', station: 1, label: 'السبورة' },
-  { src: HOME_ISLANDS.amphitheater, left: '45.68%', top: '61.51%', width: '34.15%', cls: 'ns-float', amp: '6px', dur: '7s', delay: '-2.5s', station: 2, label: 'اللايف' }
+  { src: HOME_ISLANDS.observatory, left: '7.5%', top: '41.37%', width: '25%', cls: 'ns-float', amp: '6px', dur: '11s', delay: '-1.5s', station: 1, label: 'السبورة' },
+  { src: HOME_ISLANDS.amphitheater, left: '50.75%', top: '51.56%', width: '24%', cls: 'ns-float', amp: '6px', dur: '7s', delay: '-2.5s', station: 2, label: 'اللايف' }
 ];
 
 const Island: React.FC<{ isl: Isl }> = ({ isl }) => (
