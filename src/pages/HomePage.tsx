@@ -17,10 +17,13 @@ import { HOME_ISLANDS } from './home-assets';
 /* Camera stations follow the dashed path order in the composition:
    whiteboard -> amphitheater (live) -> Sigma -> poll -> points -> portal. */
 const K: Array<[number, number, number]> = [
-  [50, 50, 1], [19, 72, 2.85], [64, 79, 2.85], [84, 60, 2.85],
+  [50, 50, 1], [20, 71, 2.85], [64, 79, 2.85], [84, 60, 2.85],
   [62.7, 46.4, 3.05], [40, 50, 3.05], [29, 36, 3.05], [50, 50, 1]
 ];
-const ORBIT_D = 'M20,38 C36,46 52,46 64,44 C76,42 84,38 84,34 C84,29 74,25 63,26 C52,27 44,28 40,28 C34,28 29,24 29,20';
+/* Path starts at the observatory island's exact centre: island left 2.4% +
+   width/2 (17.6%) = 20; top 45.5% + height/2 (25.5% of world height) =
+   71% -> 39.95 in the 56.25-tall viewBox. */
+const ORBIT_D = 'M20,39.95 C34,45.5 52,46 64,44 C76,42 84,38 84,34 C84,29 74,25 63,26 C52,27 44,28 40,28 C34,28 29,24 29,20';
 
 interface Isl {
   src: string; left: string; top: string; width: string;
@@ -35,7 +38,7 @@ const MID_ISLANDS: Isl[] = [
   { src: HOME_ISLANDS.sigma, left: '74.85%', top: '42.06%', width: '18.82%', cls: 'ns-sigma', amp: '8px', dur: '7s', delay: '-3s' }
 ];
 const FRONT_ISLANDS: Isl[] = [
-  { src: HOME_ISLANDS.observatory, left: '4.54%', top: '48.94%', width: '35.19%', cls: 'ns-float', amp: '6px', dur: '11s', delay: '-1.5s' },
+  { src: HOME_ISLANDS.observatory, left: '2.4%', top: '45.5%', width: '35.19%', cls: 'ns-float', amp: '6px', dur: '11s', delay: '-1.5s' },
   { src: HOME_ISLANDS.amphitheater, left: '45.68%', top: '61.51%', width: '34.15%', cls: 'ns-float', amp: '6px', dur: '7s', delay: '-2.5s' }
 ];
 
